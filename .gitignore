@@ -1,0 +1,35 @@
+# 일반적인 무시 파일
+# 운영체제 생성 파일
+.DS_Store
+Thumbs.db
+
+# 로그 파일
+*.log
+*.log.*
+
+
+##### PYTHON #####
+# 가상환경 폴더
+venv/
+env/
+.venv/
+.env/
+
+# 패키지 설치 관련 파일
+*.egg-info/
+pip-wheel-metadata/
+
+# Python 캐시 파일 무시
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+
+##### IDE & Editors #####
+# VS Code
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
