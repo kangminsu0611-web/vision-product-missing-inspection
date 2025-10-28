@@ -6,6 +6,7 @@ from sqlalchemy.sql import func
 
 
 #####    테이블 생성    #####
+# 모델 테이블
 class Models(Base):
     __tablename__ = "MODELS"
 
@@ -15,6 +16,7 @@ class Models(Base):
     recipes = relationship("Recipes", back_populates="model")
     summaries = relationship("ResultSummaries", back_populates="model")
 
+# 작업 정보 저장하는 레시피 테이블
 class Recipes(Base):
     __tablename__ = "RECIPES"
 
@@ -31,6 +33,7 @@ class Recipes(Base):
 
     __table_args__ = (UniqueConstraint('model_id', 'recipe_name', name='model_recipe_name'),)
 
+# 검사 별 셋팅 정보값 저장하는 테이블
 class InspectionInfo(Base):
     __tablename__ = "INSPECTION_INFO"
 
@@ -46,6 +49,7 @@ class InspectionInfo(Base):
     recipe = relationship("Recipes", back_populates="inspection_infos")
     results = relationship("InspectionResults", back_populates="inspection_info")
 
+# 검사 실행 기록을 저장하는 테이블
 class InspectionRuns(Base):
     __tablename__ = "INSPECTION_RUNS"
 
@@ -60,6 +64,7 @@ class InspectionRuns(Base):
     recipe = relationship("Recipes", back_populates="inspection_runs")
     results = relationship("InspectionResults", back_populates="inspection_run")
 
+# 개별 검사 결과를 저장하는 테이블
 class InspectionResults(Base):
     __tablename__ = "INSPECTION_RESULTS"
 
@@ -76,6 +81,7 @@ class InspectionResults(Base):
     inspection_run = relationship("InspectionRuns", back_populates="results")
     inspection_info = relationship("InspectionInfo", back_populates="results")
 
+# 시간 당 불량/합격 갯수 저장하는 테이블
 class ResultSummaries(Base):
     __tablename__ = "RESULT_SUMMARIES"
 
