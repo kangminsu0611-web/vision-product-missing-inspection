@@ -33,21 +33,38 @@ class Recipes(Base):
 
     __table_args__ = (UniqueConstraint('model_id', 'recipe_name', name='model_recipe_name'),)
 
+# 부품 정보 저장하는 부품 테이블
+class Parts(Base):
+    __tablename__ = "PARTS"
+
+    part_id = Column(Integer, primary_key=True, index=True)
+    part_name = Column(String(50), nullable=False)
+
+    # FK
+    model_id = Column(Integer, ForeignKey("MODELS.model_id"), nullable=False)
+
+    # 관계
+    model = relationship("Models", back_populates="parts")
+    inspection_infos = relationship("InspectionInfo", back_populates="part")
+
 # 검사 별 셋팅 정보값 저장하는 테이블
 class InspectionInfo(Base):
     __tablename__ = "INSPECTION_INFO"
 
     inspection_id = Column(Integer, primary_key=True, index=True)
     inspection_type = Column(String(50), nullable=False)
+    inspection_name = Column(String(50), nullable=False)
     camera_id = Column(Integer, nullable=False)
     parameters = Column(JSON, nullable=True)
 
     # FK
     recipe_id = Column(Integer, ForeignKey("RECIPES.recipe_id"), nullable=False)
+    part_id = Column(Integer, ForeignKey("PARTS.part_id"), nullable=False, index=True)
 
     # 관계
     recipe = relationship("Recipes", back_populates="inspection_infos")
     results = relationship("InspectionResults", back_populates="inspection_info")
+    part = relationship("Parts", back_populates="inspection_infos")
 
 # 검사 실행 기록을 저장하는 테이블
 class InspectionRuns(Base):
