@@ -56,6 +56,7 @@ class InspectionInfo(Base):
     inspection_name = Column(String(50), nullable=False)
     camera_id = Column(Integer, nullable=False)
     parameters = Column(JSON, nullable=True)
+    # template_path : 템플릿 이미지 저장 경로 추가하기! 
 
     # FK
     recipe_id = Column(Integer, ForeignKey("RECIPES.recipe_id"), nullable=False)

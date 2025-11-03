@@ -17,9 +17,10 @@ engine = create_engine( # 컨넥션 풀 생성 : 동시성 처리로 처리 효�
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine) # autocommit은 False로 무조건 지정! - True는 rollback 안됨
 Base = declarative_base() # 연결된 DB의 모든 테이블을 관리
 
+
 def get_db():
-    db = SessionLocal()
+    db = SessionLocal()     # 통신에 사용할 세션 생성 (호출한 API에)
     try:
-        yield db
+        yield db            # DB 작업 수행까지 기다림
     finally:
-        db.close()
+        db.close()          # DB 작업 수행이 종료되면 세션 닫음

@@ -28,7 +28,7 @@ class RecipeBase(BaseModel):
     recipe_name : str = Field(..., example="settings_1")
 
 class RecipeCreate(RecipeBase):
-    pass
+    model_id : int
 
 class RecipeUpdate(BaseModel):
     recipe_name : Optional[str] = None
@@ -104,13 +104,18 @@ class InspectionRun(BaseModel):
 
 
 # ----- InspectionResults Schema -----
-class InspectionResult(BaseModel):
+class InspectionResultBase(BaseModel):
+    result:bool
+    details: Optional[dict] = Field(None, examples={"measured_value": 12.5, "min": 12.0})
+
+class InspectionResultCreate(InspectionResultBase):
+    pass
+
+class InspectionResult(InspectionResultBase):
     single_inspec_id: int
     run_id: int
     inspection_id: int
-    result: Optional[bool]
     result_time: datetime
-    details: Optional[dict]
 
     class Config:
         orm_mode = True
@@ -118,11 +123,17 @@ class InspectionResult(BaseModel):
 
 
 # ----- ResultSummaries Schema -----
-class ResultSummary(BaseModel):
-    summary_id : int
+class ResultSummaryBase(BaseModel):
     hour : datetime
     ok_count : int
     ng_count : int
+
+class ResultSummaryUpdate(BaseModel):
+    ok_count : Optional[int] = None
+    ng_count : Optional[int] = None
+
+class ResultSummary(ResultSummaryBase):
+    summary_id : int
     model_id : int
 
     class Config:

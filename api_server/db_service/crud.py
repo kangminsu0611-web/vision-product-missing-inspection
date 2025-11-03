@@ -1,0 +1,244 @@
+from sqlalchemy.orm import Session
+from . import tables, schemas
+from datetime import datetime
+
+''' 모델들의 정보를 생성/조회/수정/삭제하는 명령어들을 함수화 '''
+
+# --- Models CRUD -----------------------------------------------------------------------------------------------------------------
+''' 모델 테이블의 자원 다루는 함수들 '''
+def get_model(db: Session, model_id: int):
+    return db.query(tables.Models).filter(tables.Models.model_id == model_id).first()
+
+def get_model_by_name(db: Session, name: str):
+    return db.query(tables.Models).filter(tables.Models.model_name == name).first()
+
+def get_models(db: Session, skip: int = 0, limit: int = 100): # 페이지네이션 : skip번째부터 한 번에 limit 개씩 데이터 보여줌
+    return db.query(tables.Models).offset(skip).limit(limit).all()
+
+def create_model(db: Session, model: schemas.ModelCreate):
+    db_model = tables.Models(model_name = model.model_name)
+    db.add(db_model)
+    db.commit()
+    db.refresh(db_model)
+
+    return db_model
+
+def update_model(db: Session, model_id: int, model_update: schemas.ModelUpdate):
+    db_model = db.query(tables.Models).filter(tables.Models.model_id == model_id).first()
+    if db_model:
+        update_data = model_update.model_dump(exclude_unset=True)
+        for key, value in update_data.items():
+            setattr(db_model, key, value)
+        db.commit()
+        db.refresh(db_model)
+
+    return db_model
+
+def delete_model(db: Session, model_id: int):
+    db_model = db.query(tables.Models).filter(tables.Models.model_id == model_id).first()
+    if db_model:
+        db.delete(db_model)
+        db.commit()
+
+    return db_model
+# ---------------------------------------------------------------------------------------------------------------------------------
+
+
+
+# --- Recipes CRUD ----------------------------------------------------------------------------------------------------------------
+''' 레시피 테이블의 자원 다루는 함수들 '''
+def get_recipes_by_model(db: Session, model_id: int, skip: int = 0, limit: int = 100):
+    return db.query(tables.Recipes).filter(tables.Recipes.model_id == model_id).offset(skip).limit(limit).all()
+
+def get_recipe_by_model(db: Session, model_id: int, recipe_name: str):
+    return db.query(tables.Recipes).filter(tables.Recipes.model_id == model_id, tables.Recipes.recipe_name == recipe_name).first()
+
+def get_recipe(db: Session, recipe_id: int):
+    return db.query(tables.Recipes).filter(tables.Recipes.recipe_id == recipe_id).first()
+
+def create_recipe(db: Session, recipe: schemas.RecipeCreate):
+    db_recipe = tables.Recipes(**recipe.model_dump())
+    db.add(db_recipe)
+    db.commit()
+    db.refresh(db_recipe)
+    return db_recipe
+
+def update_recipe(db: Session, recipe_id: int, recipe_update: schemas.RecipeUpdate):
+    db_recipe = db.query(tables.Recipes).filter(tables.Recipes.recipe_id == recipe_id).first()
+    if db_recipe:
+        update_data = recipe_update.model_dump(exclude_unset=True)
+        for key, value in update_data.items():
+            setattr(db_recipe, key, value)
+        db.commit()
+        db.refresh(db_recipe)
+    return db_recipe
+
+def delete_recipe(db: Session, recipe_id: int):
+    db_recipe = db.query(tables.Recipes).filter(tables.Recipes.recipe_id == recipe_id).first()
+    if db_recipe:
+        db.delete(db_recipe)
+        db.commit()
+
+    return db_recipe
+# ---------------------------------------------------------------------------------------------------------------------------------
+
+
+
+# --- Parts CRUD ------------------------------------------------------------------------------------------------------------------
+''' 부품 테이블의 자원 다루는 함수들 '''
+def get_part(db: Session, part_id: int):
+    return db.query(tables.Parts).filter(tables.Parts.part_id == part_id).first()
+
+def get_parts_by_model(db: Session, model_id: int, skip: int = 0, limit: int = 100):
+    return db.query(tables.Parts).filter(tables.Parts.model_id == model_id).offset(skip).limit(limit).all()
+
+def get_part_by_name_and_model(db: Session, model_id: int, part_name: str):
+    ''' 부품 이름과 모델 id로 조회 '''
+    return db.query(tables.Parts).filter(tables.Parts.model_id == model_id, tables.Parts.part_name == part_name).first()
+    
+def create_part(db: Session, part: schemas.PartCreate):
+    db_part = tables.Parts(**part.model_dump())
+    db.add(db_part)
+    db.commit()
+    db.refresh(db_part)
+    return db_part
+
+def update_part(db: Session, part_id: int, part_update: schemas.PartUpdate):
+    db_part = db.query(tables.Parts).filter(tables.Parts.part_id == part_id).first()
+    if db_part:
+        update_data = part_update.model_dump(exclude_unset=True)
+        for key, value in update_data.items():
+            setattr(db_part, key, value)
+        db.commit()
+        db.refresh(db_part)
+    return db_part
+
+def delete_part(db: Session, part_id: int):
+    db_part = db.query(tables.Parts).filter(tables.Parts.part_id == part_id).first()
+    if db_part:
+        db.delete(db_part)
+        db.commit()
+    return db_part
+# ---------------------------------------------------------------------------------------------------------------------------------
+
+
+
+# --- InspectionInfo CRUD ---------------------------------------------------------------------------------------------------------
+''' 검사 정보 테이블의 자원 다루는 함수들 '''
+def get_inspection_info(db: Session, inspection_id: int):
+    return db.query(tables.InspectionInfo).filter(tables.InspectionInfo.inspection_id == inspection_id).first()
+
+def get_inspection_infos_by_recipe(db: Session, recipe_id: int, skip: int = 0, limit: int = 100):
+    return db.query(tables.InspectionInfo).filter(tables.InspectionInfo.recipe == recipe_id).offset(skip).limit(limit).all()
+
+def create_inspection_info(db: Session, info: schemas.InspectionInfoCreate):
+    db_info = tables.InspectionInfo(**info.model_dump())
+    db.add(db_info)
+    db.commit()
+    db.refresh(db_info)
+    return db_info
+
+def update_inspection_info(db: Session, inspection_id: int, info_update: schemas.InspectionInfoUpdate):
+    db_info = db.query(tables.InspectionInfo).filter(tables.InspectionInfo.inspection_id == inspection_id).first()
+
+    if db_info:
+        update_data = info_update.model_dump(exclude_unset=True) # 실제 요청에 포함시킨 필드만 딕셔너리로 변환
+
+        for key, value in update_data.items():
+            setattr(db_info, key, value)
+
+        db.commit()
+        db.refresh(db_info)
+    
+    return db_info
+
+def delete_inspection_info(db: Session, inspection_id: int):
+    db_info = db.query(tables.InspectionInfo).filter(tables.InspectionInfo.inspection_id == inspection_id).first()
+
+    if db_info:
+        db.delete(db_info)
+        db.commit()
+
+    return db_info
+# ---------------------------------------------------------------------------------------------------------------------------------
+
+
+
+# --- InspectionRuns CRUD ---------------------------------------------------------------------------------------------------------
+''' 검사 실행 테이블의 자원 다루는 함수들 '''
+def get_inspection_run(db: Session, run_id: int):
+    return db.query(tables.InspectionRuns).filter(tables.InspectionRuns.run_id == run_id).first()
+
+def get_inspection_runs(db: Session, skip: int = 0, limit: int = 100):
+    return db.query(tables.InspectionRuns).order_by(tables.InspectionRuns.inspection_time.desc()).offset(skip).limit(limit).all()
+
+def get_inspection_runs_by_date(db: Session, start_date: datetime, end_date: datetime, skip: int = 0, limit: int = 100):
+    return db.query(tables.InspectionRuns)\
+        .filter(tables.InspectionRuns.inspection_time >= start_date, tables.InspectionRuns.inspection_time <= end_date)\
+        .order_by(tables.InspectionRuns.inspection_time.desc())\
+        .offset(skip).limit(limit).all()
+
+def create_inspection_run(db: Session, run: schemas.InspectionRunCreate):
+    db_run = tables.InspectionRuns(**run.model_dump())
+    db.add(db_run)
+    db.commit()
+    db.refresh(db_run)
+
+    return db_run
+# ---------------------------------------------------------------------------------------------------------------------------------
+
+
+
+# --- InspectionResults CRUD ------------------------------------------------------------------------------------------------------
+''' 검사 결과 테이블의 자원 다루는 함수들 '''
+def get_inspection_result(db: Session, single_inspec_id: int):
+    return db.query(tables.InspectionResults).filter(tables.InspectionResults.single_inspec_id == single_inspec_id).first()
+
+def get_inspection_results_by_run(db: Session, run_id: int, skip: int = 0, limit: int = 100):
+    return db.query(tables.InspectionResults).filter(tables.InspectionResults.run_id == run_id).offset(skip).limit(limit).all()
+
+def create_inspection_result(db: Session, result: schemas.InspectionResultCreate, run_id: int, inspection_id: int):
+    db_result = tables.InspectionResults(**result.model_dump(), run_id=run_id, inspection_id=inspection_id)
+    db.add(db_result)
+    db.commit()
+    db.refresh(db_result)
+
+    return db_result
+# ---------------------------------------------------------------------------------------------------------------------------------
+
+
+
+# --- ResultSummaries CRUD --------------------------------------------------------------------------------------------------------
+''' 결과 집계 테이블의 자원 다루는 함수들 '''
+def get_summaries_by_model_and_date_range(db: Session, model_id: int, start_date: datetime, end_date: datetime):
+    return db.query(tables.ResultSummaries)\
+        .filter(
+            tables.ResultSummaries.model_id == model_id,
+            tables.ResultSummaries.hour >= start_date,
+            tables.ResultSummaries.hour <= end_date
+        ).order_by(tables.ResultSummaries.hour.asc()).all()
+
+def increase_summary_count(db: Session, model_id: int, hour: datetime, is_ok: bool):
+    db_summary = db.query(tables.ResultSummaries).filter(
+        tables.ResultSummaries.model_id == model_id,
+        tables.ResultSummaries.hour == hour
+    ).first()
+
+    if not db_summary:
+        if is_ok:
+            db_summary = tables.ResultSummaries(hour=hour, model_id=model_id, ok_count=1, ng_count=0)
+        else:
+            db_summary = tables.ResultSummaries(hour=hour, model_id=model_id, ok_count=0, ng_count=1)
+        db.add(db_summary)
+    
+    else:
+        if is_ok:
+            db_summary.ok_count += 1
+        else:
+            db_summary.ng_count += 1
+    
+    db.commit()
+    db.refresh(db_summary)
+
+    return db_summary
+# ---------------------------------------------------------------------------------------------------------------------------------
