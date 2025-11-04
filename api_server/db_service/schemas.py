@@ -1,6 +1,6 @@
 from pydantic import BaseModel, Field
 from typing import List, Optional
-from datetime import datetime
+from datetime import datetime, date
 
 
 # ----- Models Schema -----
@@ -136,6 +136,14 @@ class ResultSummary(ResultSummaryBase):
     summary_id : int
     model_id : int
 
+    class Config:
+        orm_mode = True
+
+class DailySummary(BaseModel):
+    day : date
+    total_ok_count : int
+    total_ng_count : int
+    
     class Config:
         orm_mode = True
 

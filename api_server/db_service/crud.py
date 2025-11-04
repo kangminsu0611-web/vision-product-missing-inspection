@@ -1,6 +1,7 @@
 from sqlalchemy.orm import Session
 from . import tables, schemas
 from datetime import datetime
+from sqlalchemy import func, Date
 
 ''' 모델들의 정보를 생성/조회/수정/삭제하는 명령어들을 함수화 '''
 
@@ -210,15 +211,33 @@ def create_inspection_result(db: Session, result: schemas.InspectionResultCreate
 
 # --- ResultSummaries CRUD --------------------------------------------------------------------------------------------------------
 ''' 결과 집계 테이블의 자원 다루는 함수들 '''
-def get_summaries_by_model_and_date_range(db: Session, model_id: int, start_date: datetime, end_date: datetime):
+def get_summaries_by_model_and_hour_range(db: Session, model_id: int, start_hour: datetime, end_hour: datetime):
+    ''' 시간별 집계 데이터 조회 '''
     return db.query(tables.ResultSummaries)\
         .filter(
             tables.ResultSummaries.model_id == model_id,
-            tables.ResultSummaries.hour >= start_date,
-            tables.ResultSummaries.hour <= end_date
+            tables.ResultSummaries.hour >= start_hour,
+            tables.ResultSummaries.hour <= end_hour
         ).order_by(tables.ResultSummaries.hour.asc()).all()
 
+def get_summaries_by_model_and_day_range(db: Session, model_id: int, start_day: datetime, end_day: datetime):
+    ''' 일별 집계 데이터 조회 '''
+    return db.query(
+        func.date(tables.ResultSummaries.hour).label("date"),
+        func.sum(tables.ResultSummaries.ok_count).label("total_ok_count"),
+        func.sum(tables.ResultSummaries.ng_count).label("total_ng_count")
+    ).filter(
+        tables.ResultSummaries.model_id == model_id,
+        tables.ResultSummaries.hour >= start_day,
+        tables.ResultSummaries.hour <= end_day
+    ).group_by(
+        func.date(tables.ResultSummaries.hour)
+    ).order_by(
+        func.date(tables.ResultSummaries.hour).asc()
+    ).all()
+
 def increase_summary_count(db: Session, model_id: int, hour: datetime, is_ok: bool):
+    ''' 결과 카운트 함수 '''
     db_summary = db.query(tables.ResultSummaries).filter(
         tables.ResultSummaries.model_id == model_id,
         tables.ResultSummaries.hour == hour
