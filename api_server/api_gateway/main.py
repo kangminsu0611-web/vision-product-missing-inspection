@@ -1,7 +1,9 @@
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 import httpx
-import asyncio
+from api_routers import models_proxy, recipes_proxy, parts_proxy, results_proxy, runs_proxy, summaries_proxy, infos_proxy
+
+# /app 기준으로 경로 지정 -> 기본 root폴더는 api_gateway
 
 
 app = FastAPI()
@@ -15,9 +17,20 @@ class ImageData(BaseModel):
 SERVICE_REGISTRY = {
     "pattern" : "http://pattern_checker:8000",
     "brightness" : "http://brightness_checker:8000",
-    "database": "http://db_service:8000/"
+    "database": "http://db_service:8000"
 }
 
+
+app.include_router(models_proxy.router)
+app.include_router(recipes_proxy.router)
+app.include_router(parts_proxy.router)
+app.include_router(infos_proxy.router)
+app.include_router(runs_proxy.router)
+app.include_router(results_proxy.router)
+app.include_router(summaries_proxy.router)
+
+
+# ------------------ TEST용 엔드포인트 --------------------
 @app.get("/") # 게이트웨이 연결 테스트용 엔드포인트
 async def read_root():
     return {"Hello": "gateway"}
@@ -58,3 +71,4 @@ async def access_database():
     
     print("✅ GATEWAY: 모든 서비스 정상 확인!")
     return {"status": "success", "services": service_statuses}
+# ------------------------------------------------------------
