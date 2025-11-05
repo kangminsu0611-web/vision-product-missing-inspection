@@ -2,7 +2,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from typing import List
 
-from .. import crud, database, schemas
+import crud, database
+from common import schemas
 
 ''' 모델 테이블에 접근하여 데이터 처리하는 API 목록 '''
 
@@ -23,6 +24,9 @@ def create_model(model: schemas.ModelCreate, db: Session = Depends(database.get_
 @router.get("/", response_model=List[schemas.Model])
 def read_models(skip: int = 0, limit: int = 100, db: Session = Depends(database.get_db)):
     models = crud.get_models(db, skip=skip, limit=limit)
+    if models is None:
+        raise HTTPException(status_code=404, detail="해당 모델이 존재하지 않습니다.")
+    
     return models
 
 @router.get("/{model_id}", response_model=schemas.Model)

@@ -5,7 +5,8 @@ from datetime import datetime
 import asyncio
 import httpx
 
-from .. import database, schemas, crud, tables
+import database, crud, tables
+from common import schemas
 
 ''' 실행 기록 테이블에 접근하여 데이터 처리하는 API 목록 '''
 

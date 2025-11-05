@@ -2,7 +2,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from typing import List
 
-from .. import database, schemas, crud
+import database, crud
+from common import schemas
 
 ''' 결과 테이블에 접근하여 데이터 처리하는 API 목록 '''
 

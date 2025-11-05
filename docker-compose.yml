@@ -6,6 +6,9 @@ services:
     container_name: api_gateway
     ports:
       - "8000:8000"
+    volumes:
+      - ./api_server/api_gateway:/app
+      - ./common:/app/common
   
   pattern_checker:
     build: ./api_server/pattern_checker
@@ -20,3 +23,5 @@ services:
     container_name: db_service
     volumes:
       - ./Data/databases:/app/data
+      - ./common:/app/common
+      - ./api_server/db_service:/app

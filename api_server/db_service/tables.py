@@ -1,4 +1,4 @@
-from .database import Base
+from database import Base
 from sqlalchemy import Column, Integer, String, ForeignKey, JSON, Boolean, DateTime, UniqueConstraint
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
@@ -15,6 +15,8 @@ class Models(Base):
 
     recipes = relationship("Recipes", back_populates="model")
     summaries = relationship("ResultSummaries", back_populates="model")
+    parts = relationship("Parts", back_populates="model")
+    
 
 # 작업 정보 저장하는 레시피 테이블
 class Recipes(Base):

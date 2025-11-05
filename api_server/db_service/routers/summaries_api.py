@@ -5,7 +5,8 @@ from sqlalchemy import func, Date
 from typing import List, Optional
 from datetime import datetime
 
-from .. import database, schemas, crud
+import database, crud
+from common import schemas
 
 ''' 결과 집계 테이블에 접근하여 데이터 처리하는 API 목록 '''
 

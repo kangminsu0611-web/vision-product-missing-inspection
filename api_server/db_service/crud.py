@@ -1,5 +1,6 @@
 from sqlalchemy.orm import Session
-from . import tables, schemas
+import tables
+from common import schemas
 from datetime import datetime
 from sqlalchemy import func, Date
 

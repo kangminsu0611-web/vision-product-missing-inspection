@@ -2,7 +2,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from typing import List
 
-from .. import crud, database, schemas
+import crud, database
+from common import schemas
 
 ''' 레시피 테이블에 접근하여 데이터 처리하는 API 목록 '''
 
@@ -18,11 +19,11 @@ def create_recipe(recipe: schemas.RecipeCreate, db: Session = Depends(database.g
     if db_recipe:
         raise HTTPException(status_code=400, detail="모델에 해당 이름의 레시피가 이미 존재합니다.")
     
-    return db_recipe
+    return crud.create_recipe(db=db, recipe=recipe)
 
 @router.get("/", response_model=List[schemas.Recipe])
-def read_recipes(recipe: schemas.Recipe, skip: int = 0, limit: int = 100, db: Session = Depends(database.get_db)):
-    db_recipes = crud.get_recipes_by_model(db, model_id=recipe.model_id, skip=skip, limit=limit)
+def read_recipes(model_id: int, skip: int = 0, limit: int = 100, db: Session = Depends(database.get_db)):
+    db_recipes = crud.get_recipes_by_model(db, model_id=model_id, skip=skip, limit=limit)
     
     return db_recipes
 
