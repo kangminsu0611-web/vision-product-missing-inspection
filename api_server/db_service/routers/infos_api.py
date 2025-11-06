@@ -28,17 +28,17 @@ def read_inspection_info(inspection_id: int, db: Session = Depends(database.get_
 
     return db_info
 
-@router.post("/", response_model=schemas.InspectionInfoCreate)
+@router.post("/", response_model=schemas.InspectionInfo)
 def create_inspection_info(info: schemas.InspectionInfoCreate, db: Session = Depends(database.get_db)):
-    db_info = crud.get_inspection_infos_by_recipe(db, recipe_id=info.recipe_id, inspection_name=info.inspection_name)
+    db_info = crud.get_inspection_info_by_recipe_name(db, recipe_id=info.recipe_id, inspection_name=info.inspection_name)
     if db_info:
-        raise HTTPException(status_code=404, detail="레시피에 해당 이름의 검사가 이미 존재합니다.")
+        raise HTTPException(status_code=400, detail="레시피에 해당 이름의 검사가 이미 존재합니다.")
     
-    return db_info
+    return crud.create_inspection_info(db, info)
 
 @router.put("/{inspection_id}", response_model=schemas.InspectionInfo)
 def update_inspection_info(inspection_id: int, info: schemas.InspectionInfoUpdate, db: Session = Depends(database.get_db)):
-    db_info = crud.get_inspection_info(db, inspection_id=inspection_id, info_update=info)
+    db_info = crud.update_inspection_info(db, inspection_id=inspection_id, info_update=info)
     if db_info is None:
         raise HTTPException(status_code=404, detail="해당 검사 정보가 존재하지 않습니다.")
     

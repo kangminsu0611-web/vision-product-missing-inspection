@@ -140,7 +140,7 @@ class ResultSummary(ResultSummaryBase):
         orm_mode = True
 
 class DailySummary(BaseModel):
-    day : date
+    day : datetime
     total_ok_count : int
     total_ng_count : int
     

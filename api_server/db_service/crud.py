@@ -28,7 +28,7 @@ def create_model(db: Session, model: schemas.ModelCreate):
 def update_model(db: Session, model_id: int, model_update: schemas.ModelUpdate):
     db_model = db.query(tables.Models).filter(tables.Models.model_id == model_id).first()
     if db_model:
-        update_data = model_update.model_dump(exclude_unset=True)
+        update_data = model_update.model_dump(exclude_unset=True, exclude_none=True) # 요청받은 필드만 작업 + 무결성 유지
         for key, value in update_data.items():
             setattr(db_model, key, value)
         db.commit()
@@ -68,7 +68,7 @@ def create_recipe(db: Session, recipe: schemas.RecipeCreate):
 def update_recipe(db: Session, recipe_id: int, recipe_update: schemas.RecipeUpdate):
     db_recipe = db.query(tables.Recipes).filter(tables.Recipes.recipe_id == recipe_id).first()
     if db_recipe:
-        update_data = recipe_update.model_dump(exclude_unset=True)
+        update_data = recipe_update.model_dump(exclude_unset=True, exclude_none=True) # 요청받은 필드만 작업 + 무결성 유지
         for key, value in update_data.items():
             setattr(db_recipe, key, value)
         db.commit()
@@ -108,7 +108,7 @@ def create_part(db: Session, part: schemas.PartCreate):
 def update_part(db: Session, part_id: int, part_update: schemas.PartUpdate):
     db_part = db.query(tables.Parts).filter(tables.Parts.part_id == part_id).first()
     if db_part:
-        update_data = part_update.model_dump(exclude_unset=True)
+        update_data = part_update.model_dump(exclude_unset=True, exclude_none=True) # 요청받은 필드만 작업 + 무결성 유지
         for key, value in update_data.items():
             setattr(db_part, key, value)
         db.commit()
@@ -131,7 +131,12 @@ def get_inspection_info(db: Session, inspection_id: int):
     return db.query(tables.InspectionInfo).filter(tables.InspectionInfo.inspection_id == inspection_id).first()
 
 def get_inspection_infos_by_recipe(db: Session, recipe_id: int, skip: int = 0, limit: int = 100):
-    return db.query(tables.InspectionInfo).filter(tables.InspectionInfo.recipe == recipe_id).offset(skip).limit(limit).all()
+    return db.query(tables.InspectionInfo).filter(tables.InspectionInfo.recipe_id == recipe_id).offset(skip).limit(limit).all()
+
+def get_inspection_info_by_recipe_name(db: Session, recipe_id: int, inspection_name: str):
+    return db.query(tables.InspectionInfo).filter(
+        tables.InspectionInfo.recipe_id == recipe_id,
+        tables.InspectionInfo.inspection_name == inspection_name).first()
 
 def create_inspection_info(db: Session, info: schemas.InspectionInfoCreate):
     db_info = tables.InspectionInfo(**info.model_dump())
@@ -144,8 +149,8 @@ def update_inspection_info(db: Session, inspection_id: int, info_update: schemas
     db_info = db.query(tables.InspectionInfo).filter(tables.InspectionInfo.inspection_id == inspection_id).first()
 
     if db_info:
-        update_data = info_update.model_dump(exclude_unset=True) # 실제 요청에 포함시킨 필드만 딕셔너리로 변환
-
+        update_data = info_update.model_dump(exclude_unset=True, exclude_none=True) # 실제 요청에 포함시킨 필드만 딕셔너리로 변환
+                                                                                    # 무결성 유지
         for key, value in update_data.items():
             setattr(db_info, key, value)
 
@@ -224,7 +229,7 @@ def get_summaries_by_model_and_hour_range(db: Session, model_id: int, start_hour
 def get_summaries_by_model_and_day_range(db: Session, model_id: int, start_day: datetime, end_day: datetime):
     ''' 일별 집계 데이터 조회 '''
     return db.query(
-        func.date(tables.ResultSummaries.hour).label("date"),
+        func.date(tables.ResultSummaries.hour).label("day"),
         func.sum(tables.ResultSummaries.ok_count).label("total_ok_count"),
         func.sum(tables.ResultSummaries.ng_count).label("total_ng_count")
     ).filter(

@@ -24,10 +24,10 @@ def read_run(run_id: int, db: Session = Depends(database.get_db)):
     
     return db_run
 
-@router.get("/", response_class=List[schemas.InspectionRun])
+@router.get("/", response_model=List[schemas.InspectionRun])
 def read_runs(skip: int = 0, limit: int = 100, start_date: Optional[datetime] = None, end_date: Optional[datetime] = None, db: Session = Depends(database.get_db)):
     if start_date and end_date:
-        db_runs = crud.get_inspection_runs(db, start_date=start_date, end_date=end_date, skip=skip, limit=limit)
+        db_runs = crud.get_inspection_runs_by_date(db, start_date=start_date, end_date=end_date, skip=skip, limit=limit)
     else:
         db_runs = crud.get_inspection_runs(db, skip=skip, limit=limit) 
 

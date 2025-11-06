@@ -22,15 +22,17 @@ def create_part(part: schemas.PartCreate, db: Session = Depends(database.get_db)
     return crud.create_part(db=db, part=part)
 
 @router.get("/", response_model=List[schemas.Part])
-def get_parts(part: schemas.Part, skip: int = 0, limit: int = 100, db: Session = Depends(database.get_db)):
-    db_parts = crud.get_parts_by_model(db, model_id=part.model_id, skip=skip, limit=limit)
+def read_parts(model_id: int, skip: int = 0, limit: int = 100, db: Session = Depends(database.get_db)):
+    db_parts = crud.get_parts_by_model(db, model_id=model_id, skip=skip, limit=limit)
+    
     return db_parts
 
 @router.get("/{part_id}", response_model=schemas.Part)
-def get_part(part_id: int, db: Session = Depends(database.get_db)):
+def read_part(part_id: int, db: Session = Depends(database.get_db)):
     db_part = crud.get_part(db, part_id=part_id)
-    if db_part:
-        raise HTTPException(status_code=404, detail="해당 부품이 존재하지 않습니다.")
+    print(db_part)
+    if db_part is None:
+        raise HTTPException(status_code=404, detail="[parts] 해당 부품이 존재하지 않습니다.")
     
     return db_part
 
