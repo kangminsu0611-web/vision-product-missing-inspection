@@ -2,6 +2,7 @@
 # 운영체제 생성 파일
 .DS_Store
 Thumbs.db
+*.db
 
 # 로그 파일
 *.log
