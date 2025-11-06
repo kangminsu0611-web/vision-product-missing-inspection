@@ -23,7 +23,7 @@ router = APIRouter(prefix="/models", tags=["Proxy - Models"])
 # ----------- 프록시 엔드포인트 : Models -----------
 @router.post("/", response_model=schemas.Model)
 async def proxy_create_model(model_create: schemas.ModelCreate):
-
+    ''' [게이트웨이] 새로운 모델 생성하는 요청을 'db_service'로 전달(프록시) '''
     async with httpx.AsyncClient() as client:
         return await forward_request(
         client=client,
@@ -35,7 +35,7 @@ async def proxy_create_model(model_create: schemas.ModelCreate):
 
 @router.get("/{model_id}", response_model=schemas.Model)
 async def proxy_get_model_by_id(model_id: int):
-
+    ''' [게이트웨이] 모델 ID로 저장된 모델 정보들 조회하는 요청을 'db_service'로 전달(프록시) '''
     async with httpx.AsyncClient() as client:
         return await forward_request(
         client=client,
@@ -46,7 +46,7 @@ async def proxy_get_model_by_id(model_id: int):
 
 @router.get("/", response_model=List[schemas.Model])
 async def proxy_get_models(skip: int = 0, limit: int = 100):
-
+    ''' [게이트웨이] 모델 ID로 단일 모델 정보 조회하는 요청을 'db_service'로 전달(프록시) '''
     async with httpx.AsyncClient() as client:
         return await forward_request(
         client=client,
@@ -58,7 +58,7 @@ async def proxy_get_models(skip: int = 0, limit: int = 100):
     
 @router.put("/{model_id}", response_model=schemas.Model)
 async def proxy_update_model(model_id: int, model_update: schemas.ModelUpdate):
-
+    ''' [게이트웨이] 모델 ID로 단일 모델 정보 수정하는 요청을 'db_service'로 전달(프록시) '''
     async with httpx.AsyncClient() as client:
         return await forward_request(
         client=client,
@@ -70,7 +70,7 @@ async def proxy_update_model(model_id: int, model_update: schemas.ModelUpdate):
 
 @router.delete("/{model_id}", response_model=schemas.Model)
 async def proxy_delete_model(model_id: int):
-
+    ''' [게이트웨이] 모델 ID로 단일 모델 정보 삭제하는 요청을 'db_service'로 전달(프록시) '''
     async with httpx.AsyncClient() as client:
         return await forward_request(
         client=client,

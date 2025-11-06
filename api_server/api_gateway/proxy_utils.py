@@ -3,18 +3,21 @@ import httpx
 import json
 from fastapi import HTTPException
 
-# 도커 컨테이너 목록 (호출 경로)
-SERVICE_REGISTRY = {
-    "pattern" : "http://pattern_checker:8000",
-    "brightness" : "http://brightness_checker:8000",
-    "database": "http://db_service:8000"
-}
-
 # =======================================================================
 # 공통 함수 및 변수 utils로 묶어서 관리
 # 요청 및 오류 처리하는 공통 함수도 여기서 정리해주기
 # =======================================================================
 
+
+# 도커 컨테이너 목록 (호출 경로)
+SERVICE_REGISTRY = {
+    "pattern" : "http://pattern_checker:8000",          # 패턴 검사 컨테이너
+    "brightness" : "http://brightness_checker:8000",    # 명도 검사 컨테이너
+    "database": "http://db_service:8000"                # DB 관리 컨테이너
+}
+
+
+# --- 포워딩 형식 ---
 async def forward_request(
     client: httpx.AsyncClient, 
     service: str, 

@@ -1,11 +1,9 @@
 from fastapi import FastAPI, Depends, HTTPException
 from contextlib import asynccontextmanager # FastAPI 앱 생명주기 관리
 # sqlalchemy : 파이썬으로 DB 조작하기 위한 ORM 라이브러리
-from sqlalchemy import Column, Integer, String, Float, text, DateTime
+from sqlalchemy import text
 from database import engine, Base, get_db
-from sqlalchemy.sql import func
 from sqlalchemy.orm import Session
-import tables
 
 from routers import models_api, recipes_api, results_api, runs_api, infos_api, parts_api, summaries_api
 
@@ -20,16 +18,18 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(lifespan=lifespan)
 
-app.include_router(models_api.router)
-app.include_router(recipes_api.router)
-app.include_router(results_api.router)
-app.include_router(runs_api.router)
-app.include_router(infos_api.router)
-app.include_router(parts_api.router)
-app.include_router(summaries_api.router)
+
+# 프록시 API 라우팅
+app.include_router(models_api.router)       # 모델 테이블 관련 API
+app.include_router(recipes_api.router)      # 레시피 테이블 관련 API
+app.include_router(results_api.router)      # 검사 결과 테이블 관련 API
+app.include_router(runs_api.router)         # 실행 기록 테이블 관련 AP
+app.include_router(infos_api.router)        # 검사 정보 테이블 관련 API
+app.include_router(parts_api.router)        # 부품 테이블 관련 API
+app.include_router(summaries_api.router)    # 결과 집계 테이블 관련 API
 
 
-# 라우팅 (연결 테스트용)
+# --------   라우팅 (연결 테스트용)   ---------
 @app.get("/")
 def read_root(db: Session = Depends(get_db)):
     """데이터베이스 연결 상태 확인"""
