@@ -1,4 +1,5 @@
-from typing import List
+from datetime import datetime
+from typing import List, Optional
 from fastapi import APIRouter
 import httpx
 
@@ -8,3 +9,33 @@ from proxy_utils import forward_request
 
 router = APIRouter(prefix="/runs", tags=["Proxy - Runs"])
 
+
+# ----------- 프록시 엔드포인트 : Runs -----------
+@router.get("/{run_id}", response_model=schemas.InspectionRun)
+async def proxy_read_run(run_id: int):
+
+    async with httpx.AsyncClient() as client:
+        return await forward_request(
+            client=client,
+            service="database",
+            method="GET",
+            path=f"/runs/{run_id}"
+        )
+    
+@router.get("/", response_model=List[schemas.InspectionRun])
+async def proxy_read_runs(skip: int = 0, limit: int = 100, start_date: Optional[datetime] = None, end_date: Optional[datetime] = None):
+
+    params = {"skip": skip, "limit": limit}
+    if start_date:
+        params["start_date"] = start_date.isoformat()
+    if end_date:
+        params["end_date"] = end_date.isoformat()
+
+    async with httpx.AsyncClient() as client:
+        return await forward_request(
+            client=client,
+            service="database",
+            method="GET",
+            path=f"/runs/",
+            params=params
+        )

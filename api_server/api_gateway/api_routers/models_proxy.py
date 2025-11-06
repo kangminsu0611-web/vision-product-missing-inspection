@@ -20,3 +20,62 @@ router = APIRouter(prefix="/models", tags=["Proxy - Models"])
 
 
 
+# ----------- 프록시 엔드포인트 : Models -----------
+@router.post("/", response_model=schemas.Model)
+async def proxy_create_model(model_create: schemas.ModelCreate):
+
+    async with httpx.AsyncClient() as client:
+        return await forward_request(
+        client=client,
+        service="database",
+        method="POST",
+        path=f"/models/",
+        json_data=model_create.model_dump()
+    )
+
+@router.get("/{model_id}", response_model=schemas.Model)
+async def proxy_get_model_by_id(model_id: int):
+
+    async with httpx.AsyncClient() as client:
+        return await forward_request(
+        client=client,
+        service="database",
+        method="GET",
+        path=f"/models/{model_id}"
+    )
+
+@router.get("/", response_model=List[schemas.Model])
+async def proxy_get_models(skip: int = 0, limit: int = 100):
+
+    async with httpx.AsyncClient() as client:
+        return await forward_request(
+        client=client,
+        service="database",
+        method="GET",
+        path=f"/models/",
+        params={"skip": skip, "limit": limit}
+    )
+    
+@router.put("/{model_id}", response_model=schemas.Model)
+async def proxy_update_model(model_id: int, model_update: schemas.ModelUpdate):
+
+    async with httpx.AsyncClient() as client:
+        return await forward_request(
+        client=client,
+        service="database",
+        method="PUT",
+        path=f"/models/{model_id}",
+        json_data=model_update.model_dump()
+    )
+
+@router.delete("/{model_id}", response_model=schemas.Model)
+async def proxy_delete_model(model_id: int):
+
+    async with httpx.AsyncClient() as client:
+        return await forward_request(
+        client=client,
+        service="database",
+        method="DELETE",
+        path=f"/models/{model_id}"
+    )
+# -------------------------------------------------
