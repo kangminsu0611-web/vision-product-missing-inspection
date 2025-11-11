@@ -15,6 +15,7 @@ venv/
 env/
 .venv/
 .env/
+*venv/
 
 # 패키지 설치 관련 파일
 *.egg-info/
