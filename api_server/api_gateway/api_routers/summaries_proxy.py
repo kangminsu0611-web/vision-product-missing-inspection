@@ -7,7 +7,7 @@ from common import schemas
 from proxy_utils import forward_request
 
 
-router = APIRouter(prefix="/summaries", tags=["Proxy - Summaries"])
+router = APIRouter(tags=["Proxy - Summaries"])
 
 
 # ----------- 프록시 엔드포인트 : Summaries -----------

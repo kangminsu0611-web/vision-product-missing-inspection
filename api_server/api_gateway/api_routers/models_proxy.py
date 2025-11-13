@@ -6,7 +6,7 @@ from common import schemas
 from proxy_utils import forward_request
 
 
-router = APIRouter(prefix="/models", tags=["Proxy - Models"])
+router = APIRouter(tags=["Proxy - Models"])
 
 
 

@@ -21,13 +21,40 @@ SERVICE_REGISTRY = {
 }
 
 
-app.include_router(models_proxy.router)
-app.include_router(recipes_proxy.router)
-app.include_router(parts_proxy.router)
-app.include_router(infos_proxy.router)
-app.include_router(runs_proxy.router)
-app.include_router(results_proxy.router)
-app.include_router(summaries_proxy.router)
+# API 엔드포인트: 하이브리드 구조 (계층 + 직접 접근)
+# ======================================================================
+# 설계: 생성/목록은 계층 구조(관계 명확), 조회/수정/삭제는 직접 접근(간단)
+# ======================================================================
+
+# Models - 최상위 리소스 (계층 구조 없음, 독립적)
+app.include_router(models_proxy.router, prefix="/models")
+
+# Recipes - 계층(생성/목록) + 직접(조회/수정/삭제)
+app.include_router(recipes_proxy.router, prefix="/models/{model_id}/recipes")
+app.include_router(recipes_proxy.router, prefix="/recipes")
+
+# Parts - 계층(생성/목록) + 직접(조회/수정/삭제)
+app.include_router(parts_proxy.router, prefix="/models/{model_id}/parts")
+app.include_router(parts_proxy.router, prefix="/parts")
+
+# InspectionInfo - 계층(생성/목록) + 직접(조회/수정/삭제)
+# recipe_id는 필수 쿼리 파라미터 (nested) 또는 direct로 생략 가능
+app.include_router(infos_proxy.router, prefix="/models/{model_id}/recipes/{recipe_id}/infos")
+app.include_router(infos_proxy.router, prefix="/infos")
+
+# InspectionRuns - 계층(생성/목록) + 직접(조회)
+# recipe_id는 필수 쿼리 파라미터 (nested) 또는 direct로 생략 가능
+app.include_router(runs_proxy.router, prefix="/models/{model_id}/recipes/{recipe_id}/runs")
+app.include_router(runs_proxy.router, prefix="/runs")
+
+# InspectionResults - 계층(생성/목록) + 직접(조회)
+# run_id는 필수 쿼리 파라미터 (nested) 또는 direct로 생략 가능
+app.include_router(results_proxy.router, prefix="/models/{model_id}/recipes/{recipe_id}/runs/{run_id}/results")
+app.include_router(results_proxy.router, prefix="/results")
+
+# ResultSummaries - 계층 구조 (모델 > 요약) - 조회 전용
+app.include_router(summaries_proxy.router, prefix="/models/{model_id}/summaries")
+app.include_router(summaries_proxy.router, prefix="/summaries")
 
 
 # ------------------ TEST용 엔드포인트 --------------------
