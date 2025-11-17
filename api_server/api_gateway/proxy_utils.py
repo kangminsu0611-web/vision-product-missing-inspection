@@ -36,13 +36,13 @@ async def forward_request(
         if method == "GET":
             response = await client.get(service_url, params=params)
         elif method == "POST":
-            response = await client.post(service_url, json=json_data)
+            response = await client.post(service_url, json=json_data, params=params)
         elif method == "PUT":
-            response = await client.put(service_url, json=json_data)
+            response = await client.put(service_url, json=json_data, params=params)
         elif method == "DELETE":
-            response = await client.delete(service_url)
+            response = await client.delete(service_url, params=params)
         else:
-            raise HTTPException(status_code=405, detail="Method Not Allowed")
+            raise HTTPException(status_code=405, detail="해당 메서드는 지원하지 않습니다.")
 
         response.raise_for_status()
         return response.json()

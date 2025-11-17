@@ -11,11 +11,13 @@ router = APIRouter(tags=["Proxy - Parts"])
 
 # ----------- 프록시 엔드포인트 : Parts -----------
 @router.post("/", response_model=schemas.Part)
-async def proxy_create_part(model_id: int, part_create: schemas.PartCreate):
+async def proxy_create_part(part_create: schemas.PartCreate, model_id: Optional[int] = None):
     ''' [게이트웨이] 단일 부품 생성하는 요청을 'db_service'로 전달(프록시) '''
     # 전달받은 정보를 딕셔너리로 변환 후 model_id에 맞게 지정
     data = part_create.model_dump()
-    data["model_id"] = model_id
+    
+    if model_id is not None:
+        data["model_id"] = model_id
 
     async with httpx.AsyncClient() as client:
         return await forward_request(

@@ -11,10 +11,12 @@ router = APIRouter(tags=["Proxy - Recipes"])
 
 # ----------- 프록시 엔드포인트 : Recipes -----------
 @router.post("/", response_model=schemas.Recipe)
-async def proxy_create_recipe(model_id: int, recipe_create: schemas.RecipeCreate):
+async def proxy_create_recipe(recipe_create: schemas.RecipeCreate, model_id: Optional[int] = None):
     """프록시: 새로운 레시피 생성. model_id(쿼리파라미터)와 recipe_create(바디)를 조합해 DB 서비스로 전달"""
-    data = recipe_create.model_dump()
-    data["model_id"] = model_id
+    data = recipe_create.model_dump()   # Body의 데이터들을 받아옴
+    
+    if model_id is not None:
+        data["model_id"] = model_id         # 경로에 model_id가 포함되어 있다면 해당 model_id로 덮어씀
 
     async with httpx.AsyncClient() as client:
         return await forward_request(
