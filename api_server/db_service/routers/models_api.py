@@ -15,6 +15,7 @@ router = APIRouter(
 
 @router.post("/", response_model=schemas.Model)
 def create_model(model: schemas.ModelCreate, db: Session = Depends(database.get_db)):
+    ''' 모델 존재 유무 확인 후 새로운 모델 생성 '''
     db_model = crud.get_model_by_name(db, name=model.model_name)
     if db_model:
         raise HTTPException(status_code=400, detail="해당 이름의 모델이 이미 존재합니다.")
@@ -23,6 +24,7 @@ def create_model(model: schemas.ModelCreate, db: Session = Depends(database.get_
 
 @router.get("/", response_model=List[schemas.Model])
 def read_models(skip: int = 0, limit: int = 100, db: Session = Depends(database.get_db)):
+    ''' 모든 모델 조회 '''
     models = crud.get_models(db, skip=skip, limit=limit)
     if models is None:
         raise HTTPException(status_code=404, detail="해당 모델이 존재하지 않습니다.")
@@ -31,6 +33,7 @@ def read_models(skip: int = 0, limit: int = 100, db: Session = Depends(database.
 
 @router.get("/{model_id}", response_model=schemas.Model)
 def read_model(model_id: int, db: Session = Depends(database.get_db)):
+    ''' 모델 ID로 단일 모델 조회 '''
     db_model = crud.get_model(db, model_id=model_id)
     if db_model is None:
         raise HTTPException(status_code=404, detail="해당 모델이 존재하지 않습니다.")
@@ -39,6 +42,7 @@ def read_model(model_id: int, db: Session = Depends(database.get_db)):
 
 @router.put("/{model_id}", response_model=schemas.Model)
 def update_model(model_id: int, model: schemas.ModelUpdate, db: Session = Depends(database.get_db)):
+    ''' 모델 ID로 단일 모델 수정'''
     db_model = crud.update_model(db, model_id=model_id, model_update=model)
     
     if db_model is None:
@@ -48,6 +52,7 @@ def update_model(model_id: int, model: schemas.ModelUpdate, db: Session = Depend
 
 @router.delete("/{model_id}", response_model=schemas.Model)
 def delete_model(model_id: int, db: Session = Depends(database.get_db)):
+    ''' 모델 ID로 단일 모델 삭제 '''
     db_model = crud.delete_model(db, model_id=model_id)
     if db_model is None:
         raise HTTPException(status_code=404, detail="해당 모델을 찾을 수 없습니다.")
