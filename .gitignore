@@ -8,6 +8,10 @@ Thumbs.db
 *.log
 *.log.*
 
+# 빌드 결과물
+[Bb]in/
+[Oo]bj/
+
 
 ##### PYTHON #####
 # 가상환경 폴더
@@ -17,9 +21,13 @@ env/
 .env/
 *venv/
 
-# 패키지 설치 관련 파일
+##### 패키지 설치 관련 파일 #####
 *.egg-info/
 pip-wheel-metadata/
+
+# NuGet 패키지
+*.nupkg
+packages/
 
 # Python 캐시 파일 무시
 __pycache__/
@@ -35,3 +43,11 @@ __pycache__/
 !.vscode/tasks.json
 !.vscode/launch.json
 !.vscode/extensions.json
+
+# Visual Studio
+.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
