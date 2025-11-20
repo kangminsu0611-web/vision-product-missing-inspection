@@ -4,66 +4,337 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:Vision_Client"
+        xmlns:vm="clr-namespace:Vision_Client.ViewModels"
         mc:Ignorable="d"
         Title="API_TEST" Height="450" Width="800">
+    <Window.DataContext>
+        <vm:MainViewModel />
+    </Window.DataContext>
+
     <Grid>
-        <TabControl>
-            <TabItem Header="Models">
-                <Grid Background="#FFE5E5E5">
-                    <Button Content="생성" HorizontalAlignment="Left" Height="33" Margin="47,50,0,0" VerticalAlignment="Top" Width="93"/>
-                    <Button Content="조회" HorizontalAlignment="Left" Height="33" Margin="47,125,0,0" VerticalAlignment="Top" Width="93"/>
-                    <Button Content="수정" HorizontalAlignment="Left" Height="33" Margin="47,200,0,0" VerticalAlignment="Top" Width="93"/>
-                    <Button Content="삭제" HorizontalAlignment="Left" Height="33" Margin="47,275,0,0" VerticalAlignment="Top" Width="93"/>
-                </Grid>
-            </TabItem>
-            <TabItem Header="Recipes">
+        <TabControl Grid.ColumnSpan="2">
+            <TabItem Header="Models" DataContext="{Binding ProductVM}">
                 <Grid Background="#FFE5E5E5">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="43*"/>
-                        <ColumnDefinition Width="751*"/>
+                        <ColumnDefinition Width="300"/>
+                        <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
-                    <Button Content="Button" HorizontalAlignment="Left" Height="33" Margin="15,108,0,0" VerticalAlignment="Top" Width="93" Grid.Column="1"/>
-                    <Button Content="Button" HorizontalAlignment="Left" Height="33" Margin="15,171,0,0" VerticalAlignment="Top" Width="93" Grid.Column="1"/>
+
+                    <Border Grid.Column="0" BorderBrush="Black" BorderThickness="0,0,1,0" Padding="10">
+                        <StackPanel>
+                            <TextBlock Text="모델 관리 (테스트용)" FontSize="20" FontWeight="Bold" Margin="0,0,0,20"/>
+
+                            <TextBlock Text="ID (자동)" Foreground="Gray"/>
+                            <TextBox Text="{Binding IdInput}" IsReadOnly="True" Background="LightGray" Margin="0,5,0,15" Padding="5"/>
+
+                            <TextBlock Text="모델명"/>
+                            <TextBox Text="{Binding NameInput, UpdateSourceTrigger=PropertyChanged}" Margin="0,5,0,15" Padding="5"/>
+
+                            <UniformGrid Columns="2" Rows="2">
+                                <Button Content="생성" Command="{Binding CreateCommand}" Height="40"/>
+                                <Button Content="조회" Command="{Binding SearchCommand}" Height="40"/>
+                                <Button Content="수정" Command="{Binding UpdateCommand}" Height="40"/>
+                                <Button Content="삭제" Command="{Binding DeleteCommand}" Height="40"/>
+                            </UniformGrid>
+                        </StackPanel>
+                    </Border>
+
+                    <Grid Grid.Column="1" Margin="10">
+                        <DataGrid ItemsSource="{Binding Items}"
+                                  SelectedItem="{Binding SelectedItem}"
+                                  AutoGenerateColumns="False"
+                                  IsReadOnly="True"
+                                  HeadersVisibility="Column"
+                                  GridLinesVisibility="Horizontal"
+                                  Background="White">
+
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="모델ID" Binding="{Binding Id}" Width="100"/>
+                                <DataGridTextColumn Header="모델명" Binding="{Binding Name}" Width="100"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Grid>
                 </Grid>
             </TabItem>
-            <TabItem Header="Parts">
+
+            <TabItem Header="Recipes" DataContext="{Binding RecipeVM}">
                 <Grid Background="#FFE5E5E5">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="43*"/>
-                        <ColumnDefinition Width="751*"/>
+                        <ColumnDefinition Width="300"/>
+                        <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
-                    <Button Content="Button" HorizontalAlignment="Left" Height="33" Margin="15,108,0,0" VerticalAlignment="Top" Width="93" Grid.Column="1"/>
-                    <Button Content="Button" HorizontalAlignment="Left" Height="33" Margin="15,171,0,0" VerticalAlignment="Top" Width="93" Grid.Column="1"/>
+
+                    <Border Grid.Column="0" BorderBrush="Black" BorderThickness="0,0,1,0" Padding="10">
+                        <StackPanel>
+                            <TextBlock Text="레시피 관리 (테스트용)" FontSize="20" FontWeight="Bold" Margin="0,0,0,20"/>
+
+                            <TextBlock Text="ID (자동)" Foreground="Gray"/>
+                            <TextBox Text="{Binding IdInput}" IsReadOnly="True" Background="LightGray" Margin="0,5,0,15" Padding="5"/>
+
+                            <TextBlock Text="레시피명"/>
+                            <TextBox Text="{Binding NameInput, UpdateSourceTrigger=PropertyChanged}" Margin="0,5,0,15" Padding="5"/>
+
+                            <UniformGrid Columns="2" Rows="2">
+                                <Button Content="생성" Command="{Binding CreateCommand}" Height="40"/>
+                                <Button Content="조회" Command="{Binding SearchCommand}" Height="40"/>
+                                <Button Content="수정" Command="{Binding UpdateCommand}" Height="40"/>
+                                <Button Content="삭제" Command="{Binding DeleteCommand}" Height="40"/>
+                            </UniformGrid>
+                        </StackPanel>
+                    </Border>
+
+                    <Grid Grid.Column="1" Margin="10">
+                        <DataGrid ItemsSource="{Binding Items}"
+                          SelectedItem="{Binding SelectedItem}"
+                          AutoGenerateColumns="False"
+                          IsReadOnly="True"
+                          HeadersVisibility="Column"
+                          GridLinesVisibility="Horizontal"
+                          Background="White">
+
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="모델ID" Binding="{Binding ModelId}" Width="100"/>
+                                <DataGridTextColumn Header="레시피ID" Binding="{Binding Id}" Width="100"/>
+                                <DataGridTextColumn Header="레시피명" Binding="{Binding Name}" Width="100"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Grid>
                 </Grid>
             </TabItem>
-            <TabItem Header="Infos">
+
+            <TabItem Header="Parts" DataContext="{Binding PartVM}">
                 <Grid Background="#FFE5E5E5">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="43*"/>
-                        <ColumnDefinition Width="751*"/>
+                        <ColumnDefinition Width="300"/>
+                        <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
-                    <Button Content="Button" HorizontalAlignment="Left" Height="33" Margin="15,108,0,0" VerticalAlignment="Top" Width="93" Grid.Column="1"/>
-                    <Button Content="Button" HorizontalAlignment="Left" Height="33" Margin="15,171,0,0" VerticalAlignment="Top" Width="93" Grid.Column="1"/>
+
+                    <Border Grid.Column="0" BorderBrush="Black" BorderThickness="0,0,1,0" Padding="10">
+                        <StackPanel>
+                            <TextBlock Text="부품 관리 (테스트용)" FontSize="20" FontWeight="Bold" Margin="0,0,0,20"/>
+
+                            <TextBlock Text="ID (자동)" Foreground="Gray"/>
+                            <TextBox Text="{Binding IdInput}" IsReadOnly="True" Background="LightGray" Margin="0,5,0,15" Padding="5"/>
+
+                            <TextBlock Text="부품명"/>
+                            <TextBox Text="{Binding NameInput, UpdateSourceTrigger=PropertyChanged}" Margin="0,5,0,15" Padding="5"/>
+
+                            <UniformGrid Columns="2" Rows="2">
+                                <Button Content="생성" Command="{Binding CreateCommand}" Height="40"/>
+                                <Button Content="조회" Command="{Binding SearchCommand}" Height="40"/>
+                                <Button Content="수정" Command="{Binding UpdateCommand}" Height="40"/>
+                                <Button Content="삭제" Command="{Binding DeleteCommand}" Height="40"/>
+                            </UniformGrid>
+                        </StackPanel>
+                    </Border>
+
+                    <Grid Grid.Column="1" Margin="10">
+                        <DataGrid ItemsSource="{Binding Items}"
+                          SelectedItem="{Binding SelectedItem}"
+                          AutoGenerateColumns="False"
+                          IsReadOnly="True"
+                          HeadersVisibility="Column"
+                          GridLinesVisibility="Horizontal"
+                          Background="White">
+
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="모델ID" Binding="{Binding ModelId}" Width="100"/>
+                                <DataGridTextColumn Header="부품ID" Binding="{Binding Id}" Width="100"/>
+                                <DataGridTextColumn Header="부품명" Binding="{Binding Name}" Width="100"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Grid>
                 </Grid>
             </TabItem>
+
+            <TabItem Header="Infos" DataContext="{Binding InfoVM}">
+                <Grid Background="#FFE5E5E5">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="350"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <Border Grid.Column="0" BorderBrush="Gray" BorderThickness="0,0,1,0" Padding="10">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+
+                            <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto">
+                                <StackPanel>
+                                    <TextBlock Text="검사 설정 (테스트용)" FontSize="20" FontWeight="Bold" Margin="0,0,0,20"/>
+
+                                    <Grid Margin="0,0,0,10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                        </Grid.RowDefinitions>
+
+                                        <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,5,10">
+                                            <TextBlock Text="ID"/>
+                                            <TextBox Text="{Binding IdInput}" IsReadOnly="True" Background="LightGray" Padding="5"/>
+                                        </StackPanel>
+
+                                        <StackPanel Grid.Row="0" Grid.Column="1" Margin="0,0,5,10">
+                                            <TextBlock Text="검사명"/>
+                                            <TextBox Text="{Binding NameInput, UpdateSourceTrigger=PropertyChanged}" Padding="5"/>
+                                        </StackPanel>
+
+                                        <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,0,5,0">
+                                            <TextBlock Text="검사 종류 (Type)"/>
+                                            <ComboBox Text="{Binding InspectionTypeInput}" IsEditable="True" Padding="5">
+                                                <ComboBoxItem Content="Blob"/>
+                                                <ComboBoxItem Content="Pattern"/>
+                                                <ComboBoxItem Content="Edge"/>
+                                                <ComboBoxItem Content="Dimension"/>
+                                            </ComboBox>
+                                        </StackPanel>
+
+                                        <StackPanel Grid.Row="1" Grid.Column="1" Margin="0,0,0,0">
+                                            <TextBlock Text="카메라 번호"/>
+                                            <TextBox Text="{Binding CameraIdInput}" Padding="5"/>
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <TextBlock Text="검사 파라미터 (Name-Value)" FontWeight="Bold" Margin="0,0,0,5"/>
+                                    <DataGrid ItemsSource="{Binding SelectedItem.ParameterList}" 
+                                  Height="200"
+                                  AutoGenerateColumns="False"
+                                  CanUserAddRows="True">
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn Header="Name (항목)" Binding="{Binding Name, UpdateSourceTrigger=PropertyChanged}" Width="120"/>
+                                            <DataGridTextColumn Header="Value (값)" Binding="{Binding Value, UpdateSourceTrigger=PropertyChanged}" Width="*"/>
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                    <TextBlock Text="* 빈 행을 클릭해서 파라미터를 추가하세요." FontSize="10" Foreground="Gray"/>
+
+                                </StackPanel>
+                            </ScrollViewer>
+
+                            <UniformGrid Grid.Row="1" Columns="2" Rows="2" Margin="0,10,0,0">
+                                <Button Content="조회" Command="{Binding SearchCommand}" Height="30"/>
+                                <Button Content="생성" Command="{Binding CreateCommand}" Background="LightGreen"/>
+                                <Button Content="수정" Command="{Binding UpdateCommand}" Background="LightYellow"/>
+                                <Button Content="삭제" Command="{Binding DeleteCommand}" Background="LightPink"/>
+                            </UniformGrid>
+                        </Grid>
+                    </Border>
+
+                    <Grid Grid.Column="1" Margin="10">
+                        <DataGrid ItemsSource="{Binding Items}"
+                          SelectedItem="{Binding SelectedItem}"
+                          AutoGenerateColumns="False"
+                          IsReadOnly="True"
+                          HeadersVisibility="Column"
+                          GridLinesVisibility="Horizontal"
+                          Background="White">
+
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="레시피 ID" Binding="{Binding RecipeId}" Width="Auto"/>
+                                <DataGridTextColumn Header="부품 ID" Binding="{Binding PartId}" Width="Auto"/>
+                                <DataGridTextColumn Header="검사 ID" Binding="{Binding Id}" Width="Auto"/>
+                                <DataGridTextColumn Header="검사 종류" Binding="{Binding InspectionType}" Width="Auto"/>
+                                <DataGridTextColumn Header="검사명" Binding="{Binding Name}" Width="Auto"/>
+                                <DataGridTextColumn Header="카메라 번호" Binding="{Binding CameraId}" Width="Auto"/>
+                                <DataGridTextColumn Header="셋팅 정보" Binding="{Binding ParametersDisplay}" Width="Auto"/>
+                            </DataGrid.Columns>
+
+                        </DataGrid>
+                    </Grid>
+
+                </Grid>
+            </TabItem>
+
             <TabItem Header="Runs">
                 <Grid Background="#FFE5E5E5">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="43*"/>
-                        <ColumnDefinition Width="751*"/>
+                        <ColumnDefinition Width="300"/>
+                        <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
-                    <Button Content="Button" HorizontalAlignment="Left" Height="33" Margin="15,108,0,0" VerticalAlignment="Top" Width="93" Grid.Column="1"/>
-                    <Button Content="Button" HorizontalAlignment="Left" Height="33" Margin="15,171,0,0" VerticalAlignment="Top" Width="93" Grid.Column="1"/>
+
+                    <Border Grid.Column="0" BorderBrush="Black" BorderThickness="0,0,1,0" Padding="10">
+                        <StackPanel>
+                            <TextBlock Text="실행 관리 (테스트용)" FontSize="20" FontWeight="Bold" Margin="0,0,0,20"/>
+
+                            <TextBlock Text="ID (자동)" Foreground="Gray"/>
+                            <TextBox Text="{Binding IdInput}" IsReadOnly="True" Background="LightGray" Margin="0,5,0,15" Padding="5"/>
+
+                            <TextBlock Text="모델명"/>
+                            <TextBox Text="{Binding NameInput, UpdateSourceTrigger=PropertyChanged}" Margin="0,5,0,15" Padding="5"/>
+
+                            <UniformGrid Columns="2" Rows="2">
+                                <Button Content="생성" Command="{Binding CreateCommand}" Height="40"/>
+                                <Button Content="조회" Command="{Binding SearchCommand}" Height="40"/>
+                                <Button Content="수정" Command="{Binding UpdateCommand}" Height="40"/>
+                                <Button Content="삭제" Command="{Binding DeleteCommand}" Height="40"/>
+                            </UniformGrid>
+                        </StackPanel>
+                    </Border>
+
+                    <Grid Grid.Column="1" Margin="10">
+                        <DataGrid ItemsSource="{Binding ModelList}"
+                      SelectedItem="{Binding SelectedModel}"
+                      AutoGenerateColumns="False"
+                      IsReadOnly="True"
+                      HeadersVisibility="Column"
+                      GridLinesVisibility="Horizontal"
+                      Background="White">
+
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="모델ID" Binding="{Binding ModelId}" Width="100"/>
+                                <DataGridTextColumn Header="모델명" Binding="{Binding ModelName}" Width="100"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Grid>
                 </Grid>
             </TabItem>
+
             <TabItem Header="Results">
                 <Grid Background="#FFE5E5E5">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="43*"/>
-                        <ColumnDefinition Width="751*"/>
+                        <ColumnDefinition Width="300"/>
+                        <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
-                    <Button Content="Button" HorizontalAlignment="Left" Height="33" Margin="15,108,0,0" VerticalAlignment="Top" Width="93" Grid.Column="1"/>
-                    <Button Content="Button" HorizontalAlignment="Left" Height="33" Margin="15,171,0,0" VerticalAlignment="Top" Width="93" Grid.Column="1"/>
+
+                    <Border Grid.Column="0" BorderBrush="Black" BorderThickness="0,0,1,0" Padding="10">
+                        <StackPanel>
+                            <TextBlock Text="결과 관리 (테스트용)" FontSize="20" FontWeight="Bold" Margin="0,0,0,20"/>
+
+                            <TextBlock Text="ID (자동)" Foreground="Gray"/>
+                            <TextBox Text="{Binding IdInput}" IsReadOnly="True" Background="LightGray" Margin="0,5,0,15" Padding="5"/>
+
+                            <TextBlock Text="모델명"/>
+                            <TextBox Text="{Binding NameInput, UpdateSourceTrigger=PropertyChanged}" Margin="0,5,0,15" Padding="5"/>
+
+                            <UniformGrid Columns="2" Rows="2">
+                                <Button Content="생성" Command="{Binding CreateCommand}" Height="40"/>
+                                <Button Content="조회" Command="{Binding SearchCommand}" Height="40"/>
+                                <Button Content="수정" Command="{Binding UpdateCommand}" Height="40"/>
+                                <Button Content="삭제" Command="{Binding DeleteCommand}" Height="40"/>
+                            </UniformGrid>
+                        </StackPanel>
+                    </Border>
+
+                    <Grid Grid.Column="1" Margin="10">
+                        <DataGrid ItemsSource="{Binding ModelList}"
+                      SelectedItem="{Binding SelectedModel}"
+                      AutoGenerateColumns="False"
+                      IsReadOnly="True"
+                      HeadersVisibility="Column"
+                      GridLinesVisibility="Horizontal"
+                      Background="White">
+
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="모델ID" Binding="{Binding ModelId}" Width="100"/>
+                                <DataGridTextColumn Header="모델명" Binding="{Binding ModelName}" Width="100"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Grid>
                 </Grid>
             </TabItem>
         </TabControl>
