@@ -15,16 +15,16 @@ router = APIRouter(
 )
 
 @router.get("/", response_model=List[schemas.InspectionInfo])
-def read_inspection_infos(recipe_id: Optional[int] = None, model_id: Optional[int] = None, skip: int = 0, limit: int = 100, db: Session = Depends(database.get_db)):
+def read_inspection_infos(recipe_id: Optional[int] = None, skip: int = 0, limit: int = 100, db: Session = Depends(database.get_db)):
     
-    if recipe_id is None and model_id is None:
+    if recipe_id is None:
         raise HTTPException(
             status_code=400, 
-            detail="필터가 없습니다. 'recipe_id' 또는 'model_id' 쿼리 파라미터가 필수입니다."
+            detail="필터가 없습니다. 'recipe_id' 쿼리 파라미터가 필수입니다."
         )
     
     # 모든 인자 넘기되 model_id, recipe_id는 Optinal이기 때문에 없으면 None 넘김
-    db_infos = crud.get_inspection_infos(db, recipe_id=recipe_id, model_id=model_id, skip=skip, limit=limit)
+    db_infos = crud.get_inspection_infos(db, recipe_id=recipe_id, skip=skip, limit=limit)
 
     return db_infos
 
@@ -34,20 +34,11 @@ def read_inspection_info(db_info: tables.InspectionInfo = Depends(dependencies.g
     return db_info
 
 @router.post("/", response_model=schemas.InspectionInfo)
-def create_inspection_info(info: schemas.InspectionInfoCreate, model_id: Optional[int] = None, recipe_id: Optional[int] = None, db: Session = Depends(database.get_db)):
+def create_inspection_info(info: schemas.InspectionInfoCreate, recipe_id: Optional[int] = None, db: Session = Depends(database.get_db)):
     recipe_id = info.recipe_id
 
-    if model_id is not None:
-        db_recipe = crud.get_recipe_by_id_and_model(db, recipe_id=recipe_id, model_id=model_id)
-        if db_recipe is None:
-            if crud.get_recipe(db, recipe_id=recipe_id) is None:
-                raise HTTPException(status_code=404, detail="해당 레시피가 존재하지 않습니다.")
-            else:
-                raise HTTPException(status_code=403, detail="요청한 모델에 속하지 않는 레시피입니다.")
-
-    else:
-        if crud.get_recipe(db, recipe_id=recipe_id) is None:
-            raise HTTPException(status_code=404, detail="해당 레시피가 존재하지 않습니다.")
+    if crud.get_recipe(db, recipe_id=recipe_id):
+        raise HTTPException(status_code=404, detail="해당 레시피가 존재하지 않습니다.")
 
     db_info = crud.get_inspection_info_by_recipe_name(db, recipe_id=info.recipe_id, inspection_name=info.inspection_name)
     if db_info:

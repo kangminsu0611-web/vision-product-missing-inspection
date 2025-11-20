@@ -39,7 +39,7 @@ app.include_router(parts_proxy.router, prefix="/parts")
 
 # InspectionInfo - 계층(생성/목록) + 직접(조회/수정/삭제)
 # recipe_id는 필수 쿼리 파라미터 (nested) 또는 direct로 생략 가능
-app.include_router(infos_proxy.router, prefix="/models/{model_id}/recipes/{recipe_id}/infos")
+app.include_router(infos_proxy.router, prefix="/recipes/{recipe_id}/infos")
 app.include_router(infos_proxy.router, prefix="/infos")
 
 # InspectionRuns - 계층(생성/목록) + 직접(조회)
