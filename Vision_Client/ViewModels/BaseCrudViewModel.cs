@@ -1,0 +1,109 @@
+﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using System.Windows;
+using Vision_Client.Models;
+
+namespace Vision_Client.ViewModels
+{
+    public abstract partial class BaseCrudViewModel<T> : ObservableObject where T : class, IModel, new()
+    {
+        [ObservableProperty] private int _idInput;
+        [ObservableProperty] private string _nameInput;
+
+        [ObservableProperty] private ObservableCollection<T> _items = new ObservableCollection<T>();
+
+        [ObservableProperty] private T _selectedItem;
+
+        partial void OnSelectedItemChanged(T value)
+        {
+            OnItemSelected(value);
+        }
+
+        protected virtual void OnItemSelected(T item)
+        {
+            if (item != null)
+            {
+                IdInput = item.Id;
+                NameInput = item.Name;
+            }
+        }
+
+        protected abstract Task<System.Collections.Generic.List<T>> FetchFromApi();
+        protected virtual Task<bool> CreateToApi(T item) { return Task.FromResult(false); }
+        protected virtual Task<bool> UpdateToApi(T item) { return Task.FromResult(false); }
+        protected virtual Task<bool> DeleteToApi(int id) { return Task.FromResult(false); }
+
+        // 생성
+        [RelayCommand]
+        private async Task Create()
+        {
+            var newItem = new T { Name = NameInput };
+            if (await CreateToApi(newItem))
+            {
+                MessageBox.Show("생성되었습니다.");
+                await Search(); // 성공하면 새로고침
+                ClearInput();   // 입력창 비우기
+            }
+        }
+
+        // 조회
+        [RelayCommand]
+        private async Task Search()
+        {
+            var list = await FetchFromApi(); // 자식한테 "야 데이터 가져와봐" 시킴
+            Items.Clear();
+            foreach (var item in list) Items.Add(item);
+        }
+
+        // 수정
+        [RelayCommand]
+        private async Task Update()
+        {
+            if (SelectedItem == null) return;
+
+            var updateItem = new T
+            {
+                Id = SelectedItem.Id,
+                Name = NameInput
+            };
+
+            if (await UpdateToApi(updateItem))
+            {
+                MessageBox.Show("수정되었습니다.");
+                await Search(); // 성공하면 새로고침
+                ClearInput();   // 입력창 비우기
+            }
+        }
+
+        // 삭제
+        [RelayCommand]
+        private async Task Delete()
+        {
+            if (SelectedItem == null) return;
+           
+            if (MessageBox.Show("삭제하시겠습니까?", "경고", MessageBoxButton.YesNo) == MessageBoxResult.Yes) ;
+            {
+                if (await DeleteToApi(SelectedItem.Id))
+                {
+                    MessageBox.Show("삭제되었습니다.");
+                    await Search(); // 성공하면 새로고침
+                    ClearInput();   // 입력창 비우기
+                }
+            }
+        }
+
+        [RelayCommand]
+        private void ClearInput()
+        {
+            SelectedItem = null;
+            IdInput = 0;
+            NameInput = "";
+        }
+    }
+}
