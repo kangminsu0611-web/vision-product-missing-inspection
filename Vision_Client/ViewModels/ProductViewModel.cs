@@ -34,7 +34,7 @@ namespace Vision_Client.ViewModels
         }
 
         protected override async Task<bool> CreateToApi(ProductModel item)
-        {
+        {                                                     
             return await _productService.CreateModelAsync(item);
         }
 
