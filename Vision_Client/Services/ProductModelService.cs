@@ -60,7 +60,7 @@ namespace Vision_Client.Services
                 var jsonContent = JsonConvert.SerializeObject(updateModel);
                 var content = new StringContent(jsonContent, Encoding.UTF8, "application/json");
 
-                HttpResponseMessage response = await _client.PutAsync(_apiUrl, content);
+                HttpResponseMessage response = await _client.PutAsync($"{_apiUrl}/{updateModel.Id}", content);
 
                 response.EnsureSuccessStatusCode();
                 return true;
@@ -76,7 +76,7 @@ namespace Vision_Client.Services
         {
             try
             {
-                HttpResponseMessage response = await _client.DeleteAsync(_apiUrl);
+                HttpResponseMessage response = await _client.DeleteAsync($"{_apiUrl}/{modelId}");
                 response.EnsureSuccessStatusCode();
                 return true;
             }

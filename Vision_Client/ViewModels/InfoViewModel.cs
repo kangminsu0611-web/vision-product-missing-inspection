@@ -25,6 +25,8 @@ namespace Vision_Client.ViewModels
         
         public InfoViewModel()
         {
+            InputParameters = new ObservableCollection<ParameterItem>();
+
             WeakReferenceMessenger.Default.Register<RecipeSelectedMessage>(this, async(r, m) =>
             {
                 if (m.Value != null)
@@ -83,7 +85,7 @@ namespace Vision_Client.ViewModels
             item.InspectionType = InspectionTypeInput;
             item.CameraId = CameraIdInput;
 
-            item.ParameterList = new List<ParameterItem>(SelectedItem.ParameterList);
+            item.ParameterList = new List<ParameterItem>(InputParameters);
             item.SyncListToJson();
 
             return await _infoService.CreateInfoAsync(item);
