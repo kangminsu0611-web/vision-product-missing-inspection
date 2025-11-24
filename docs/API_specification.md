@@ -82,7 +82,7 @@ Base URL: http://localhost:8000
 
 
 # Recipes 수정 - RESTfulf하게
-- Endpoint: GET    /models/{model_id}/recipes             : 모델의 레시피들 조회
+- Endpoint: GET    /models/{model_id}/recipes : 모델의 레시피들 조회
   - 요청 형태 (Request)
     Content-Type: application/json
     본문 (Body): 없음
@@ -115,7 +115,7 @@ Base URL: http://localhost:8000
       "model_id": 3
     }
 
-- Endpoint: POST   /models/{model_id}/recipes             : 모델의 새로운 레시피 생성
+- Endpoint: POST   /models/{model_id}/recipes : 모델의 새로운 레시피 생성
   - 요청 형태 (Request)
     Content-Type: application/json
     본문 (Body):
@@ -154,7 +154,7 @@ Base URL: http://localhost:8000
     본문 (Body): 없음
 
 # Parts 수정 - RESTfulf하게
-- Endpoint: GET    /models/{model_id}/parts             : 모델의 모든 부품 조회
+- Endpoint: GET    /models/{model_id}/parts : 모델의 모든 부품 조회
   - 요청 형태 (Request)
     Content-Type: application/json
     본문 (Body): 없음
@@ -187,7 +187,7 @@ Base URL: http://localhost:8000
       "model_id": 4
     }
 
-- Endpoint: POST   /models/{model_id}/parts             : 모델에 새로운 부품 생성
+- Endpoint: POST   /models/{model_id}/parts : 모델에 새로운 부품 생성
   - 요청 형태 (Request)
     Content-Type: application/json
     본문 (Body):
@@ -226,7 +226,7 @@ Base URL: http://localhost:8000
     본문 (Body): 없음
 
 # Infos 수정 - RESTfulf하게
-- Endpoint: POST   /recipes/{recipe_id}/infos                 : 레시피에 새로운 검사 생성
+- Endpoint: POST   /models/{model_id}/recipes/{recipe_id}/infos : 레시피에 새로운 검사 생성
   - 요청 형태 (Request)
     Content-Type: application/json
     본문 (Body):
@@ -249,7 +249,7 @@ Base URL: http://localhost:8000
       "part_id": 4
     }
 
-- Endpoint: GET    /recipes/{recipe_id}/infos/{inspection_id} : 레시피에 저장된 검사 조회 (단일)
+- Endpoint: GET    /models/{model_id}/recipes/{recipe_id}/infos/{inspection_id} : 레시피에 저장된 검사 조회 (단일)
   - 요청 형태 (Request)
     Content-Type: application/json
     본문 (Body): 없음
@@ -266,7 +266,7 @@ Base URL: http://localhost:8000
       "part_id": 4
     }
 
-- Endpoint: GET    /recipes/{recipe_id}/infos                 : 레시피의 모든 검사 조회
+- Endpoint: GET    /models/{model_id}/recipes/{recipe_id}/infos : 레시피의 모든 검사 조회
   - 요청 형태 (Request)
     Content-Type: application/json
     본문 (Body): 없음
@@ -294,7 +294,7 @@ Base URL: http://localhost:8000
       }
     ]
 
-- Endpoint: PUT    /recipes/{recipe_id}/infos/{inspection_id} : 레시피의 검사 정보 수정
+- Endpoint: PUT    /models/{model_id}/recipes/{recipe_id}/infos/{inspection_id} : 레시피의 검사 정보 수정
   - 요청 형태 (Request)
     Content-Type: application/json
     본문 (Body):
@@ -317,7 +317,7 @@ Base URL: http://localhost:8000
       "part_id": 4
     }
 
-- Endpoint: DELETE /recipes/{recipe_id}/infos/{inspection_id} : 레시피의 검사 삭제
+- Endpoint: DELETE /models/{model_id}/recipes/{recipe_id}/infos/{inspection_id} : 레시피의 검사 삭제
   - 요청 형태 (Request)
     Content-Type: application/json
     본문 (Body): 없음
@@ -326,7 +326,7 @@ Base URL: http://localhost:8000
     본문 (Body): 없음
 
 # Runs 수정 - RESTfulf하게
-- Endpoint: GET    /recipes/{recipe_id}/runs/{run_id} : 해당 레시피의 실행 기록 조회 (단일)
+- Endpoint: GET    /models/{model_id}/recipes/{recipe_id}/runs/{run_id} : 해당 레시피의 실행 기록 조회 (단일)
   - 요청 형태 (Request)
     Content-Type: application/json
     본문 (Body): 없음
@@ -340,7 +340,7 @@ Base URL: http://localhost:8000
       "recipe_id": 2
     }
 
-- Endpoint: GET    /recipes/{recipe_id}/runs          : 지정 날짜 내 해당 레시피의 실행 기록들 조회
+- Endpoint: GET    /models/{model_id}/recipes/{recipe_id}/runs : 지정 날짜 내 해당 레시피의 실행 기록들 조회
   - 요청 형태 (Request)
     Content-Type: application/json
     쿼리 파라미터 (Query Parameters):
@@ -367,7 +367,7 @@ Base URL: http://localhost:8000
     ]
 
 # Results - RESTfulf하게
-- Endpoint: GET    /runs/{run_id}/results                    : 해당 실행 기록의 모든 검사 결과 조회
+- Endpoint: GET    /models/{model_id}/recipes/{recipe_id}/runs/{run_id}/results : 해당 실행 기록의 모든 검사 결과 조회
   - 요청 형태 (Request)
     Content-Type: application/json
     본문 (Body): 없음
@@ -392,7 +392,7 @@ Base URL: http://localhost:8000
         "inspection_id" : 2
       }
     ]
-- Endpoint: GET    /runs/{run_id}/results/{single_inspec_id} : 해당 검사 결과 조회
+- Endpoint: GET    /models/{model_id}/recipes/{recipe_id}/runs/{run_id}/results/{single_inspec_id} : 해당 검사 결과 조회
   - 요청 형태 (Request)
     Content-Type: application/json
     본문 (Body): 없음
