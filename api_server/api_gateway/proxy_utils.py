@@ -33,7 +33,7 @@ async def forward_request(
     
     # 메서드별 요청 처리. 에러 처리는 공통
     try:
-        if method == "GET":
+        if   method == "GET":
             response = await client.get(service_url, params=params)
         elif method == "POST":
             response = await client.post(service_url, json=json_data, params=params)

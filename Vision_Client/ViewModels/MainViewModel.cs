@@ -29,7 +29,7 @@ namespace Vision_Client.ViewModels
         public ProductViewModel ProductVM { get; } = new ProductViewModel();
         public RecipeViewModel RecipeVM { get; } = new RecipeViewModel();
         public PartViewModel PartVM { get; } = new PartViewModel();
-        public InfoViewModel InfoVM { get; } = new InfoViewModel();
+        //public InfoViewModel InfoVM { get; } = new InfoViewModel();
 
     }
 }

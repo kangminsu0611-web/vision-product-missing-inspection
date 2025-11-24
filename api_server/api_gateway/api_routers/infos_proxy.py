@@ -77,7 +77,7 @@ async def proxy_update_inspection_info(inspection_id: int, update_info: schemas.
     
 @router.delete("/{inspection_id}", response_model=schemas.InspectionInfo)
 async def proxy_delete_inspection_info(inspection_id: int, recipe_id: Optional[int] = None):
-    ''' [게이트웨이] nested: model_id, recipe_id, inspection_id로 검증. direct: inspection_id만 '''
+    ''' [게이트웨이] nested: recipe_id, inspection_id로 검증. direct: inspection_id만 '''
     params = {}
     if recipe_id is not None:
         params["recipe_id"] = recipe_id

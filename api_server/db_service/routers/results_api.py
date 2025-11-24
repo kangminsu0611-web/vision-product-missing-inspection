@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
-from typing import List
+from typing import List, Optional
 
 import database, crud
 from common import schemas
@@ -26,3 +26,17 @@ def read_result(single_inspec_id: int, db: Session = Depends(database.get_db)):
         raise HTTPException(status_code=404, detail="해당 검사 결과가 존재하지 않습니다.")
     
     return db_result
+
+@router.get("/", response_model=List[schemas.InspectionResult])
+def read_results(run_id: Optional[int] = None, recipe_id: Optional[int] = None, model_id: Optional[int] = None,
+                skip: int = 0, limit: int = 100, db: Session = Depends(database.get_db)):
+    
+    db_results = crud.get_inspection_results(
+        db,
+        run_id=run_id,
+        recipe_id=recipe_id,
+        model_id=model_id,
+        skip=skip,
+        limit=limit
+    )
+    return db_results

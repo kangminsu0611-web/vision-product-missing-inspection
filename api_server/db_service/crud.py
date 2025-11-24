@@ -85,6 +85,45 @@ def delete_recipe(db: Session, recipe_id: int):
 # ---------------------------------------------------------------------------------------------------------------------------------
 
 
+# --- Relationship helper functions -----------------------------------------------------------------------------------------------
+def get_recipe_by_id_and_model(db: Session, recipe_id: int, model_id: int):
+    """Return the recipe if it exists and belongs to the given model_id, otherwise None."""
+    return db.query(tables.Recipes).filter(
+        tables.Recipes.recipe_id == recipe_id,
+        tables.Recipes.model_id == model_id
+    ).first()
+
+def get_part_by_id_and_model(db: Session, part_id: int, model_id: int):
+    """Return the part if it exists and belongs to the given model_id, otherwise None."""
+    return db.query(tables.Parts).filter(
+        tables.Parts.part_id == part_id,
+        tables.Parts.model_id == model_id
+    ).first()
+
+def get_inspection_info_by_id_and_recipe(db: Session, inspection_id: int, recipe_id: int):
+    """Return the inspection info if it exists and belongs to the given recipe_id, otherwise None."""
+    return db.query(tables.InspectionInfo).filter(
+        tables.InspectionInfo.inspection_id == inspection_id,
+        tables.InspectionInfo.recipe_id == recipe_id
+    ).first()
+
+def get_run_by_id_and_recipe(db: Session, run_id: int, recipe_id: int):
+    """Return the inspection run if it exists and belongs to the given recipe_id, otherwise None."""
+    return db.query(tables.InspectionRuns).filter(
+        tables.InspectionRuns.run_id == run_id,
+        tables.InspectionRuns.recipe_id == recipe_id
+    ).first()
+
+def get_result_by_id_and_run(db: Session, single_inspec_id: int, run_id: int):
+    """Return the inspection result if it exists and belongs to the given run_id, otherwise None."""
+    return db.query(tables.InspectionResults).filter(
+        tables.InspectionResults.single_inspec_id == single_inspec_id,
+        tables.InspectionResults.run_id == run_id
+    ).first()
+
+# ---------------------------------------------------------------------------------------------------------------------------------
+
+
 
 # --- Parts CRUD ------------------------------------------------------------------------------------------------------------------
 ''' 부품 테이블의 자원 다루는 함수들 '''
@@ -129,6 +168,27 @@ def delete_part(db: Session, part_id: int):
 ''' 검사 정보 테이블의 자원 다루는 함수들 '''
 def get_inspection_info(db: Session, inspection_id: int):
     return db.query(tables.InspectionInfo).filter(tables.InspectionInfo.inspection_id == inspection_id).first()
+
+def get_inspection_infos(db: Session, recipe_id: int = None, model_id: int = None, skip: int = 0, limit: int = 100):
+    query = db.query(tables.InspectionInfo)
+
+    # 모델 아이디를 전달받는다면,
+    if model_id is not None:
+        # 레시피 테이블과 검사 정보 테이블을 조인 (recipe_id로)
+        query = query.join(
+            tables.Recipes,
+            tables.InspectionInfo.recipe_id == tables.Recipes.recipe_id
+            )
+
+    # model_id가 전달된다면 레시피 테이블의 model_id와 같은 데이터들 불러옴
+    if model_id is not None:
+        query = query.filter(tables.Recipes.model_id == model_id)
+    # recipe_id가 전달된다면 검사 정보의 recipe_id와 같은 데이터도 불러옴
+    if recipe_id is not None:
+        query = query.filter(tables.InspectionInfo.recipe_id == recipe_id)
+
+    return query.order_by(tables.InspectionInfo.inspection_id.asc()).offset(skip).limit(limit).all() # 검사 id순으로 정렬
+
 
 def get_inspection_infos_by_recipe(db: Session, recipe_id: int, skip: int = 0, limit: int = 100):
     return db.query(tables.InspectionInfo).filter(tables.InspectionInfo.recipe_id == recipe_id).offset(skip).limit(limit).all()
@@ -201,8 +261,35 @@ def create_inspection_run(db: Session, run: schemas.InspectionRunCreate):
 def get_inspection_result(db: Session, single_inspec_id: int):
     return db.query(tables.InspectionResults).filter(tables.InspectionResults.single_inspec_id == single_inspec_id).first()
 
-def get_inspection_results_by_run(db: Session, run_id: int, skip: int = 0, limit: int = 100):
-    return db.query(tables.InspectionResults).filter(tables.InspectionResults.run_id == run_id).offset(skip).limit(limit).all()
+def get_inspection_results(db: Session, skip: int = 0, limit: int = 100, run_id: int = None, recipe_id: int = None, model_id: int = None):
+    query = db.query(tables.InspectionResults)
+
+    # model_id로 필터링이 필요한 경우, InspectionRuns와 Recipes 테이블을 조인
+    if model_id is not None:
+        query = query.join(
+            tables.InspectionRuns,
+            tables.InspectionResults.run_id == tables.InspectionRuns.run_id
+            ).join(tables.Recipes,
+                   tables.InspectionRuns.recipe_id == tables.Recipes.recipe_id)
+    
+    # recipe_id로 필터링이 필요한 경우, InspectionRuns 테이블을 조인
+    elif recipe_id is not None:
+        query = query.join(tables.InspectionRuns,
+                           tables.InspectionRuns.run_id == tables.InspectionResults.run_id
+                           )
+
+    if model_id is not None:
+        query = query.filter(tables.Recipes.model_id == model_id)
+    
+    if recipe_id is not None:
+        # model_id 필터링 시 이미 조인되었으므로, 필터는 항상 추가 가능
+        query = query.filter(tables.InspectionRuns.recipe_id == recipe_id)
+
+    if run_id is not None:
+        query = query.filter(tables.InspectionResults.run_id == run_id)
+
+    # 최신 결과부터 정렬하여 반환
+    return query.order_by(tables.InspectionResults.result_time.desc()).offset(skip).limit(limit).all()
 
 def create_inspection_result(db: Session, result: schemas.InspectionResultCreate, run_id: int, inspection_id: int):
     db_result = tables.InspectionResults(**result.model_dump(), run_id=run_id, inspection_id=inspection_id)

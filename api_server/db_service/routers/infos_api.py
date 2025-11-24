@@ -37,7 +37,7 @@ def read_inspection_info(db_info: tables.InspectionInfo = Depends(dependencies.g
 def create_inspection_info(info: schemas.InspectionInfoCreate, recipe_id: Optional[int] = None, db: Session = Depends(database.get_db)):
     recipe_id = info.recipe_id
 
-    if crud.get_recipe(db, recipe_id=recipe_id):
+    if not crud.get_recipe(db, recipe_id=recipe_id):
         raise HTTPException(status_code=404, detail="해당 레시피가 존재하지 않습니다.")
 
     db_info = crud.get_inspection_info_by_recipe_name(db, recipe_id=info.recipe_id, inspection_name=info.inspection_name)
