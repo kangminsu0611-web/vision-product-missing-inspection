@@ -14,6 +14,18 @@ namespace Vision_Client.ViewModels
 {
     public partial class MainViewModel : ObservableObject
     {
+
+        public MainInspectionViewModel MainInspectionVM { get; } = new MainInspectionViewModel();
+
+        [ObservableProperty]
+        private object _currentView;
+
+        public MainViewModel()
+        {
+            CurrentView = MainInspectionVM;
+        }
+
+
         public ProductViewModel ProductVM { get; } = new ProductViewModel();
         public RecipeViewModel RecipeVM { get; } = new RecipeViewModel();
         public PartViewModel PartVM { get; } = new PartViewModel();
