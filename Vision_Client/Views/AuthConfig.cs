@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace Vision_Client
+namespace Vision_Client.Views
 {
     /// <summary>
     /// 하드코딩된 사용자 정보 및 권한 관리 클래스
