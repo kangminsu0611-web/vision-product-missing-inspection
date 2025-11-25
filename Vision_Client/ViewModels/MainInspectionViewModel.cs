@@ -28,5 +28,15 @@ namespace Vision_Client.ViewModels
             testWindow.Show();
         }
 
+        // [작업 변경 버튼 명령]
+        [RelayCommand]
+        private void OpenWorkChangeWindow()
+        {
+            // 작업 변경 창 생성
+            var workChangeWindow = new WorkChangeView();
+
+            workChangeWindow.Show();
+        }
+
     }
 }

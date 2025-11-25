@@ -30,7 +30,7 @@
                         <Button Content="자동" FontSize="20" FontWeight="Bold" Width="120" Height="100" Background="#424242" Foreground="White" Margin="0,0,10,0"/>
                         <Button Content="수동" FontSize="20" FontWeight="Bold" Width="120" Height="100" Background="#424242" Foreground="White" Margin="0,0,10,0"/>
                         <Button Content="실행" FontSize="20" FontWeight="Bold" Width="120" Height="100" Background="#424242" Foreground="White" Margin="0,0,10,0"/>
-                        <Button Content="작업 변경" FontSize="20" FontWeight="Bold" Width="120" Height="100" Background="#424242" Foreground="White" Margin="0,0,10,0"/>
+                        <Button Content="작업 변경" Command="{Binding OpenWorkChangeWindowCommand}" FontSize="20" FontWeight="Bold" Width="120" Height="100" Background="#424242" Foreground="White" Margin="0,0,10,0"/>
                         <Button Content="작업 수정" FontSize="20" FontWeight="Bold" Width="120" Height="100" Background="#424242" Foreground="White" Margin="0,0,10,0"/>
                     </StackPanel>
 
