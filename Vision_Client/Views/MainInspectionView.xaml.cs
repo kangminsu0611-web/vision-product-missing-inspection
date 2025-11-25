@@ -17,6 +17,7 @@ namespace Vision_Client.Views
     /// <summary>
     /// MainInspectionView.xaml에 대한 상호 작용 논리
     /// </summary>
+    /// 새 브랜치 따서 PR 테스트
     public partial class MainInspectionView : UserControl
     {
         public MainInspectionView()
