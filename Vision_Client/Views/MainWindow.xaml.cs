@@ -15,6 +15,7 @@ using Vision_Client.Views;
 
 namespace Vision_Client.Views
 {
+    // 새 브랜치 따서 PR 테스트
     /// <summary>
     /// Interaction logic for MainWindow.xaml
     /// </summary>
