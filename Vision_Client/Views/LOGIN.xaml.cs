@@ -95,7 +95,25 @@ namespace Vision_Client
             string username = txtUsername.Text.Trim();
             string password = txtPassword.Password;
 
-            // 유효성 검사
+            // 아이디와 비밀번호가 모두 비어있으면 user로 자동 로그인
+            if (string.IsNullOrWhiteSpace(username) && string.IsNullOrWhiteSpace(password))
+            {
+                LoginManager.Login("user", UserRole.User);
+
+                // MainWindow 표시
+                var mainWindow = Application.Current.MainWindow;
+                if (mainWindow == null)
+                {
+                    mainWindow = new MainWindow();
+                    Application.Current.MainWindow = mainWindow;
+                }
+
+                mainWindow.Show();
+                this.Close();
+                return;
+            }
+
+            // 유효성 검사 (하나만 비어있는 경우)
             bool isValid = true;
 
             if (string.IsNullOrWhiteSpace(username))
