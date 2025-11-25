@@ -25,6 +25,9 @@ namespace Vision_Client.ViewModels
             if (value != null)
             {
                 WeakReferenceMessenger.Default.Send(new ModelSelectedMessage(value));
+                
+                // 레시피, 부품 정보 가져왔다는 통합 메시지 표시
+                System.Windows.MessageBox.Show($"[{value.Name}]의 레시피와 부품 조회를 성공했습니다.", "정보", MessageBoxButton.OK, MessageBoxImage.Information);
             }
         }
 

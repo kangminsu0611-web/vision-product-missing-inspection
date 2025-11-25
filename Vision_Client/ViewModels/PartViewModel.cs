@@ -23,9 +23,6 @@ namespace Vision_Client.ViewModels
                 if (m.Value != null)
                 {
                     _currentModelId = m.Value.Id;
-
-                    System.Windows.MessageBox.Show($"[수신] 모델 ID {_currentModelId}번 받음! 부품 조회를 시작합니다.");
-
                     SearchCommand.Execute(null);
                 }
             });
