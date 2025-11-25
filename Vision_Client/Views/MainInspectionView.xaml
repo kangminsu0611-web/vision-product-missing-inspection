@@ -36,7 +36,7 @@
 
                     <StackPanel Grid.Column="2" Orientation="Horizontal">
                         <Button Content="사진 촬영" FontSize="20" FontWeight="Bold" Width="120" Height="100" Background="#424242" Foreground="White" Margin="0,0,10,0"/>
-                        <Button Content="⚙️ 설정 (Setup)" Width="120" Height="100" Background="#007ACC" Foreground="White"/>
+                        <Button Content="API 테스트" Command="{Binding OpenApiTestWindowCommand}" FontSize="20" FontWeight="Bold" Width="120" Height="100" Background="#007ACC" Foreground="White"/>
                     </StackPanel>
                 </Grid>
             </Border>

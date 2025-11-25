@@ -12,16 +12,17 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 
-namespace Vision_Client
+namespace Vision_Client.Views
 {
     /// <summary>
     /// API_TEST.xaml에 대한 상호 작용 논리
     /// </summary>
-    public partial class API_TEST : Window
+    public partial class APITEST : Window
     {
-        public API_TEST()
+        public APITEST()
         {
             InitializeComponent();
         }
+
     }
 }

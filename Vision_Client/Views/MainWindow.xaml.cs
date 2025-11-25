@@ -13,7 +13,7 @@ using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 using Vision_Client.Views;
 
-namespace Vision_Client
+namespace Vision_Client.Views
 {
     /// <summary>
     /// Interaction logic for MainWindow.xaml
