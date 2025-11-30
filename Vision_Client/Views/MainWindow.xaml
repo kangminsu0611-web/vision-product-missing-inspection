@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="clr-namespace:Vision_Client.ViewModels"
         xmlns:views="clr-namespace:Vision_Client.Views"
-        Title="Vision System" Height="720" Width="1280">
+        Title="SC Vision System" Height="720" Width="1280">
 
     <Window.DataContext>
         <vm:MainViewModel />

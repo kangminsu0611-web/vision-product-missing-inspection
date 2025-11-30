@@ -12,49 +12,486 @@
             <ColumnDefinition Width="2.5*" />
         </Grid.ColumnDefinitions>
 
+        <!-- 검사 및 제어 영역 -->
         <Grid Grid.Column="0" Margin="10">
             <Grid.RowDefinitions>
-                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="0.08*"/>
+                <RowDefinition Height="0.2*"/>
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
 
-            <Border Grid.Row="0" Background="#2D2D30" CornerRadius="5" Padding="10" Margin="0,0,0,10">
-                <Grid>
+            <!-- 상단 정보바 영역 -->
+            <Grid Grid.Row="0" Margin="0,0,0,5">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="0.25*"/>
+                    <ColumnDefinition Width="10"/>
+                    <ColumnDefinition Width="0.25*"/>
+                    <ColumnDefinition Width="10"/>
+                    <ColumnDefinition Width="0.4*"/>
+                </Grid.ColumnDefinitions>
+
+                <Border Grid.Column="0" Background="#333333" CornerRadius="2" BorderBrush="#555555" BorderThickness="1">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="80"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <Border Grid.Column="0" Background="#444444" CornerRadius="2,0,0,2">
+                            <TextBlock Text="모델명" 
+                           Foreground="#AAAAAA" 
+                           FontSize="16"
+                           FontWeight="Bold" 
+                           VerticalAlignment="Center" 
+                           HorizontalAlignment="Center"/>
+                        </Border>
+
+                        <TextBlock Grid.Column="1" 
+                           Text="XD-Nozzle" 
+                           Foreground="#F5F5F5" 
+                           FontSize="16" 
+                           FontWeight="Bold"
+                           VerticalAlignment="Center" 
+                           HorizontalAlignment="Center"
+                           Margin="10,0"/>
+                    </Grid>
+                </Border>
+
+                <Border Grid.Column="2" Background="#333333" CornerRadius="2" BorderBrush="#555555" BorderThickness="1">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="90"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <Border Grid.Column="0" Background="#444444" CornerRadius="2,0,0,2">
+                            <TextBlock Text="레시피명" 
+                               Foreground="#AAAAAA" 
+                               FontSize="16"
+                               FontWeight="Bold" 
+                               VerticalAlignment="Center" 
+                               HorizontalAlignment="Center"/>
+                        </Border>
+
+                        <TextBlock Grid.Column="1" 
+                           Text="XD 레시피 1" 
+                           Foreground="#F5F5F5" 
+                           FontSize="16" 
+                           FontWeight="Bold"
+                           VerticalAlignment="Center" 
+                           HorizontalAlignment="Center"
+                           Margin="10,0"/>
+                    </Grid>
+                </Border>
+
+                <Border Grid.Column="4" Background="#333333" CornerRadius="2" BorderBrush="#555555" BorderThickness="1">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="90"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <Border Grid.Column="0" Background="#444444" CornerRadius="2,0,0,2">
+                            <TextBlock Text="일시" 
+                               Foreground="#AAAAAA" 
+                               FontSize="16"
+                               FontWeight="Bold" 
+                               VerticalAlignment="Center" 
+                               HorizontalAlignment="Center"/>
+                        </Border>
+
+                        <TextBlock Grid.Column="1" 
+                           Text="2025-11-27  10:00:00" 
+                           Foreground="#F5F5F5" 
+                           FontSize="16" 
+                           FontWeight="Bold"
+                           VerticalAlignment="Center" 
+                           HorizontalAlignment="Center"
+                           Margin="10,0"/>
+                    </Grid>
+                </Border>
+                
+            </Grid>
+
+            <!-- -->
+            <!-- 버튼/메뉴 제어 영역 -->
+            <Border Grid.Row="1" Background="#2D2D30" CornerRadius="2" Padding="10,5,10,7" Height="Auto" Margin="0,0,0,5">
+                <Viewbox Stretch="Uniform" HorizontalAlignment="Left">
+                    <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
 
-                    <StackPanel Grid.Column="0" Orientation="Horizontal">
-                        <Button Content="자동" FontSize="20" FontWeight="Bold" Width="120" Height="100" Background="#424242" Foreground="White" Margin="0,0,10,0"/>
-                        <Button Content="수동" FontSize="20" FontWeight="Bold" Width="120" Height="100" Background="#424242" Foreground="White" Margin="0,0,10,0"/>
-                        <Button Content="실행" FontSize="20" FontWeight="Bold" Width="120" Height="100" Background="#424242" Foreground="White" Margin="0,0,10,0"/>
-                        <Button Content="작업 변경" Command="{Binding OpenWorkChangeWindowCommand}" FontSize="20" FontWeight="Bold" Width="120" Height="100" Background="#424242" Foreground="White" Margin="0,0,10,0"/>
-                        <Button Content="작업 수정" FontSize="20" FontWeight="Bold" Width="120" Height="100" Background="#424242" Foreground="White" Margin="0,0,10,0"/>
-                    </StackPanel>
+                    <!-- 검사 모드 -->
+                        <StackPanel Grid.Column="0" Orientation="Vertical" Margin="0,0,15,0">
+                            <TextBlock Text="검사 모드" Foreground="Gray" FontSize="14" FontWeight="Bold" Margin="0,0,0,5"/>
+                            <StackPanel Orientation="Vertical">
+                                <ToggleButton Content="자동" IsChecked="True" Style="{StaticResource ModeToggleButtonStyle}"/>
+                                <ToggleButton Content="수동" Style="{StaticResource ModeToggleButtonStyle}"/>
+                            </StackPanel>
+                        </StackPanel>
 
-                    <StackPanel Grid.Column="2" Orientation="Horizontal">
-                        <Button Content="사진 촬영" FontSize="20" FontWeight="Bold" Width="120" Height="100" Background="#424242" Foreground="White" Margin="0,0,10,0"/>
-                        <Button Content="API 테스트" Command="{Binding OpenApiTestWindowCommand}" FontSize="20" FontWeight="Bold" Width="120" Height="100" Background="#007ACC" Foreground="White"/>
-                    </StackPanel>
-                </Grid>
+                        <Rectangle Grid.Column="1" Width="1" Fill="#444444" Margin="0,5,15,5"/>
+
+                        <!-- 작업 관리 -->
+                        <StackPanel Grid.Column="2" Orientation="Vertical" Margin="0,0,15,0">
+                            <TextBlock Text="작업 관리" Foreground="Gray" FontSize="14" FontWeight="Bold" Margin="0,0,0,5"/>
+                            <StackPanel Orientation="Horizontal">
+                                <Button Content="실행" Style="{StaticResource GreenIconButtonStyle}">
+                                    <Button.Tag>
+                                        <Viewbox Width="24" Height="24">
+                                            <Path Fill="White" Data="M8,5.14V19.14L19,12.14L8,5.14Z" />
+                                        </Viewbox>
+                                    </Button.Tag>
+                                </Button>
+                                <Button Content="작업 변경" Command="{Binding OpenWorkChangeWindowCommand}" Style="{StaticResource IconButtonStyle}"/>
+                                <Button Content="작업 수정" Command="{Binding OpenWorkEditWindowCommand}" Style="{StaticResource IconButtonStyle}"/>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <Rectangle Grid.Column="3" Width="1" Fill="#444444" Margin="0,5,15,5"/>
+                        
+                    <!-- 카메라 및 조명 -->
+                        <StackPanel Grid.Column="4" Orientation="Vertical" Margin="0,0,15,0">
+                            <TextBlock Text="카메라 및 조명" Foreground="Gray" FontSize="14" FontWeight="Bold" Margin="0,0,0,5"/>
+                            <StackPanel Orientation="Horizontal">
+                                <Button Content="사진 촬영" Style="{StaticResource IconButtonStyle}">
+                                    <Button.Tag>
+                                        <Viewbox Width="24" Height="24">
+                                            <Path Fill="#E0E0E0" Data="M12,9A3,3 0 0,0 9,12A3,3 0 0,0 12,15A3,3 0 0,0 15,12A3,3 0 0,0 12,9M12,17A5,5 0 0,1 7,12A5,5 0 0,1 12,7A5,5 0 0,1 17,12A5,5 0 0,1 12,17M20,4H16.83L15,2H9L7.17,4H4A2,2 0 0,0 2,6V18A2,2 0 0,0 4,20H20A2,2 0 0,0 22,18V6A2,2 0 0,0 20,4Z" />
+                                        </Viewbox>
+                                    </Button.Tag>
+                                </Button>
+                                <Button Content="조명 설정" Style="{StaticResource IconButtonStyle}"/>
+                                <Button Content="카메라 설정" Style="{StaticResource IconButtonStyle}"/>
+                                <Button Content="API 테스트" Command="{Binding OpenApiTestWindowCommand}" Style="{StaticResource IconButtonStyle}" Margin="0"/>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <Rectangle Grid.Column="5" Width="1" Fill="#444444" Margin="0,5,15,5"/>
+                        
+                    <!-- 시스템 설정 -->
+                        <StackPanel Grid.Column="6" Orientation="Vertical">
+                            <TextBlock Text="시스템 설정" Foreground="Gray" FontSize="14" FontWeight="Bold" Margin="0,0,0,5"/>
+                            <StackPanel Orientation="Horizontal">
+                                <Button Content="I/O 모니터링" Style="{StaticResource IconButtonStyle}">
+                                    <Button.Tag>
+                                        <Viewbox Width="24" Height="24">
+                                            <Path Fill="#E0E0E0" Data="M7 2H17C18.1 2 19 2.9 19 4V20C19 21.1 18.1 22 17 22H7C5.9 22 5 21.1 5 20V4C5 2.9 5.9 2 7 2M7 4V8H17V4H7M7 10V14H17V10H7M7 16V20H17V16H7M9 5H15V7H9V5M9 11H15V13H9V11M9 17H15V19H9V17Z" />
+                                        </Viewbox>
+                                    </Button.Tag>
+                                </Button>
+                                <Button Content="환경 설정" Style="{StaticResource IconButtonStyle}" Margin="0">
+                                    <Button.Tag>
+                                        <Viewbox Width="24" Height="24">
+                                            <Path Fill="#E0E0E0" Data="M12,15.5A3.5,3.5 0 0,1 8.5,12A3.5,3.5 0 0,1 12,8.5A3.5,3.5 0 0,1 15.5,12A3.5,3.5 0 0,1 12,15.5M19.43,12.97C19.47,12.65 19.5,12.33 19.5,12C19.5,11.67 19.47,11.34 19.43,11L21.54,9.37C21.73,9.22 21.78,8.95 21.66,8.73L19.66,5.27C19.54,5.05 19.27,4.96 19.05,5.05L16.56,6.05C16.04,5.66 15.5,5.32 14.87,5.07L14.5,2.42C14.46,2.18 14.25,2 14,2H10C9.75,2 9.54,2.18 9.5,2.42L9.13,5.07C8.5,5.32 7.96,5.66 7.44,6.05L4.95,5.05C4.73,4.96 4.46,5.05 4.34,5.27L2.34,8.73C2.21,8.95 2.27,9.22 2.46,9.37L4.57,11C4.53,11.34 4.5,11.67 4.5,12C4.5,12.33 4.53,12.65 4.57,12.97L2.46,14.63C2.27,14.78 2.21,15.05 2.34,15.27L4.34,18.73C4.46,18.95 4.73,19.04 4.95,18.95L7.44,17.95C7.96,18.34 8.5,18.68 9.13,18.93L9.5,21.58C9.54,21.82 9.75,22 10,22H14C14.25,22 14.46,21.82 14.5,21.58L14.87,18.93C15.5,18.68 16.04,18.34 16.56,17.95L19.05,18.95C19.27,19.04 19.54,18.95 19.66,18.73L21.66,15.27C21.78,15.05 21.73,14.78 21.54,14.63L19.43,12.97Z" />
+                                        </Viewbox>
+                                    </Button.Tag>
+                                </Button>
+                            </StackPanel>
+                        </StackPanel>
+
+                    </Grid>
+                </Viewbox>
             </Border>
 
-            <Border Grid.Row="1" BorderBrush="#3E3E42" BorderThickness="2" Background="Black">
+            <!-- 검사 이미지 영역 -->
+            <!--
+            <Border Grid.Row="2" BorderBrush="#3E3E42" BorderThickness="2" Background="Black">
                 <Grid>
                     <Image Stretch="Uniform"/>
 
                     <Canvas x:Name="OverlayCanvas"/>
 
                     <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                        <TextBlock Text="CAMERA LIVE" Foreground="Gray" FontSize="30" HorizontalAlignment="Center"/>
-                        <TextBlock Text="1920 x 1080" Foreground="#555" FontSize="14" HorizontalAlignment="Center"/>
+                        <TextBlock Text="이미지 영역" Foreground="Gray" FontSize="30" HorizontalAlignment="Center"/>
+                        <TextBlock Text="카메라별로 영역 구분 예정" Foreground="#555" FontSize="14" HorizontalAlignment="Center"/>
                     </StackPanel>
                 </Grid>
             </Border>
+            -->
+
+            <Border Grid.Row="2" BorderBrush="#3E3E42" BorderThickness="2" Background="Black" ClipToBounds="True">
+                <Grid>
+                    <UniformGrid x:Name="ImageContainer">
+                        <UniformGrid.Style>
+                            <Style TargetType="UniformGrid">
+                                <Setter Property="Rows" Value="2"/>
+                                <Setter Property="Columns" Value="2"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ElementName=LayoutCombo, Path=SelectedIndex}" Value="0">
+                                        <Setter Property="Rows" Value="1"/> <Setter Property="Columns" Value="1"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding ElementName=LayoutCombo, Path=SelectedIndex}" Value="1">
+                                        <Setter Property="Rows" Value="1"/> <Setter Property="Columns" Value="2"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding ElementName=LayoutCombo, Path=SelectedIndex}" Value="2">
+                                        <Setter Property="Rows" Value="2"/> <Setter Property="Columns" Value="2"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding ElementName=LayoutCombo, Path=SelectedIndex}" Value="3">
+                                        <Setter Property="Rows" Value="2"/> <Setter Property="Columns" Value="2"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </UniformGrid.Style>
+
+                        <Border BorderBrush="#333" BorderThickness="1">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="*"/>    <RowDefinition Height="30"/>   </Grid.RowDefinitions>
+
+                                <Grid Grid.Row="0" Background="#111">
+                                    <TextBlock Text="No Signal" Foreground="#444" FontSize="20" FontWeight="Bold" 
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    
+                                    <Image Stretch="Uniform"/> 
+                                    
+                                    <Canvas x:Name="OverlayCanvas1"/>
+
+                                    <Border HorizontalAlignment="Left" VerticalAlignment="Top" CornerRadius="0,0,5,0" Padding="10,5">
+                                        <TextBlock Text="CAM 01" Foreground="#00E676" FontWeight="Bold"/>
+                                    </Border>
+                                </Grid>
+
+                                <Border Grid.Row="1" Background="#252526" BorderBrush="#3E3E42" BorderThickness="0,1,0,0">
+                                    <Grid Margin="10,0">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Border Width="8" Height="8" CornerRadius="4" Background="#00E676" Margin="0,0,5,0"/>
+                                            <TextBlock Text="CAM" Foreground="Gray" FontSize="10" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                            
+                                            <Border Width="8" Height="8" CornerRadius="4" Background="#00E676" Margin="0,0,5,0"/>
+                                            <TextBlock Text="PLC" Foreground="Gray" FontSize="10" VerticalAlignment="Center"/>
+                                        </StackPanel>
+
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom" Margin="0,0,15,0">
+                                                <TextBlock Text="Proc.Time" Foreground="Gray" FontSize="10" VerticalAlignment="Bottom" Margin="0,0,3,1"/>
+                                                <TextBlock Text="14" Foreground="#00E676" FontWeight="Bold" FontSize="12" FontFamily="Consolas"/>
+                                                <TextBlock Text="ms" Foreground="Gray" FontSize="10" VerticalAlignment="Bottom" Margin="2,0,0,1"/>
+                                            </StackPanel>
+
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom">
+                                                <TextBlock Text="FPS" Foreground="Gray" FontSize="10" VerticalAlignment="Bottom" Margin="0,0,3,1"/>
+                                                <TextBlock Text="60.1" Foreground="#FFAB00" FontWeight="Bold" FontSize="12" FontFamily="Consolas"/>
+                                            </StackPanel>
+
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </Grid>
+                        </Border>
+
+                        <Border BorderBrush="#333" BorderThickness="1">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="30"/>
+                                </Grid.RowDefinitions>
+
+                                <Grid Grid.Row="0" Background="#111">
+                                    <TextBlock Text="No Signal" Foreground="#444" FontSize="20" FontWeight="Bold" 
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    <Image Stretch="Uniform"/>
+                                    <Border HorizontalAlignment="Left" VerticalAlignment="Top" CornerRadius="0,0,5,0" Padding="10,5">
+                                        <TextBlock Text="CAM 02" Foreground="#00E676" FontWeight="Bold"/>
+                                    </Border>
+                                </Grid>
+
+                                <Border Grid.Row="1" Background="#252526" BorderBrush="#3E3E42" BorderThickness="0,1,0,0">
+                                    <Grid Margin="10,0">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Border Width="8" Height="8" CornerRadius="4" Background="#00E676" Margin="0,0,5,0"/>
+                                            <TextBlock Text="CAM" Foreground="Gray" FontSize="10" VerticalAlignment="Center" Margin="0,0,10,0"/>
+
+                                            <Border Width="8" Height="8" CornerRadius="4" Background="#00E676" Margin="0,0,5,0"/>
+                                            <TextBlock Text="PLC" Foreground="Gray" FontSize="10" VerticalAlignment="Center"/>
+                                        </StackPanel>
+
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom" Margin="0,0,15,0">
+                                                <TextBlock Text="Proc.Time" Foreground="Gray" FontSize="10" VerticalAlignment="Bottom" Margin="0,0,3,1"/>
+                                                <TextBlock Text="14" Foreground="#00E676" FontWeight="Bold" FontSize="12" FontFamily="Consolas"/>
+                                                <TextBlock Text="ms" Foreground="Gray" FontSize="10" VerticalAlignment="Bottom" Margin="2,0,0,1"/>
+                                            </StackPanel>
+
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom">
+                                                <TextBlock Text="FPS" Foreground="Gray" FontSize="10" VerticalAlignment="Bottom" Margin="0,0,3,1"/>
+                                                <TextBlock Text="60.1" Foreground="#FFAB00" FontWeight="Bold" FontSize="12" FontFamily="Consolas"/>
+                                            </StackPanel>
+
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </Grid>
+                        </Border>
+
+                        <Border BorderBrush="#333" BorderThickness="1">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="30"/>
+                                </Grid.RowDefinitions>
+
+                                <Grid Grid.Row="0" Background="#111">
+                                    <TextBlock Text="No Signal" Foreground="#444" FontSize="20" FontWeight="Bold" 
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    <Image Stretch="Uniform"/>
+                                    <Border HorizontalAlignment="Left" VerticalAlignment="Top" CornerRadius="0,0,5,0" Padding="10,5">
+                                        <TextBlock Text="CAM 03" Foreground="#00E676" FontWeight="Bold"/>
+                                    </Border>
+                                </Grid>
+
+                                <Border Grid.Row="1" Background="#252526" BorderBrush="#3E3E42" BorderThickness="0,1,0,0">
+                                    <Grid Margin="10,0">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Border Width="8" Height="8" CornerRadius="4" Background="#00E676" Margin="0,0,5,0"/>
+                                            <TextBlock Text="CAM" Foreground="Gray" FontSize="10" VerticalAlignment="Center" Margin="0,0,10,0"/>
+
+                                            <Border Width="8" Height="8" CornerRadius="4" Background="#00E676" Margin="0,0,5,0"/>
+                                            <TextBlock Text="PLC" Foreground="Gray" FontSize="10" VerticalAlignment="Center"/>
+                                        </StackPanel>
+
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom" Margin="0,0,15,0">
+                                                <TextBlock Text="Proc.Time" Foreground="Gray" FontSize="10" VerticalAlignment="Bottom" Margin="0,0,3,1"/>
+                                                <TextBlock Text="14" Foreground="#00E676" FontWeight="Bold" FontSize="12" FontFamily="Consolas"/>
+                                                <TextBlock Text="ms" Foreground="Gray" FontSize="10" VerticalAlignment="Bottom" Margin="2,0,0,1"/>
+                                            </StackPanel>
+
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom">
+                                                <TextBlock Text="FPS" Foreground="Gray" FontSize="10" VerticalAlignment="Bottom" Margin="0,0,3,1"/>
+                                                <TextBlock Text="60.1" Foreground="#FFAB00" FontWeight="Bold" FontSize="12" FontFamily="Consolas"/>
+                                            </StackPanel>
+
+                                        </StackPanel>
+
+                                    </Grid>
+                                </Border>
+                            </Grid>
+                        </Border>
+
+                        <Border BorderBrush="#333" BorderThickness="1">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="30"/>
+                                </Grid.RowDefinitions>
+
+                                <Grid Grid.Row="0" Background="#111">
+                                    <TextBlock Text="No Signal" Foreground="#444" FontSize="20" FontWeight="Bold" 
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    <Image Stretch="Uniform"/>
+                                    <Border HorizontalAlignment="Left" VerticalAlignment="Top" CornerRadius="0,0,5,0" Padding="10,5">
+                                        <TextBlock Text="CAM 04" Foreground="#00E676" FontWeight="Bold"/>
+                                    </Border>
+                                </Grid>
+
+                                <Border Grid.Row="1" Background="#252526" BorderBrush="#3E3E42" BorderThickness="0,1,0,0">
+                                    <Grid Margin="10,0">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Border Width="8" Height="8" CornerRadius="4" Background="#00E676" Margin="0,0,5,0"/>
+                                            <TextBlock Text="CAM" Foreground="Gray" FontSize="10" VerticalAlignment="Center" Margin="0,0,10,0"/>
+
+                                            <Border Width="8" Height="8" CornerRadius="4" Background="#00E676" Margin="0,0,5,0"/>
+                                            <TextBlock Text="PLC" Foreground="Gray" FontSize="10" VerticalAlignment="Center"/>
+                                        </StackPanel>
+
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom" Margin="0,0,15,0">
+                                                <TextBlock Text="Proc.Time" Foreground="Gray" FontSize="10" VerticalAlignment="Bottom" Margin="0,0,3,1"/>
+                                                <TextBlock Text="14" Foreground="#00E676" FontWeight="Bold" FontSize="12" FontFamily="Consolas"/>
+                                                <TextBlock Text="ms" Foreground="Gray" FontSize="10" VerticalAlignment="Bottom" Margin="2,0,0,1"/>
+                                            </StackPanel>
+
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom">
+                                                <TextBlock Text="FPS" Foreground="Gray" FontSize="10" VerticalAlignment="Bottom" Margin="0,0,3,1"/>
+                                                <TextBlock Text="60.1" Foreground="#FFAB00" FontWeight="Bold" FontSize="12" FontFamily="Consolas"/>
+                                            </StackPanel>
+
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </Grid>
+                        </Border>
+
+                    </UniformGrid>
+
+                    <StackPanel VerticalAlignment="Top" HorizontalAlignment="Right" Margin="0,10,10,0" Orientation="Horizontal">
+                        <TextBlock Text="View :" Foreground="#AAAAAA" VerticalAlignment="Center" Margin="0,0,5,0" FontWeight="Bold"/>
+                        <ComboBox x:Name="LayoutCombo" SelectedIndex="0" Width="80" Height="25" 
+                                  Background="#333333" Foreground="Black" FontWeight="Bold" BorderBrush="#555">
+                            <ComboBoxItem Content="1 화면" Tag="1"/>
+                            <ComboBoxItem Content="2 화면" Tag="2"/>
+                            <ComboBoxItem Content="3 화면" Tag="3"/>
+                            <ComboBoxItem Content="4 화면" Tag="4"/>
+                        </ComboBox>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- 검사 이미지 영역 -->
+            <!-- 
+            <Border Grid.Row="3" BorderBrush="#3E3E42" BorderThickness="2,0,2,2" Background="#2D2D30">
+                <Grid Margin="15,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
+
+                        <StackPanel Orientation="Horizontal" Margin="0,0,25,0">
+                            <Border Width="12" Height="12" CornerRadius="6" Background="#00E676" Margin="0,0,8,0">
+                                <Border.Effect>
+                                    <DropShadowEffect Color="#00E676" BlurRadius="6" ShadowDepth="0" Opacity="1"/>
+                                </Border.Effect>
+                            </Border>
+                            <TextBlock Text="CAMERA" Foreground="#E0E0E0" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center"/>
+                        </StackPanel>
+
+                        <StackPanel Orientation="Horizontal">
+                            <Border Width="12" Height="12" CornerRadius="6" Background="#00E676" Margin="0,0,8,0">
+                                <Border.Effect>
+                                    <DropShadowEffect Color="#00E676" BlurRadius="6" ShadowDepth="0" Opacity="1"/>
+                                </Border.Effect>
+                            </Border>
+                            <TextBlock Text="PLC" Foreground="#E0E0E0" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center"/>
+                        </StackPanel>
+
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom">
+                            <TextBlock Text="Proc. Time :" Foreground="#AAAAAA" FontSize="12" VerticalAlignment="Bottom" Margin="0,0,5,2"/>
+                            <TextBlock Text="145" Foreground="#00E676" FontWeight="Bold" FontSize="16" FontFamily="Consolas" VerticalAlignment="Bottom"/>
+                            <TextBlock Text="ms" Foreground="#AAAAAA" FontSize="10" VerticalAlignment="Bottom" Margin="3,0,0,3"/>
+                        </StackPanel>
+
+                        <Rectangle Width="1" Height="14" Fill="#555555" Margin="15,2,15,3"/>
+
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom">
+                            <TextBlock Text="FPS :" Foreground="#AAAAAA" FontSize="12" VerticalAlignment="Bottom" Margin="0,0,5,2"/>
+                            <TextBlock Text="60.1" Foreground="#FFAB00" FontWeight="Bold" FontSize="16" FontFamily="Consolas" VerticalAlignment="Bottom"/>
+                            <TextBlock Text="Hz" Foreground="#AAAAAA" FontSize="10" VerticalAlignment="Bottom" Margin="3,0,0,3"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Grid>
+            </Border>
+            -->
+
         </Grid>
 
+        <!-- 결과 정보 영역 -->
         <Grid Grid.Column="1" Margin="0,10,10,10">
             <Grid.RowDefinitions>
                 <RowDefinition Height="1.5*" />
@@ -62,52 +499,146 @@
                 <RowDefinition Height="1.5*" />
             </Grid.RowDefinitions>
 
-            <Border Grid.Row="0" Background="#333333" CornerRadius="5" Margin="0,0,0,10">
+            <!-- OK/NG 결과 표시 -->
+            <Border Grid.Row="0" Background="#35AF4B " CornerRadius="5" Margin="0,0,0,10">
                 <Viewbox>
-                    <TextBlock Text="READY" FontWeight="Bold" Foreground="Gray" Margin="10"/>
+                    <TextBlock Text="OK" FontWeight="Bold" Foreground="#F5F5F5" Margin="10"/>
                 </Viewbox>
             </Border>
 
+            <!-- 검사 결과 정보 -->
             <Border Grid.Row="1" Background="#252526" CornerRadius="5" Padding="15" Margin="0,0,0,10">
                 <StackPanel>
-                    <TextBlock Text="STATISTICS" Foreground="LightGray" FontWeight="Bold" Margin="0,0,0,15"/>
-
-                    <Grid Margin="0,0,0,20">
+                    <TextBlock Text="상태 목록" Foreground="LightGray" FontWeight="Bold" Margin="0,0,0,15"/>
+                    
+                    <!--
+                    <Grid Margin="0,0,0,25">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="*"/>
                             <RowDefinition Height="*"/>
                             <RowDefinition Height="*"/>
                         </Grid.RowDefinitions>
 
+                        
                         <Border Grid.Row="0" BorderBrush="#444" BorderThickness="0,0,0,1" Padding="0,5">
                             <DockPanel>
-                                <TextBlock Text="TOTAL" Foreground="White"/>
+                                <TextBlock Text="현재 총 생산수량" Foreground="White"/>
                                 <TextBlock Text="1,200" Foreground="White" FontWeight="Bold" HorizontalAlignment="Right"/>
                             </DockPanel>
                         </Border>
                         <Border Grid.Row="1" BorderBrush="#444" BorderThickness="0,0,0,1" Padding="0,10">
                             <DockPanel>
-                                <TextBlock Text="OK" Foreground="#00E676"/>
+                                <TextBlock Text="OK 수량" Foreground="#00E676"/>
                                 <TextBlock Text="1,150" Foreground="#00E676" FontWeight="Bold" HorizontalAlignment="Right"/>
                             </DockPanel>
                         </Border>
                         <Border Grid.Row="2" Padding="0,10">
                             <DockPanel>
-                                <TextBlock Text="NG" Foreground="#FF5252"/>
+                                <TextBlock Text="NG 수량" Foreground="#FF5252"/>
                                 <TextBlock Text="50" Foreground="#FF5252" FontWeight="Bold" HorizontalAlignment="Right"/>
                             </DockPanel>
                         </Border>
-                    </Grid>
+                        
+                    </Grid> -->
 
-                    <TextBlock Text="SYSTEM LOG" Foreground="LightGray" FontWeight="Bold" Margin="0,0,0,5"/>
-                    <Border Background="#1E1E1E" Height="100" CornerRadius="3" Padding="5">
-                        <ScrollViewer>
-                            <TextBlock Text="[10:00:01] System Initialized..." Foreground="Gray" FontSize="11" TextWrapping="Wrap"/>
-                        </ScrollViewer>
-                    </Border>
+                    <Viewbox Stretch="Uniform">
+
+                        <Grid Margin="0,0,0,25">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="5"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="5"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <!-- 생산 수량 영역 -->
+                            <Border Grid.Column="0" Height="60" Background="#252526" CornerRadius="3" BorderBrush="#3E3E42" BorderThickness="1">
+
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="4"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <Rectangle Grid.Column="0" Width="2" Fill="#00E676" Margin="0,2" RadiusX="1" RadiusY="1"/>
+
+                                    <StackPanel Grid.Column="1" Margin="8,2">
+                                        <TextBlock Text="OK" Foreground="#00E676" FontSize="14"/>
+
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                            <TextBlock Text="0161" Foreground="White" FontSize="22" FontFamily="Consolas" Margin="10,5,2,0"/>
+                                            <TextBlock Text="EA" Foreground="Gray" FontSize="10" VerticalAlignment="Bottom" Margin="3,0,0,3"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+
+                            <Border Grid.Column="2" Height="60" Background="#252526" CornerRadius="3" BorderBrush="#3E3E42" BorderThickness="1">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="4"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <Rectangle Grid.Column="0" Width="2" Fill="#FF5252" Margin="0,2" RadiusX="1" RadiusY="1"/>
+
+                                    <StackPanel Grid.Column="1" Margin="8,2">
+                                        <TextBlock Text="NG" Foreground="#FF5252" FontSize="14"/>
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                            <TextBlock Text="0043" Foreground="White" FontSize="22" FontFamily="Consolas" Margin="10,5,2,0"/>
+                                            <TextBlock Text="EA" Foreground="Gray" FontSize="10" VerticalAlignment="Bottom" Margin="3,0,0,3"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+
+                            <Border Grid.Column="4" Height="60" Background="#252526" CornerRadius="3" BorderBrush="#3E3E42" BorderThickness="1">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="4"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <Rectangle Grid.Column="0" Width="2" Fill="#FFAB00" Margin="0,2" RadiusX="1" RadiusY="1"/>
+
+                                    <StackPanel Grid.Column="1" Margin="8,2">
+                                        <TextBlock Text="TOTAL" Foreground="#FFAB00" FontSize="14"/>
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                            <TextBlock Text="0204" Foreground="White" FontSize="22" FontFamily="Consolas" Margin="10,5,2,0"/>
+                                            <TextBlock Text="EA" Foreground="Gray" FontSize="10" VerticalAlignment="Bottom" Margin="3,0,0,3"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+
+                        </Grid>
+                    </Viewbox>
+                    
+
+
+                    <!-- 그래프 영역 -->
+                    <Viewbox>
+                        <TextBlock Text="그래프/차트 영역" FontWeight="Bold" Foreground="Gray" Margin="10" Height="Auto"/>
+                    </Viewbox>
+                    <Viewbox>
+                        <TextBlock Text="구현예정" FontWeight="Bold" Foreground="Gray" Margin="10,0,10,0" Height="Auto"/>
+                    </Viewbox>
+
                 </StackPanel>
             </Border>
 
+            <!-- 시스템 로그 창 -->
+            <Border Grid.Row="2" Background="#333333" CornerRadius="5" Margin="0,0,0,0">
+                <StackPanel Margin="5">
+                    <TextBlock Text="SYSTEM LOG" Foreground="LightGray" FontWeight="Bold" Margin="3,3,3,5"/>
+                    <ScrollViewer Height="Auto" Margin="3">
+                        <TextBlock Text="[10:00:01] System Initialized..." Foreground="Gray" FontSize="11" TextWrapping="Wrap"/>
+                    </ScrollViewer>
+                </StackPanel>
+            </Border>
+            
+            <!-- 
             <Grid Grid.Row="2">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="*"/>
@@ -127,6 +658,7 @@
                 <Button Grid.Row="1" Grid.ColumnSpan="2" Content="RESET COUNTER" 
                         Background="#424242" Foreground="White" Height="40"/>
             </Grid>
+            -->
 
         </Grid>
     </Grid>

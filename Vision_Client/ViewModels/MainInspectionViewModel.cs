@@ -38,5 +38,13 @@ namespace Vision_Client.ViewModels
             workChangeWindow.Show();
         }
 
+        [RelayCommand]
+        private void OpenWorkEditWindow()
+        {
+            // 작업 수정 창 생성
+            var workEditWindow = new WorkEditView();
+            workEditWindow.Show();
+        }
+
     }
 }

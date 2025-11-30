@@ -7,6 +7,7 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using System.Windows;
 using Vision_Client.Common;
 using Vision_Client.Models;
 using Vision_Client.Services;
@@ -32,8 +33,6 @@ namespace Vision_Client.ViewModels
                 if (m.Value != null)
                 {
                     _currentRecipeId = m.Value.Id;
-
-                    System.Windows.MessageBox.Show($"[수신] 레시피 ID {_currentRecipeId}번 받음! 정보 조회를 시작합니다.");
 
                     await SearchCommand.ExecuteAsync(null);
                 }
