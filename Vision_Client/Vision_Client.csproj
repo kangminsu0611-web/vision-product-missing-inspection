@@ -9,6 +9,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <None Remove="Fonts\PretendardVariable.ttf" />
     <None Remove="제목 없음.png" />
   </ItemGroup>
 
@@ -19,6 +20,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Resource Include="Fonts\PretendardVariable.ttf" />
     <Resource Include="제목 없음.png" />
   </ItemGroup>
 
