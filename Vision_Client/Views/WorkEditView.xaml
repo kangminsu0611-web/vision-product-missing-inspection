@@ -6,6 +6,7 @@
         xmlns:vm="clr-namespace:Vision_Client.ViewModels"
         xmlns:views="clr-namespace:Vision_Client.Views" 
         mc:Ignorable="d"
+        WindowStartupLocation="CenterScreen"
         Title="작업 수정" Height="720" Width="1280 ">
 
     <Window.DataContext>

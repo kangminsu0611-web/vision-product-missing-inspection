@@ -1,5 +1,6 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -32,6 +33,11 @@ namespace Vision_Client.ViewModels
                 IdInput = item.Id;
                 NameInput = item.Name;
             }
+        }
+
+        public virtual void Cleanup()
+        {
+            WeakReferenceMessenger.Default.UnregisterAll(this);
         }
 
         protected abstract Task<System.Collections.Generic.List<T>> FetchFromApi();

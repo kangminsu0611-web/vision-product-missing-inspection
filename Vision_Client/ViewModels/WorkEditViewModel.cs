@@ -12,11 +12,9 @@ namespace Vision_Client.ViewModels
 {
     public partial class WorkEditViewModel : ObservableObject
     {
-        // 1. 검사 단계 리스트 (여기가 진짜 주인)
         [ObservableProperty]
         private ObservableCollection<InspectionStep> _steps = new ObservableCollection<InspectionStep>();
 
-        // 2. [추가 명령]
         [RelayCommand]
         private void AddStep(string type)
         {
@@ -34,14 +32,13 @@ namespace Vision_Client.ViewModels
             Steps.Add(newStep);
         }
 
-        // 3. [삭제 명령]
         [RelayCommand]
         private void RemoveStep(InspectionStep item)
         {
             if (item != null) Steps.Remove(item);
         }
 
-        // 4. [저장/닫기 명령] (메인으로 돌아가기 위함)
+        // [저장/닫기 명령] (메인으로 돌아가기 위함)
         // 이 로직은 나중에 MainViewModel이랑 연결
     }
 }
