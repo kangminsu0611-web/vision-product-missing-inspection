@@ -23,8 +23,8 @@ def read_inspection_infos(recipe_id: Optional[int] = None, skip: int = 0, limit:
             detail="필터가 없습니다. 'recipe_id' 쿼리 파라미터가 필수입니다."
         )
     
-    # 모든 인자 넘기되 model_id, recipe_id는 Optinal이기 때문에 없으면 None 넘김
-    db_infos = crud.get_inspection_infos(db, recipe_id=recipe_id, skip=skip, limit=limit)
+    # 모든 인자 넘기되 recipe_id는 Optinal이기 때문에 없으면 None 넘김
+    db_infos = crud.get_inspection_infos_by_recipe(db, recipe_id=recipe_id, skip=skip, limit=limit)
 
     return db_infos
 

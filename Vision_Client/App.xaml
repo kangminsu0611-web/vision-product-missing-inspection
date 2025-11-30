@@ -4,6 +4,17 @@
              xmlns:local="clr-namespace:Vision_Client"
              StartupUri="Views/MainWindow.xaml">
     <Application.Resources>
-         
+        <ResourceDictionary>
+            
+            <ResourceDictionary.MergedDictionaries>
+
+                <ResourceDictionary Source="Resources/ButtonStyles.xaml"/>  <!-- 버튼 스타일 -->
+                <ResourceDictionary Source="Resources/TextStyles.xaml"/>    <!-- 텍스트 스타일 -->
+
+            </ResourceDictionary.MergedDictionaries>
+
+            <SolidColorBrush x:Key="MainColor" Color="#007ACC"/>
+
+        </ResourceDictionary>
     </Application.Resources>
 </Application>

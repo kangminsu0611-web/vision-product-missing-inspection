@@ -21,15 +21,14 @@ namespace Vision_Client.ViewModels
 
         public RecipeViewModel()
         {
+            // 모델 선택도착 메시지 수신 등록
             WeakReferenceMessenger.Default.Register<ModelSelectedMessage>(this, (r, m) =>
             {
                 if (m.Value != null)
                 {
-                    _currentModelId = m.Value.Id;
+                    _currentModelId = m.Value.Id;   // 선택된 모델 아이디 저장
 
-                    System.Windows.MessageBox.Show($"[수신] 모델 ID {_currentModelId}번 받음! 레시피 조회를 시작합니다.");
-
-                    SearchCommand.Execute(null);
+                    SearchCommand.Execute(null);    // 해당 모델의 레시피 조회 시작
                 }
             });
         }
@@ -50,7 +49,7 @@ namespace Vision_Client.ViewModels
 
             return await _recipeService.GetRecipesByModelIdAsync(_currentModelId);
         }
-
+        
         protected override async Task<bool> CreateToApi(Recipe item)
         {
             if (_currentModelId == 0)

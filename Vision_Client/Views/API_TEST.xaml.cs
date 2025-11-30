@@ -11,6 +11,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
+using Vision_Client.ViewModels;
 
 namespace Vision_Client.Views
 {
@@ -22,6 +23,18 @@ namespace Vision_Client.Views
         public APITEST()
         {
             InitializeComponent();
+        }
+
+        // 창이 닫힐 때(Closed) 발생하는 이벤트 오버라이드
+        protected override void OnClosed(EventArgs e)
+        {
+            base.OnClosed(e);
+
+            // DataContext(MainViewModel)를 꺼내서 청소 시킴
+            if (this.DataContext is MainViewModel vm)
+            {
+                vm.CleanupAll();
+            }
         }
 
     }
