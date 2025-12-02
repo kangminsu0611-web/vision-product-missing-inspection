@@ -43,6 +43,7 @@ namespace Vision_Client.ViewModels
         {
             // 작업 수정 창 생성
             var workEditWindow = new WorkEditView();
+
             workEditWindow.Show();
         }
 
