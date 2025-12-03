@@ -46,7 +46,7 @@
                         </Border>
 
                         <TextBlock Grid.Column="1" 
-                           Text="XD-Nozzle" 
+                           Text="{Binding ModelName}" 
                            Foreground="#F5F5F5" 
                            FontSize="16" 
                            VerticalAlignment="Center" 
@@ -71,7 +71,7 @@
                         </Border>
 
                         <TextBlock Grid.Column="1" 
-                           Text="XD 레시피 1" 
+                           Text="{Binding RecipeName}" 
                            Foreground="#F5F5F5" 
                            FontSize="16" 
                            VerticalAlignment="Center" 
@@ -96,7 +96,7 @@
                         </Border>
 
                         <TextBlock Grid.Column="1" 
-                           Text="2025-11-27  10:00:00" 
+                           Text="{Binding CurrentDateTime}" 
                            Foreground="#F5F5F5" 
                            FontSize="16" 
                            VerticalAlignment="Center" 
@@ -128,8 +128,8 @@
                         <StackPanel Grid.Column="0" Orientation="Vertical" Margin="0,0,15,0">
                             <TextBlock Text="검사 모드" Foreground="Gray" FontSize="14" FontWeight="Bold" Margin="0,0,0,5"/>
                             <StackPanel Orientation="Vertical">
-                                <ToggleButton Content="자동" IsChecked="True" Style="{StaticResource ModeToggleButtonStyle}"/>
-                                <ToggleButton Content="수동" Style="{StaticResource ModeToggleButtonStyle}"/>
+                                <ToggleButton Content="자동" IsChecked="{Binding IsAutoMode}" Style="{StaticResource ModeToggleButtonStyle}"/>
+                                <ToggleButton Content="수동" IsChecked="{Binding IsManualMode}" Style="{StaticResource ModeToggleButtonStyle}"/>
                             </StackPanel>
                         </StackPanel>
 
