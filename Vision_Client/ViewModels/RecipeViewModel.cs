@@ -18,6 +18,7 @@ namespace Vision_Client.ViewModels
         private readonly RecipeService _recipeService = new RecipeService();
 
         private int _currentModelId = 0;
+        private ProductModel _currentModel = null;  // 현재 선택된 모델 정보 저장
 
         public RecipeViewModel()
         {
@@ -27,6 +28,7 @@ namespace Vision_Client.ViewModels
                 if (m.Value != null)
                 {
                     _currentModelId = m.Value.Id;   // 선택된 모델 아이디 저장
+                    _currentModel = m.Value;        // 선택된 모델 정보 저장
 
                     SearchCommand.Execute(null);    // 해당 모델의 레시피 조회 시작
                 }
@@ -39,7 +41,7 @@ namespace Vision_Client.ViewModels
 
             if (item != null)
             {
-                WeakReferenceMessenger.Default.Send(new RecipeSelectedMessage(item));
+                WeakReferenceMessenger.Default.Send(new RecipeSelectedMessage(item, _currentModel));
             }
         }
 

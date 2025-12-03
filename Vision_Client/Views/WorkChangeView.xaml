@@ -352,7 +352,8 @@
                                   Foreground="White"
                                   BorderBrush="#3E3E42"
                                   RowBackground="#252526"
-                                  AlternatingRowBackground="#2D2D30">
+                                  AlternatingRowBackground="#2D2D30"
+                                  MouseDoubleClick="RecipeDataGrid_MouseDoubleClick">
                             <DataGrid.ColumnHeaderStyle>
                                 <Style TargetType="{x:Type DataGridColumnHeader}">
                                     <Setter Property="Background" Value="#2D2D30"/>

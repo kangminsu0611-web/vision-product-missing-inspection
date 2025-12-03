@@ -11,6 +11,8 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
+using Vision_Client.ViewModels;
+using Vision_Client.Models;
 
 namespace Vision_Client.Views
 {
@@ -22,6 +24,25 @@ namespace Vision_Client.Views
         public WorkChangeView()
         {
             InitializeComponent();
+        }
+
+        private void RecipeDataGrid_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+        {
+            if (sender is DataGrid dataGrid)
+            {
+                if (dataGrid.SelectedItem is Recipe selectedRecipe)
+                {
+                    // DataGrid의 DataContext는 RecipeViewModel
+                    if (dataGrid.DataContext is RecipeViewModel recipeViewModel)
+                    {
+                        // SelectedItem을 설정하면 OnItemSelected가 호출되어 메시지가 발송됨
+                        recipeViewModel.SelectedItem = selectedRecipe;
+                        
+                        // 레시피 선택 완료 후 창 닫기
+                        this.Close();
+                    }
+                }
+            }
         }
     }
 }

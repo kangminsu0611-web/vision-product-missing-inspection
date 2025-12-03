@@ -10,9 +10,11 @@ namespace Vision_Client.Common
 {
     public class RecipeSelectedMessage : ValueChangedMessage<Recipe>
     {
-        public RecipeSelectedMessage(Recipe value) : base(value)
-        {
+        public ProductModel Model { get; }
 
+        public RecipeSelectedMessage(Recipe value, ProductModel model = null) : base(value)
+        {
+            Model = model;
         }
     }
 }

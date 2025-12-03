@@ -46,7 +46,7 @@
                         </Border>
 
                         <TextBlock Grid.Column="1" 
-                           Text="XD-Nozzle" 
+                           Text="{Binding ModelName}" 
                            Foreground="#F5F5F5" 
                            FontSize="16" 
                            VerticalAlignment="Center" 
@@ -71,7 +71,7 @@
                         </Border>
 
                         <TextBlock Grid.Column="1" 
-                           Text="XD 레시피 1" 
+                           Text="{Binding RecipeName}" 
                            Foreground="#F5F5F5" 
                            FontSize="16" 
                            VerticalAlignment="Center" 
@@ -96,7 +96,7 @@
                         </Border>
 
                         <TextBlock Grid.Column="1" 
-                           Text="2025-11-27  10:00:00" 
+                           Text="{Binding CurrentDateTime}" 
                            Foreground="#F5F5F5" 
                            FontSize="16" 
                            VerticalAlignment="Center" 
@@ -126,8 +126,8 @@
                         <StackPanel Grid.Column="0" Orientation="Vertical" Margin="0,0,15,0">
                             <TextBlock Text="검사 모드" Foreground="Gray" FontSize="14" FontWeight="Bold" Margin="0,0,0,5"/>
                             <StackPanel Orientation="Vertical">
-                                <ToggleButton Content="자동" IsChecked="True" Style="{StaticResource ModeToggleButtonStyle}"/>
-                                <ToggleButton Content="수동" Style="{StaticResource ModeToggleButtonStyle}"/>
+                                <ToggleButton Content="자동" IsChecked="{Binding IsAutoMode}" Style="{StaticResource ModeToggleButtonStyle}"/>
+                                <ToggleButton Content="수동" IsChecked="{Binding IsManualMode}" Style="{StaticResource ModeToggleButtonStyle}"/>
                             </StackPanel>
                         </StackPanel>
 
@@ -137,15 +137,15 @@
                         <StackPanel Grid.Column="2" Orientation="Vertical" Margin="0,0,15,0">
                             <TextBlock Text="작업 관리" Foreground="Gray" FontSize="14" FontWeight="Bold" Margin="0,0,0,5"/>
                             <StackPanel Orientation="Horizontal">
-                                <Button Content="실행" Style="{StaticResource GreenIconButtonStyle}">
+                                <Button Content="검사 실행" Style="{StaticResource GreenIconButtonStyle}">
                                     <Button.Tag>
                                         <Viewbox Width="24" Height="24">
                                             <Path Fill="White" Data="M8,5.14V19.14L19,12.14L8,5.14Z" />
                                         </Viewbox>
                                     </Button.Tag>
                                 </Button>
-                                <Button Content="작업 변경" Command="{Binding OpenWorkChangeWindowCommand}" Style="{StaticResource IconButtonStyle}"/>
-                                <Button Content="작업 수정" Command="{Binding OpenWorkEditWindowCommand}" Style="{StaticResource IconButtonStyle}"/>
+                                <Button Content="모델 선택" Command="{Binding OpenWorkChangeWindowCommand}" Style="{StaticResource IconButtonStyle}"/>
+                                <Button Content="모델 수정" Command="{Binding OpenWorkEditWindowCommand}" Style="{StaticResource IconButtonStyle}"/>
                             </StackPanel>
                         </StackPanel>
 
