@@ -18,17 +18,31 @@ namespace Vision_Client.ViewModels
     {
         private readonly ProductModelService _productService = new ProductModelService();
 
+        // 원본 모델 리스트 저장용
+        private List<ProductModel> _allItems;
+
+        public async Task LoadDataAsync()
+        {
+            
+            var items = await FetchFromApi();
+            
+            if (items != null)
+            {
+                _allItems = items; // 원본 저장
+                Items = new ObservableCollection<ProductModel>(items); // 화면 표시용
+            }
+        }
+
         protected override void OnItemSelected(ProductModel value)
         {
             base.OnItemSelected(value);
 
+            // 선태된 모델이 있다면
             if (value != null)
             {
                 WeakReferenceMessenger.Default.Send(new ModelSelectedMessage(value));
-                
-                // 레시피, 부품 정보 가져왔다는 통합 메시지 표시
-                System.Windows.MessageBox.Show($"[{value.Name}]의 레시피와 부품 조회를 성공했습니다.", "정보", MessageBoxButton.OK, MessageBoxImage.Information);
             }
+
         }
 
         protected override async Task<List<ProductModel>> FetchFromApi()

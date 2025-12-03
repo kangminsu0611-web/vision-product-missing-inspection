@@ -9,18 +9,19 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <None Remove="Fonts\PretendardVariable.ttf" />
+    <None Remove="Resources\Fonts\PretendardVariable.ttf" />
     <None Remove="제목 없음.png" />
   </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
+    <PackageReference Include="Microsoft.Xaml.Behaviors.Wpf" Version="1.1.135" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
     <PackageReference Include="System.Data.SQLite" Version="2.0.2" />
   </ItemGroup>
 
   <ItemGroup>
-    <Resource Include="Fonts\PretendardVariable.ttf" />
+    <Resource Include="Resources\Fonts\PretendardVariable.ttf" />
     <Resource Include="제목 없음.png" />
   </ItemGroup>
 

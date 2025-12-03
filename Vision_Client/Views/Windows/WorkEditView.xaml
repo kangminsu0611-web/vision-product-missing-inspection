@@ -93,7 +93,7 @@
                         <TextBlock Text="테스트 완료 (OK)" VerticalAlignment="Center" Foreground="#00E676" FontWeight="Bold" FontSize="16"/>
                     </StackPanel>
 
-                    <ScrollViewer Height="150" Background="{StaticResource BgDark}" BorderBrush="{StaticResource BorderColor}" BorderThickness="1">
+                    <ScrollViewer Style="{StaticResource CustomScrollViewer}" Height="150" Background="{StaticResource BgDark}" BorderBrush="{StaticResource BorderColor}" BorderThickness="1">
                         <StackPanel>
                             <TextBlock Text="[11:05:51] Starting Test (Selected Step)..." Foreground="{StaticResource TextGray}" FontFamily="Consolas" Margin="0,0,0,3"/>
                             <TextBlock Text="[11:05:52] Test Completed. Result: OK (Score: 98.5%)" Foreground="{StaticResource TextPrimary}" FontFamily="Consolas" Margin="0,0,0,3"/>
@@ -122,11 +122,11 @@
                                    Padding="8,4"/>
                     </DockPanel>
 
-                    <ScrollViewer>
+                    <ScrollViewer Style="{StaticResource CustomScrollViewer}">
                         <ItemsControl ItemsSource="{Binding WorkList}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border Background="{StaticResource BgLight}" CornerRadius="5" Padding="10" Margin="0,0,10,10" BorderBrush="#444" BorderThickness="1">
+                                    <Border Background="{StaticResource BgLight}" CornerRadius="5" Padding="10" Margin="0,0,5,10" BorderBrush="#444" BorderThickness="1">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="Auto"/>
@@ -221,7 +221,7 @@
                         </TabControl.Resources>
 
                         <TabItem Header="기본 도구">
-                            <ScrollViewer Margin="0,15,0,0">
+                            <ScrollViewer Style="{StaticResource CustomScrollViewer}" Margin="0,15,0,0">
                                 <UniformGrid Columns="2" VerticalAlignment="Top">
                                     <Button Content="카메라 촬영" ToolTip="이미지 획득" Tag="{StaticResource Icon_Camera}" Style="{StaticResource ToolCardStyle}" Height="60"
                                             Command="{Binding AddToolCommand}" CommandParameter="Camera"/>

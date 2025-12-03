@@ -5,7 +5,9 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using System.Windows;
 using Vision_Client.Views;
+using Vision_Client.Views.Windows;
 
 namespace Vision_Client.ViewModels
 {
@@ -30,12 +32,26 @@ namespace Vision_Client.ViewModels
 
         // [작업 변경 버튼 명령]
         [RelayCommand]
-        private void OpenWorkChangeWindow()
+        private async Task OpenWorkChangeWindow()
         {
-            // 작업 변경 창 생성
-            var workChangeWindow = new WorkChangeView();
+            try
+            {
+                var workChangeVM = new WorkChangeViewModel();
 
-            workChangeWindow.Show();
+                await workChangeVM.ProductVM.LoadDataAsync();
+
+                // 작업 변경 창 생성
+                var workChangeWindow = new WorkChangeView();
+                workChangeWindow.DataContext = workChangeVM; // 뷰모델 주입
+
+                workChangeWindow.Show();
+            }
+            catch (Exception ex)
+            {
+                // 예외 처리
+                MessageBox.Show($"작업 변경 창을 여는 중 오류가 발생했습니다: {ex.Message}");
+            }
+
         }
 
         [RelayCommand]

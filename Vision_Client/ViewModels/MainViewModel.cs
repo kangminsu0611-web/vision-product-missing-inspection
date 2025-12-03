@@ -26,6 +26,7 @@ namespace Vision_Client.ViewModels
             CurrentView = MainInspectionVM;
         }
 
+
         public void CleanupAll()
         {
             // 자식들 하나하나 청소 시키기
