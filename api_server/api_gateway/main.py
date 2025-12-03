@@ -1,7 +1,7 @@
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 import httpx
-from api_routers import models_proxy, recipes_proxy, parts_proxy, results_proxy, runs_proxy, summaries_proxy, infos_proxy, rois_proxy
+from api_routers import models_proxy, recipes_proxy, parts_proxy, results_proxy, runs_proxy, summaries_proxy, infos_proxy
 
 # /app 기준으로 경로 지정 -> 기본 root폴더는 api_gateway
 
@@ -41,11 +41,6 @@ app.include_router(parts_proxy.router, prefix="/parts")
 # recipe_id는 필수 쿼리 파라미터 (nested) 또는 direct로 생략 가능
 app.include_router(infos_proxy.router, prefix="/recipes/{recipe_id}/infos")
 app.include_router(infos_proxy.router, prefix="/infos")
-
-# ROISettings - 계층(생성/목록) + 직접(조회/수정/삭제)
-# inspection_id는 필수 쿼리 파라미터 (nested) 또는 direct로 생략 가능
-app.include_router(rois_proxy.router, prefix="/infos/{inspection_id}/rois")
-app.include_router(rois_proxy.router, prefix="/rois")
 
 # InspectionRuns - 계층(생성/목록) + 직접(조회)
 # recipe_id는 필수 쿼리 파라미터 (nested) 또는 direct로 생략 가능
