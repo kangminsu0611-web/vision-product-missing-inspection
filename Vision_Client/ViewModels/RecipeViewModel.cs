@@ -17,20 +17,33 @@ namespace Vision_Client.ViewModels
     {
         private readonly RecipeService _recipeService = new RecipeService();
 
-        private int _currentModelId = 0;
+        private int _currentModelId = -1;
 
         public RecipeViewModel()
         {
             // 모델 선택도착 메시지 수신 등록
-            WeakReferenceMessenger.Default.Register<ModelSelectedMessage>(this, (r, m) =>
+            WeakReferenceMessenger.Default.Register<ModelSelectedMessage>(this, async (r, m) =>
             {
                 if (m.Value != null)
                 {
                     _currentModelId = m.Value.Id;   // 선택된 모델 아이디 저장
 
-                    SearchCommand.Execute(null);    // 해당 모델의 레시피 조회 시작
+                    await LoadDataAsync();    // 해당 모델의 레시피 조회 시작
                 }
             });
+        }
+
+        public async Task LoadDataAsync()
+        {
+            var items = await FetchFromApi();
+            if (items != null)
+            {
+                Items = new ObservableCollection<Recipe>(items);
+            }
+            else
+            {
+                Items.Clear();
+            }
         }
 
         protected override void OnItemSelected(Recipe item)
@@ -45,14 +58,14 @@ namespace Vision_Client.ViewModels
 
         protected override async Task<List<Recipe>> FetchFromApi()
         {
-            if (_currentModelId == 0) return new List<Recipe>();
+            if (_currentModelId == -1) return new List<Recipe>();
 
             return await _recipeService.GetRecipesByModelIdAsync(_currentModelId);
         }
         
         protected override async Task<bool> CreateToApi(Recipe item)
         {
-            if (_currentModelId == 0)
+            if (_currentModelId == -1)
             {
                 System.Windows.MessageBox.Show("모델이 선택되지 않았습니다. 레시피를 생성할 수 없습니다.");
                 return false;

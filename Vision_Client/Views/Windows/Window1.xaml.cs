@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -15,14 +15,13 @@ using System.Windows.Shapes;
 namespace Vision_Client.Views
 {
     /// <summary>
-    /// WorkChangeView.xaml에 대한 상호 작용 논리
+    /// Window1.xaml에 대한 상호 작용 논리
     /// </summary>
-    public partial class WorkChangeView : Window
+    public partial class Window1 : Window
     {
-        public WorkChangeView()
+        public Window1()
         {
             InitializeComponent();
         }
     }
 }
-
