@@ -1,5 +1,5 @@
 from database import Base
-from sqlalchemy import Column, Integer, String, ForeignKey, JSON, Boolean, DateTime, UniqueConstraint
+from sqlalchemy import Column, Integer, String, ForeignKey, JSON, Boolean, DateTime, UniqueConstraint, Float
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 
@@ -58,7 +58,7 @@ class InspectionInfo(Base):
     inspection_name = Column(String(50), nullable=False)
     camera_id = Column(Integer, nullable=False)
     parameters = Column(JSON, nullable=True)
-    # template_path : 템플릿 이미지 저장 경로 추가하기! 
+    template_image_path = Column(String(500), nullable=True)  # 템플릿 이미지 저장 경로
 
     # FK
     recipe_id = Column(Integer, ForeignKey("RECIPES.recipe_id"), nullable=False)
@@ -68,6 +68,7 @@ class InspectionInfo(Base):
     recipe = relationship("Recipes", back_populates="inspection_infos")
     results = relationship("InspectionResults", back_populates="inspection_info")
     part = relationship("Parts", back_populates="inspection_infos")
+    rois = relationship("ROISettings", back_populates="inspection_info", cascade="all, delete-orphan")
 
 # 검사 실행 기록을 저장하는 테이블
 class InspectionRuns(Base):
@@ -118,3 +119,32 @@ class ResultSummaries(Base):
     __table_args__ = (
         UniqueConstraint('hour', 'model_id', name='hour_model'), 
     )
+
+# ROI 설정 정보를 저장하는 테이블
+class ROISettings(Base):
+    __tablename__ = "ROI_SETTINGS"
+
+    roi_id = Column(Integer, primary_key=True, index=True)
+    inspection_id = Column(Integer, ForeignKey("INSPECTION_INFO.inspection_id"), nullable=False)
+    
+    # ROI 좌표 정보
+    name = Column(String(100), nullable=False)
+    x = Column(Integer, nullable=False)
+    y = Column(Integer, nullable=False)
+    width = Column(Integer, nullable=False)
+    height = Column(Integer, nullable=False)
+    
+    # 패턴 검사용 설정
+    threshold = Column(Float, nullable=True)  # 단일 임계값 (하위호환용)
+    ok_min = Column(Float, nullable=True)     # OK 범위 최소값
+    ok_max = Column(Float, nullable=True)     # OK 범위 최대값
+    
+    # RGB 검사용 설정
+    rgb_min = Column(Integer, nullable=True)  # RGB 범위 최소값
+    rgb_max = Column(Integer, nullable=True)  # RGB 범위 최대값
+    
+    # 활성화 여부
+    is_selected = Column(Boolean, default=True, nullable=False)
+    
+    # 관계
+    inspection_info = relationship("InspectionInfo", back_populates="rois")
