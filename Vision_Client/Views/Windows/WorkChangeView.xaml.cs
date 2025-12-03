@@ -14,7 +14,7 @@ using System.Windows.Shapes;
 using Vision_Client.ViewModels;
 using Vision_Client.Models;
 
-namespace Vision_Client.Views
+namespace Vision_Client.Views.Windows
 {
     /// <summary>
     /// WorkChangeView.xaml에 대한 상호 작용 논리

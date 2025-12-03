@@ -120,6 +120,8 @@
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
 
                     <!-- 검사 모드 -->
@@ -133,28 +135,11 @@
 
                         <Rectangle Grid.Column="1" Width="1" Fill="#444444" Margin="0,5,15,5"/>
 
-                        <!-- 작업 관리 -->
+                        <!-- 검사 실행 -->
                         <StackPanel Grid.Column="2" Orientation="Vertical" Margin="0,0,15,0">
-                            <TextBlock Text="작업 관리" Foreground="Gray" FontSize="14" FontWeight="Bold" Margin="0,0,0,5"/>
+                            <TextBlock Text="검사 실행" Foreground="Gray" FontSize="14" FontWeight="Bold" Margin="0,0,0,5"/>
                             <StackPanel Orientation="Horizontal">
-                                <Button Content="검사 실행" Style="{StaticResource GreenIconButtonStyle}">
-                                    <Button.Tag>
-                                        <Viewbox Width="24" Height="24">
-                                            <Path Fill="White" Data="M8,5.14V19.14L19,12.14L8,5.14Z" />
-                                        </Viewbox>
-                                    </Button.Tag>
-                                </Button>
-                                <Button Content="모델 선택" Command="{Binding OpenWorkChangeWindowCommand}" Style="{StaticResource IconButtonStyle}"/>
-                                <Button Content="모델 수정" Command="{Binding OpenWorkEditWindowCommand}" Style="{StaticResource IconButtonStyle}"/>
-                            </StackPanel>
-                        </StackPanel>
 
-                        <Rectangle Grid.Column="3" Width="1" Fill="#444444" Margin="0,5,15,5"/>
-                        
-                    <!-- 카메라 및 조명 -->
-                        <StackPanel Grid.Column="4" Orientation="Vertical" Margin="0,0,15,0">
-                            <TextBlock Text="카메라 및 조명" Foreground="Gray" FontSize="14" FontWeight="Bold" Margin="0,0,0,5"/>
-                            <StackPanel Orientation="Horizontal">
                                 <Button Content="사진 촬영" Style="{StaticResource IconButtonStyle}">
                                     <Button.Tag>
                                         <Viewbox Width="24" Height="24">
@@ -162,16 +147,46 @@
                                         </Viewbox>
                                     </Button.Tag>
                                 </Button>
+                                <Button Content="검사 실행" Style="{StaticResource GreenIconButtonStyle}">
+                                    <Button.Tag>
+                                        <Viewbox Width="24" Height="24">
+                                            <Path Fill="White" Data="M8,5.14V19.14L19,12.14L8,5.14Z" />
+                                        </Viewbox>
+                                    </Button.Tag>
+                                </Button>
+
+                            </StackPanel>
+                        </StackPanel>
+
+                        <Rectangle Grid.Column="3" Width="1" Fill="#444444" Margin="0,5,15,5"/>
+
+                        <!-- 작업 관리 -->
+                        <StackPanel Grid.Column="4" Orientation="Vertical" Margin="0,0,15,0">
+                            <TextBlock Text="작업 관리" Foreground="Gray" FontSize="14" FontWeight="Bold" Margin="0,0,0,5"/>
+                            <StackPanel Orientation="Horizontal">
+                                
+                                <Button Content="모델 변경" Command="{Binding OpenWorkChangeWindowCommand}" Style="{StaticResource IconButtonStyle}"/>
+                                <Button Content="작업 수정" Command="{Binding OpenWorkEditWindowCommand}" Style="{StaticResource IconButtonStyle}"/>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <Rectangle Grid.Column="5" Width="1" Fill="#444444" Margin="0,5,15,5"/>
+                        
+                    <!-- 카메라 및 조명 -->
+                        <StackPanel Grid.Column="6" Orientation="Vertical" Margin="0,0,15,0">
+                            <TextBlock Text="카메라 및 조명" Foreground="Gray" FontSize="14" FontWeight="Bold" Margin="0,0,0,5"/>
+                            <StackPanel Orientation="Horizontal">
+                                
                                 <Button Content="조명 설정" Style="{StaticResource IconButtonStyle}"/>
                                 <Button Content="카메라 설정" Style="{StaticResource IconButtonStyle}"/>
                                 <Button Content="API 테스트" Command="{Binding OpenApiTestWindowCommand}" Style="{StaticResource IconButtonStyle}" Margin="0"/>
                             </StackPanel>
                         </StackPanel>
 
-                        <Rectangle Grid.Column="5" Width="1" Fill="#444444" Margin="0,5,15,5"/>
+                        <Rectangle Grid.Column="7" Width="1" Fill="#444444" Margin="0,5,15,5"/>
                         
                     <!-- 시스템 설정 -->
-                        <StackPanel Grid.Column="6" Orientation="Vertical">
+                        <StackPanel Grid.Column="8" Orientation="Vertical">
                             <TextBlock Text="시스템 설정" Foreground="Gray" FontSize="14" FontWeight="Bold" Margin="0,0,0,5"/>
                             <StackPanel Orientation="Horizontal">
                                 <Button Content="I/O 모니터링" Style="{StaticResource IconButtonStyle}">
@@ -504,36 +519,6 @@
             <Border Grid.Row="1" Background="#252526" CornerRadius="5" Padding="15" Margin="0,0,0,10">
                 <StackPanel>
                     <TextBlock Text="상태 목록" Foreground="LightGray" FontWeight="Bold" Margin="0,0,0,15"/>
-                    
-                    <!--
-                    <Grid Margin="0,0,0,25">
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="*"/>
-                            <RowDefinition Height="*"/>
-                            <RowDefinition Height="*"/>
-                        </Grid.RowDefinitions>
-
-                        
-                        <Border Grid.Row="0" BorderBrush="#444" BorderThickness="0,0,0,1" Padding="0,5">
-                            <DockPanel>
-                                <TextBlock Text="현재 총 생산수량" Foreground="White"/>
-                                <TextBlock Text="1,200" Foreground="White" FontWeight="Bold" HorizontalAlignment="Right"/>
-                            </DockPanel>
-                        </Border>
-                        <Border Grid.Row="1" BorderBrush="#444" BorderThickness="0,0,0,1" Padding="0,10">
-                            <DockPanel>
-                                <TextBlock Text="OK 수량" Foreground="#00E676"/>
-                                <TextBlock Text="1,150" Foreground="#00E676" FontWeight="Bold" HorizontalAlignment="Right"/>
-                            </DockPanel>
-                        </Border>
-                        <Border Grid.Row="2" Padding="0,10">
-                            <DockPanel>
-                                <TextBlock Text="NG 수량" Foreground="#FF5252"/>
-                                <TextBlock Text="50" Foreground="#FF5252" FontWeight="Bold" HorizontalAlignment="Right"/>
-                            </DockPanel>
-                        </Border>
-                        
-                    </Grid> -->
 
                     <Viewbox Stretch="Uniform">
 
