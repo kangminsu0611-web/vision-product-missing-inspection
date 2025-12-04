@@ -124,6 +124,6 @@
             </Button>
         </StackPanel>
         <Image HorizontalAlignment="Left" Height="50" Margin="418,60,0,0" VerticalAlignment="Top" Width="50" RenderTransformOrigin="0.529,0.488" Source="/제목 없음.png"/>
-        <Image HorizontalAlignment="Left" Height="464" VerticalAlignment="Bottom" Width="389" RenderTransformOrigin="0.529,0.488" Source="/123.png" Margin="0,0,0,17"/>
+        <Image HorizontalAlignment="Left" Height="464" VerticalAlignment="Top" Width="404" RenderTransformOrigin="0.529,0.488" Source="/Views/Windows/123.png"/>
     </Grid>
 </Window>
