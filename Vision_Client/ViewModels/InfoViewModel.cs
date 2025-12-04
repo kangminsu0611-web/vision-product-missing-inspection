@@ -9,6 +9,7 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
 using Vision_Client.Common;
+using Vision_Client.Common.Messages;
 using Vision_Client.Models;
 using Vision_Client.Services;
 
@@ -22,7 +23,7 @@ namespace Vision_Client.ViewModels
         [ObservableProperty] private int _cameraIdInput = 0;
         [ObservableProperty] private ObservableCollection<ParameterItem> _inputParameters = new ObservableCollection<ParameterItem>();
 
-        private int _currentRecipeId = 0;
+        private int _currentRecipeId = -1;
         
         public InfoViewModel()
         {
@@ -58,7 +59,7 @@ namespace Vision_Client.ViewModels
 
         protected override async Task<List<Info>> FetchFromApi()
         {
-            if (_currentRecipeId == 0)
+            if (_currentRecipeId == -1)
             {
                 return new List<Info>();
             }
@@ -74,7 +75,7 @@ namespace Vision_Client.ViewModels
 
         protected override async Task<bool> CreateToApi(Info item)
         {
-            if (_currentRecipeId == 0)
+            if (_currentRecipeId == -1)
             {
                 System.Windows.MessageBox.Show("레시피를 먼저 선택해주세요!");
                 return false;

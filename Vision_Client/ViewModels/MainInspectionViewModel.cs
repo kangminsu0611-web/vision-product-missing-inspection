@@ -9,6 +9,8 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Threading;
 using Vision_Client.Common;
+using Vision_Client.Common.Messages;
+using Vision_Client.Models;
 using Vision_Client.Views;
 using Vision_Client.Views.Windows;
 
@@ -17,13 +19,19 @@ namespace Vision_Client.ViewModels
     public partial class MainInspectionViewModel : ObservableObject
     {
         [ObservableProperty]
+        private ProductModel _currentModel; // 현재 선택된 모델 정보
+
+        [ObservableProperty]
+        private Recipe _currentRecipe; // 현재 선택된 레시피 정보
+
+        [ObservableProperty]
         private string _title = "VISION INSPECTION SYSTEM";
 
         [ObservableProperty]
-        private string _modelName = "";
+        private string _modelName = ""; // 화면 표시용 모델명
 
         [ObservableProperty]
-        private string _recipeName = "";
+        private string _recipeName = ""; // 화면 표시용 레시피명
 
         [ObservableProperty]
         private string _currentDateTime = "";
@@ -47,18 +55,19 @@ namespace Vision_Client.ViewModels
             _timer.Tick += (s, e) => UpdateDateTime();
             _timer.Start();
 
-            // 레시피 선택 메시지 수신 등록
-            WeakReferenceMessenger.Default.Register<RecipeSelectedMessage>(this, (r, m) =>
+            // 레시피 선택 메시지 수신 등록 (r : Recipient(수신자) / m : Message(메시지))
+            WeakReferenceMessenger.Default.Register<MainInspectionViewModel, RecipeAppliedMessage>(this, (r, m) =>
             {
+                // 레시피가 적용되면 레시피명과 모델명 갱신
                 if (m.Value != null)
                 {
-                    RecipeName = m.Value.Name;
-                    
-                    // 모델명 설정
-                    if (m.Model != null)
-                    {
-                        ModelName = m.Model.Name;
-                    }
+                    r.CurrentRecipe = m.Value;
+                    r.RecipeName = m.Value.Name;
+                }
+                if (m.Model != null)
+                {
+                    r.CurrentModel = m.Model;
+                    r.ModelName = m.Model.Name;
                 }
             });
         }
@@ -68,7 +77,7 @@ namespace Vision_Client.ViewModels
             CurrentDateTime = DateTime.Now.ToString("yyyy-MM-dd  HH:mm:ss");
         }
 
-        // 자동 모드가 변경될 때 수동 모드를 해제
+        // 자동 모드가 변경될 때 수동 모드를 해제tnwjd em
         partial void OnIsAutoModeChanged(bool value)
         {
             if (value)
@@ -121,12 +130,32 @@ namespace Vision_Client.ViewModels
         }
 
         [RelayCommand]
-        private void OpenWorkEditWindow()
+        private async Task OpenWorkEditWindow()
         {
-            // 작업 수정 창 생성
-            var workEditWindow = new WorkEditView();
+            if (CurrentRecipe == null || CurrentModel == null)
+            {
+                MessageBox.Show("먼저 [작업 변경] 메뉴에서 모델과 레시피를 선택하여 적용해주세요.", "알림");
+                return;
+            }
 
-            workEditWindow.Show();
+            try
+            {
+                var workEditVM = new WorkEditViewModel();
+
+                await workEditVM.LoadDataAsync(CurrentModel, CurrentRecipe);
+
+                // 작업 수정 창 생성
+                var workEditWindow = new WorkEditView();
+                workEditWindow.DataContext = workEditVM; // 뷰모델 주입
+
+                workEditWindow.Show();
+            }
+            catch (Exception ex)
+            {
+                // 예외 처리
+                MessageBox.Show($"작업 수정 창을 여는 중 오류가 발생했습니다: {ex.Message}");
+            }
+
         }
 
     }

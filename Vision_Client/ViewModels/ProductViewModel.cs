@@ -11,6 +11,7 @@ using System.Windows;
 using Vision_Client.Models;
 using Vision_Client.Services;
 using Vision_Client.Common;
+using Vision_Client.Common.Messages;
 
 namespace Vision_Client.ViewModels
 {

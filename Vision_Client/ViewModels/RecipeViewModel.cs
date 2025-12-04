@@ -1,4 +1,5 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using Newtonsoft.Json.Linq;
 using System;
@@ -7,9 +8,12 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using System.Windows;
 using Vision_Client.Common;
+using Vision_Client.Common.Messages;
 using Vision_Client.Models;
 using Vision_Client.Services;
+using Vision_Client.Views;
 
 namespace Vision_Client.ViewModels
 {
@@ -17,7 +21,7 @@ namespace Vision_Client.ViewModels
     {
         private readonly RecipeService _recipeService = new RecipeService();
 
-        private int _currentModelId = 0;
+        private int _currentModelId = -1;
         private ProductModel _currentModel = null;  // 현재 선택된 모델 정보 저장
 
         public RecipeViewModel()
@@ -56,6 +60,55 @@ namespace Vision_Client.ViewModels
             {
                 WeakReferenceMessenger.Default.Send(new RecipeSelectedMessage(item, _currentModel));
             }
+        }
+
+        [RelayCommand]
+        private async void OpenEditor()
+        {
+            if (SelectedItem == null)
+            {
+                MessageBox.Show("수정할 레시피를 선택해주세요.", "알림");
+                return;
+            }
+
+            try
+            {
+                // 편집용 뷰모델 생성
+                var workEditVM = new WorkEditViewModel();
+
+                // [핵심] 데이터 주입! (선택된 레시피를 넘겨줌)
+                // 여기서 DB 조회 등을 수행하고, 다 될 때까지 기다립니다.
+                await workEditVM.LoadDataAsync(_currentModel, SelectedItem);
+
+                // 뷰 생성 및 연결
+                var workEditWindow = new WorkEditView();
+                workEditWindow.DataContext = workEditVM; // 뷰모델 꽂아주기
+
+                // 창 띄우기
+                workEditWindow.Show();
+
+                // (선택 사항) 창이 닫힌 후, 변경사항이 있으면 목록 새로고침?
+                // await FetchFromApi(); 
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"편집 창을 여는 중 오류 발생: {ex.Message}");
+            }
+        }
+
+        [RelayCommand]
+        private void ApplyRecipe(Window window)
+        {
+            if (SelectedItem == null)
+            {
+                MessageBox.Show("적용할 레시피를 선택해주세요.");
+                return;
+            }
+
+            // 메인 화면이나 시스템 설정에 "이 레시피 쓸 거야!" 라고 알림
+            WeakReferenceMessenger.Default.Send(new RecipeAppliedMessage(this.SelectedItem, _currentModel));
+
+            window?.Close();
         }
 
         protected override async Task<List<Recipe>> FetchFromApi()
