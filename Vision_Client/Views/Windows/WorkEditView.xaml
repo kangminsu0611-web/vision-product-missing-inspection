@@ -11,10 +11,6 @@
         WindowStartupLocation="CenterScreen"
         Background="{StaticResource BgDark}" Foreground="{StaticResource TextPrimary}">
 
-    <Window.DataContext>
-        <vm:WorkEditViewModel />
-    </Window.DataContext>
-
     <Grid>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="7*"/>
@@ -36,14 +32,14 @@
                         <Border Background="#333" CornerRadius="4" Padding="10,5" Margin="0,0,10,0">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="모델명" Foreground="{StaticResource TextGray}" Margin="0,0,10,0"/>
-                                <TextBlock Text="XD-Nozzle" FontWeight="Bold"/>
+                                <TextBlock Text="{Binding CurrentModelName}" FontWeight="Bold"/>
                             </StackPanel>
                         </Border>
 
                         <Border Background="#333" CornerRadius="4" Padding="10,5" Margin="0,0,10,0">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="레시피명" Foreground="{StaticResource TextGray}" Margin="0,0,10,0"/>
-                                <TextBlock Text="XD 레시피 1" FontWeight="Bold" Foreground="#00E676"/>
+                                <TextBlock Text="{Binding CurrentRecipeName}" FontWeight="Bold" Foreground="#00E676"/>
                             </StackPanel>
                         </Border>
                     </StackPanel>

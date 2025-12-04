@@ -6,13 +6,13 @@ using System.Text;
 using System.Threading.Tasks;
 using Vision_Client.Models;
 
-namespace Vision_Client.Common
+namespace Vision_Client.Common.Messages
 {
-    public class RecipeSelectedMessage : ValueChangedMessage<Recipe>
+    public class RecipeAppliedMessage : ValueChangedMessage<Recipe>
     {
         public ProductModel Model { get; }
 
-        public RecipeSelectedMessage(Recipe value, ProductModel model = null) : base(value)
+        public RecipeAppliedMessage(Recipe value, ProductModel model = null) : base(value)
         {
             Model = model;
         }

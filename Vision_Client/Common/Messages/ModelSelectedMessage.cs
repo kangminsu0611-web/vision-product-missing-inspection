@@ -6,7 +6,7 @@ using System.Text;
 using System.Threading.Tasks;
 using Vision_Client.Models;
 
-namespace Vision_Client.Common
+namespace Vision_Client.Common.Messages
 {
     public class ModelSelectedMessage : ValueChangedMessage<ProductModel>
     {

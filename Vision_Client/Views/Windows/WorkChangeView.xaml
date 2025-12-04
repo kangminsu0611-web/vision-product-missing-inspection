@@ -4,7 +4,7 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:vm="clr-namespace:Vision_Client.ViewModels"
-        mc:Ignorable="d"
+        mc:Ignorable="d" 
         Title="작업 변경 및 관리" Height="650" Width="1100"
         WindowStartupLocation="CenterScreen"
         Background="{StaticResource BgDark}" Foreground="{StaticResource TextPrimary}">
@@ -75,10 +75,16 @@
                              ItemsSource="{Binding Items}" 
                              SelectedItem="{Binding SelectedItem}"
                              Background="Transparent" BorderThickness="0" Padding="10,0">
+                        
+                        <ListBox.Resources>
+                            <Style TargetType="ScrollBar" BasedOn="{StaticResource DarkScrollBarStyle}"/>
+                        </ListBox.Resources>
+                        
                         <ListBox.ItemContainerStyle>
                             <Style TargetType="ListBoxItem">
                                 <Setter Property="Background" Value="Transparent"/>
                                 <Setter Property="Margin" Value="0,0,0,5"/>
+                                <Setter Property="Cursor" Value="Hand"/>
                                 <Setter Property="Template">
                                     <Setter.Value>
                                         <ControlTemplate TargetType="ListBoxItem">
@@ -189,86 +195,88 @@
                         </StackPanel>
                     </Border>
 
-                    <ScrollViewer Grid.Row="1" Margin="20,0,20,0">
-                        <ListBox ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}"
-                                 Background="Transparent" BorderThickness="0"
+                    <ListBox Grid.Row="1" ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}"
+                                 Background="Transparent" BorderThickness="0" Margin="20,0,0,0"
                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled">
 
-                            <ListBox.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <WrapPanel IsItemsHost="True" Orientation="Horizontal"/>
-                                </ItemsPanelTemplate>
-                            </ListBox.ItemsPanel>
+                        <ListBox.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel IsItemsHost="True" Orientation="Horizontal"/>
+                            </ItemsPanelTemplate>
+                        </ListBox.ItemsPanel>
 
-                            <ListBox.ItemContainerStyle>
-                                <Style TargetType="ListBoxItem">
-                                    <Setter Property="Background" Value="Transparent"/>
-                                    <Setter Property="Margin" Value="0,0,15,15"/>
-                                    <Setter Property="Padding" Value="0"/>
-                                    <Setter Property="Template">
-                                        <Setter.Value>
-                                            <ControlTemplate TargetType="ListBoxItem">
-                                                <Border x:Name="CardBorder" Width="280" Height="100" Background="{StaticResource BgMedium}" CornerRadius="8" BorderBrush="#444" BorderThickness="1">
-                                                    <Grid>
-                                                        <Grid.ColumnDefinitions>
-                                                            <ColumnDefinition Width="80"/>
-                                                            <ColumnDefinition Width="*"/>
-                                                        </Grid.ColumnDefinitions>
+                        <ListBox.Resources>
+                            <Style TargetType="ScrollBar" BasedOn="{StaticResource DarkScrollBarStyle}"/>
+                        </ListBox.Resources>
 
-                                                        <Grid Grid.Column="0" Background="Transparent" VerticalAlignment="Center" HorizontalAlignment="Center">
-                                                            <Viewbox Width="30" Height="30" Opacity="0.8">
-                                                                <Path x:Name="IconPath" Fill="{StaticResource TextGray}" Data="{StaticResource Icon_File}"/>
-                                                            </Viewbox>
-                                                        </Grid>
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem">
+                                <Setter Property="Background" Value="Transparent"/>
+                                <Setter Property="Margin" Value="0,0,15,15"/>
+                                <Setter Property="Padding" Value="0"/>
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="ListBoxItem">
+                                            <Border x:Name="CardBorder" Width="280" Height="100" Background="{StaticResource BgMedium}" CornerRadius="8" BorderBrush="#444" BorderThickness="1">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="80"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                    </Grid.ColumnDefinitions>
 
-                                                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,15,0">
-                                                            <TextBlock Text="{Binding Name}" FontWeight="Bold" FontSize="16" Foreground="{StaticResource TextPrimary}" TextTrimming="CharacterEllipsis"/>
-                                                            <TextBlock Text="{Binding Id, StringFormat='ID: {0}'}" FontSize="11" Foreground="#666" Margin="0,2,0,5"/>
-
-                                                            <Grid>
-                                                                <Grid.ColumnDefinitions>
-                                                                    <ColumnDefinition Width="*"/>
-                                                                    <ColumnDefinition Width="*"/>
-                                                                </Grid.ColumnDefinitions>
-                                                                <StackPanel>
-                                                                    <TextBlock Text="수정일" FontSize="10" Foreground="#666"/>
-                                                                    <TextBlock Text="{Binding UpdateDate}" FontSize="11" Foreground="{StaticResource TextGray}"/>
-                                                                </StackPanel>
-                                                                <StackPanel Grid.Column="1">
-                                                                    <TextBlock Text="작성자" FontSize="10" Foreground="#666"/>
-                                                                    <TextBlock Text="{Binding Author}" FontSize="11" Foreground="{StaticResource TextGray}"/>
-                                                                </StackPanel>
-                                                            </Grid>
-                                                        </StackPanel>
-
-                                                        <Border x:Name="CheckBadge" Width="20" Height="20" Background="{StaticResource AccentGreen}" CornerRadius="0,8,0,5"
-                                                                HorizontalAlignment="Left" VerticalAlignment="Top" Margin="5" Visibility="Collapsed">
-                                                            <Viewbox Width="12" Height="12">
-                                                                <Path Fill="White" Data="{StaticResource Icon_Check}"/>
-                                                            </Viewbox>
-                                                        </Border>
+                                                    <Grid Grid.Column="0" Background="Transparent" VerticalAlignment="Center" HorizontalAlignment="Center">
+                                                        <Viewbox Width="30" Height="30" Opacity="0.8">
+                                                            <Path x:Name="IconPath" Fill="{StaticResource TextGray}" Data="{StaticResource Icon_File}"/>
+                                                        </Viewbox>
                                                     </Grid>
-                                                </Border>
 
-                                                <ControlTemplate.Triggers>
-                                                    <Trigger Property="IsSelected" Value="True">
-                                                        <Setter TargetName="CardBorder" Property="BorderBrush" Value="{StaticResource AccentGreen}"/>
-                                                        <Setter TargetName="CardBorder" Property="BorderThickness" Value="2"/>
-                                                        <Setter TargetName="CardBorder" Property="Background" Value="#112E7D32"/>
-                                                        <Setter TargetName="IconPath" Property="Fill" Value="{StaticResource TextPrimary}"/>
-                                                        <Setter TargetName="CheckBadge" Property="Visibility" Value="Visible"/>
-                                                    </Trigger>
-                                                    <Trigger Property="IsMouseOver" Value="True">
-                                                        <Setter TargetName="CardBorder" Property="Background" Value="#333"/>
-                                                    </Trigger>
-                                                </ControlTemplate.Triggers>
-                                            </ControlTemplate>
-                                        </Setter.Value>
-                                    </Setter>
-                                </Style>
-                            </ListBox.ItemContainerStyle>
-                        </ListBox>
-                    </ScrollViewer>
+                                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,15,0">
+                                                        <TextBlock Text="{Binding Name}" FontWeight="Bold" FontSize="16" Foreground="{StaticResource TextPrimary}" TextTrimming="CharacterEllipsis"/>
+                                                        <TextBlock Text="{Binding Id, StringFormat='ID: {0}'}" FontSize="11" Foreground="#666" Margin="0,2,0,5"/>
+
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="*"/>
+                                                                <ColumnDefinition Width="*"/>
+                                                            </Grid.ColumnDefinitions>
+                                                            <StackPanel>
+                                                                <TextBlock Text="수정일" FontSize="10" Foreground="#666"/>
+                                                                <TextBlock Text="{Binding UpdateDate}" FontSize="11" Foreground="{StaticResource TextGray}"/>
+                                                            </StackPanel>
+                                                            <StackPanel Grid.Column="1">
+                                                                <TextBlock Text="작성자" FontSize="10" Foreground="#666"/>
+                                                                <TextBlock Text="{Binding Author}" FontSize="11" Foreground="{StaticResource TextGray}"/>
+                                                            </StackPanel>
+                                                        </Grid>
+                                                    </StackPanel>
+
+                                                    <Border x:Name="CheckBadge" Width="20" Height="20" Background="{StaticResource AccentGreen}" CornerRadius="0,8,0,5"
+                                                                HorizontalAlignment="Left" VerticalAlignment="Top" Margin="5" Visibility="Collapsed">
+                                                        <Viewbox Width="12" Height="12">
+                                                            <Path Fill="White" Data="{StaticResource Icon_Check}"/>
+                                                        </Viewbox>
+                                                    </Border>
+                                                </Grid>
+                                            </Border>
+
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsSelected" Value="True">
+                                                    <Setter TargetName="CardBorder" Property="BorderBrush" Value="{StaticResource AccentGreen}"/>
+                                                    <Setter TargetName="CardBorder" Property="BorderThickness" Value="2"/>
+                                                    <Setter TargetName="CardBorder" Property="Background" Value="#112E7D32"/>
+                                                    <Setter TargetName="IconPath" Property="Fill" Value="{StaticResource TextPrimary}"/>
+                                                    <Setter TargetName="CheckBadge" Property="Visibility" Value="Visible"/>
+                                                </Trigger>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="CardBorder" Property="Background" Value="#333"/>
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </ListBox.ItemContainerStyle>
+                    </ListBox>
 
                     <Border Grid.Row="2" Background="{StaticResource BgMedium}" Padding="15" BorderBrush="#333" BorderThickness="0,1,0,0">
                         <Grid>
@@ -278,13 +286,15 @@
                             </Grid.ColumnDefinitions>
 
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <TextBlock Text="선택된 레시피 :" Foreground="#888" Margin="0,0,10,0"/>
+                                <TextBlock Text="선택된 레시피 :" FontSize="14" Foreground="#888" Margin="0,0,10,0"/>
                                 <TextBlock Text="{Binding SelectedItem.Name, FallbackValue='없음'}" Foreground="{StaticResource AccentGreen}" FontWeight="Bold" FontSize="16"/>
                             </StackPanel>
 
                             <StackPanel Grid.Column="1" Orientation="Horizontal">
-                                <Button Content="🔧 작업 수정 (Editor)" Style="{StaticResource NormalButtonStyle}" Background="#333" BorderBrush="#555" BorderThickness="1" Margin="0,0,10,0"/>
-                                <Button Content="✔ 선택 적용 (Load)" Style="{StaticResource AccentButtonStyle}" Width="150"/>
+                                <Button Content="🔧 작업 수정 (Editor)" Command="{Binding OpenEditorCommand}" Style="{StaticResource NormalButtonStyle}" 
+                                        Background="#333" BorderBrush="#555" BorderThickness="1" Margin="0,0,10,0"/>
+                                <Button Content="✔ 선택 적용 (Load)" Command="{Binding ApplyRecipeCommand}" CommandParameter="{Binding RelativeSource={RelativeSource AncestorType=Window}}" 
+                                        Style="{StaticResource AccentButtonStyle}" Width="150"/>
                             </StackPanel>
                         </Grid>
                     </Border>
