@@ -20,8 +20,6 @@ namespace Vision_Client.ViewModels
 {
     public partial class MainInspectionViewModel : ObservableObject
     {
-        
-
         [ObservableProperty]
         private string _title = "VISION INSPECTION SYSTEM";
 

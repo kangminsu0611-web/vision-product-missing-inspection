@@ -5,11 +5,11 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d"
         Title="SAMCO VISION LOGIN" 
-        Height="500" 
-        Width="800"
+        Height="510" 
+        Width="850"
         WindowStartupLocation="CenterScreen"
         ResizeMode="NoResize">
-    <Grid Background="White" Margin="0,0,-2,0">
+    <Grid Background="White" Margin="0,0,-2,0" RenderTransformOrigin="0.5,0.5">
         <Grid.ColumnDefinitions>
             <ColumnDefinition/>
         </Grid.ColumnDefinitions>
@@ -21,26 +21,26 @@
         <!-- 제목 -->
         <TextBlock 
                    Text="SAMCO VISION" 
-                   FontSize="28" 
+                   FontSize="24" 
                    FontWeight="Bold"
                    HorizontalAlignment="Left"
-                   Margin="87,276,0,175" RenderTransformOrigin="0.494,0.488" Width="208"/>
+                   Margin="496,68,0,383" RenderTransformOrigin="0.494,0.488" Width="208"/>
 
         <!-- 입력 필드 영역 -->
         <StackPanel 
                     VerticalAlignment="Top"
-                    Margin="357,124,43,0">
+                    Margin="424,157,102,0">
             <!-- ID 입력 -->
-            <StackPanel Width="360">
+            <StackPanel Width="310">
                 <TextBlock Text="ID" 
                            FontSize="16" 
                            FontWeight="Medium"
-                           Margin="0,0,0,5" Width="351"/>
+                           Margin="0,0,0,5" Width="310"/>
                 <Border x:Name="borderUsername"
                         BorderBrush="#CCCCCC" 
                         BorderThickness="1" 
                         CornerRadius="4"
-                        Height="40" Width="351">
+                        Height="40" Width="310">
                     <TextBox x:Name="txtUsername" 
                              BorderThickness="0"
                              Padding="10,0" 
@@ -49,7 +49,7 @@
                              GotFocus="TextBox_GotFocus"
                              LostFocus="TextBox_LostFocus"
                              KeyDown="TextBox_KeyDown"
-                             Background="Transparent" TextChanged="txtUsername_TextChanged" Margin="0"/>
+                             Background="Transparent" TextChanged="txtUsername_TextChanged" Margin="0,-1,-1,1" HorizontalAlignment="Right" Width="310"/>
                 </Border>
                 <TextBlock x:Name="lblUsernameError" 
                            Text="ID를 입력해주세요." 
@@ -60,16 +60,16 @@
             </StackPanel>
 
             <!-- Password 입력 -->
-            <StackPanel Width="352">
+            <StackPanel Width="310">
                 <TextBlock Text="Password" 
                            FontSize="16" 
                            FontWeight="Medium"
-                           Width="352" Margin="0,0,0,5"/>
+                           Width="310" Margin="0,0,0,5"/>
                 <Border x:Name="borderPassword"
                         BorderBrush="#CCCCCC" 
                         BorderThickness="1" 
                         CornerRadius="4"
-                        Height="40" Width="352">
+                        Height="40" Width="310">
                     <PasswordBox x:Name="txtPassword" 
                                  BorderThickness="0"
                                  Padding="10,0" 
@@ -78,7 +78,7 @@
                                  GotFocus="PasswordBox_GotFocus"
                                  LostFocus="PasswordBox_LostFocus"
                                  KeyDown="PasswordBox_KeyDown"
-                                 Background="Transparent" Margin="0"/>
+                                 Background="Transparent" Margin="1,1,-1,-1"/>
                 </Border>
                 <TextBlock x:Name="lblPasswordError" 
                            Text="비밀번호를 입력해주세요." 
@@ -97,7 +97,7 @@
 
         <!-- 로그인 버튼 -->
         <StackPanel 
-                    Margin="357,296,43,147">
+                    Margin="427,330,102,112">
             <Button x:Name="btnLogin" 
                     Content="로그인" 
                     Height="45" 
@@ -107,7 +107,15 @@
                     FontWeight="Bold"
                     BorderThickness="0"
                     Cursor="Hand"
-                    Click="BtnLogin_Click" Width="352" RenderTransformOrigin="0.283,0.406">
+                    Click="BtnLogin_Click" Width="321" RenderTransformOrigin="0.5,0.5">
+                <Button.RenderTransform>
+                    <TransformGroup>
+                        <ScaleTransform/>
+                        <SkewTransform/>
+                        <RotateTransform Angle="-0.273"/>
+                        <TranslateTransform/>
+                    </TransformGroup>
+                </Button.RenderTransform>
                 <Button.Style>
                     <Style TargetType="{x:Type Button}">
                         <Style.Triggers>
@@ -123,6 +131,7 @@
                 </Button.Style>
             </Button>
         </StackPanel>
-        <Image HorizontalAlignment="Left" Height="100" Margin="137,155,0,0" VerticalAlignment="Top" Width="100" RenderTransformOrigin="0.529,0.488" Source="/제목 없음.png"/>
+        <Image HorizontalAlignment="Left" Height="50" Margin="428,61,0,0" VerticalAlignment="Top" Width="50" RenderTransformOrigin="0.529,0.488" Source="/제목 없음.png"/>
+        <Image HorizontalAlignment="Left" Height="474" VerticalAlignment="Top" Width="396" RenderTransformOrigin="0.529,0.488" Source="/Views/Windows/Login_image.png"/>
     </Grid>
 </Window>
