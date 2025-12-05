@@ -9,14 +9,19 @@ services:
     volumes:
       - ./api_server/api_gateway:/app
       - ./common:/app/common
+      - ./Data/images:/app/images
   
   pattern_checker:
     build: ./api_server/pattern_checker
     container_name: pattern_checker
+    volumes:
+      - ./Data/images:/app/images
 
   brightness_checker:
     build: ./api_server/brightness_checker
     container_name: brightness_checker
+    volumes:
+      - ./Data/images:/app/images
 
   db_service:
     build: ./api_server/db_service

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -23,6 +23,40 @@ namespace Vision_Client.Views
         public MainInspectionView()
         {
             InitializeComponent();
+            this.Loaded += MainInspectionView_Loaded;
+        }
+
+        private void MainInspectionView_Loaded(object sender, RoutedEventArgs e)
+        {
+            if (DataContext is ViewModels.MainInspectionViewModel viewModel)
+            {
+                // ResultImage 변경 시 UI 업데이트
+                viewModel.PropertyChanged += (s, args) =>
+                {
+                    if (args.PropertyName == nameof(viewModel.ResultImage))
+                    {
+                        UpdateImageVisibility();
+                    }
+                };
+                UpdateImageVisibility();
+            }
+        }
+
+        private void UpdateImageVisibility()
+        {
+            if (DataContext is ViewModels.MainInspectionViewModel viewModel)
+            {
+                if (viewModel.ResultImage != null)
+                {
+                    ResultImageControl.Visibility = Visibility.Visible;
+                    NoSignalText.Visibility = Visibility.Collapsed;
+                }
+                else
+                {
+                    ResultImageControl.Visibility = Visibility.Collapsed;
+                    NoSignalText.Visibility = Visibility.Visible;
+                }
+            }
         }
     }
 }

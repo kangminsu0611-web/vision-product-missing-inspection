@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using System;
@@ -8,14 +8,20 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Threading;
+using Microsoft.Win32;
+using System.IO;
 using Vision_Client.Common;
 using Vision_Client.Views;
 using Vision_Client.Views.Windows;
+using Vision_Client.ViewModels;
+using Vision_Client.Services;
 
 namespace Vision_Client.ViewModels
 {
     public partial class MainInspectionViewModel : ObservableObject
     {
+        
+
         [ObservableProperty]
         private string _title = "VISION INSPECTION SYSTEM";
 
@@ -33,6 +39,18 @@ namespace Vision_Client.ViewModels
 
         [ObservableProperty]
         private bool _isManualMode = false;
+
+        [ObservableProperty]
+        private string _templateImagePath = ""; // 템플릿 이미지 경로
+
+        [ObservableProperty]
+        private string _testImagePath = ""; // 테스트 이미지 경로
+
+        [ObservableProperty]
+        private System.Windows.Media.Imaging.BitmapImage? _resultImage; // 검사 결과 이미지
+
+        [ObservableProperty]
+        private string _finalInspectionResult = "OK"; // 최종 검사 결과 (OK/NG)
 
         private DispatcherTimer? _timer;
 
@@ -127,6 +145,205 @@ namespace Vision_Client.ViewModels
             var workEditWindow = new WorkEditView();
 
             workEditWindow.Show();
+        }
+
+        // [검사 실행 버튼 명령 - 이미지 선택 및 검사 실행]
+        [RelayCommand]
+        private async Task ExecuteInspection()
+        {
+            try
+            {
+                // 1. 템플릿 이미지 선택
+                var templateDialog = new OpenFileDialog
+                {
+                    Title = "템플릿 이미지 선택",
+                    Filter = "이미지 파일|*.jpg;*.jpeg;*.png;*.bmp;*.tiff|모든 파일|*.*",
+                    FilterIndex = 1
+                };
+
+                if (templateDialog.ShowDialog() == true)
+                {
+                    TemplateImagePath = templateDialog.FileName;
+                }
+                else
+                {
+                    MessageBox.Show("템플릿 이미지를 선택하지 않았습니다.", "알림", 
+                        MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+
+                // 2. 테스트 이미지 선택
+                var testDialog = new OpenFileDialog
+                {
+                    Title = "테스트 이미지 선택",
+                    Filter = "이미지 파일|*.jpg;*.jpeg;*.png;*.bmp;*.tiff|모든 파일|*.*",
+                    FilterIndex = 1
+                };
+
+                if (testDialog.ShowDialog() == true)
+                {
+                    TestImagePath = testDialog.FileName;
+                }
+                else
+                {
+                    MessageBox.Show("테스트 이미지를 선택하지 않았습니다.", "알림", 
+                        MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+
+                // 선택한 이미지 확인
+                var confirmResult = MessageBox.Show(
+                    $"선택한 이미지:\n\n템플릿: {Path.GetFileName(TemplateImagePath)}\n테스트: {Path.GetFileName(TestImagePath)}\n\n검사를 실행하시겠습니까?",
+                    "검사 실행 확인",
+                    MessageBoxButton.YesNo,
+                    MessageBoxImage.Question);
+
+                if (confirmResult == MessageBoxResult.Yes)
+                {
+                    // ROI 설정 창 열기
+                    var roiViewModel = new ROISettingViewModel(TemplateImagePath);
+                    var roiWindow = new ROISettingWindow(roiViewModel);
+                    
+                    if (roiWindow.ShowDialog() == true)
+                    {
+                        // ROI 설정 완료 후 검사 실행
+                        await ExecuteInspectionWithROIs(roiViewModel);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"검사 실행 중 오류가 발생했습니다: {ex.Message}", "오류",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        // ROI 설정 후 검사 실행
+        private async Task ExecuteInspectionWithROIs(ROISettingViewModel roiViewModel)
+        {
+            try
+            {
+                var imageUploadService = new ImageUploadService();
+                var inspectionService = new InspectionService();
+
+                // 진행 상황 표시
+                MessageBox.Show("이미지를 서버에 업로드하는 중...", "검사 실행", 
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+
+                // 1. 템플릿 이미지 업로드
+                var templateUploadResult = await imageUploadService.UploadImageAsync(TemplateImagePath);
+                if (templateUploadResult == null || !templateUploadResult.Success)
+                {
+                    MessageBox.Show("템플릿 이미지 업로드에 실패했습니다.", "오류",
+                        MessageBoxButton.OK, MessageBoxImage.Error);
+                    return;
+                }
+
+                // 2. 테스트 이미지 업로드
+                var testUploadResult = await imageUploadService.UploadImageAsync(TestImagePath);
+                if (testUploadResult == null || !testUploadResult.Success)
+                {
+                    MessageBox.Show("테스트 이미지 업로드에 실패했습니다.", "오류",
+                        MessageBoxButton.OK, MessageBoxImage.Error);
+                    return;
+                }
+
+                string templateServerPath = templateUploadResult.FilePath;
+                string testServerPath = testUploadResult.FilePath;
+
+                InspectionService.InspectionResponse? patternResult = null;
+                InspectionService.InspectionResponse? brightnessResult = null;
+                string finalResult = "OK";
+
+                // 3. 패턴 검사 실행
+                if (roiViewModel.PatternROIs.Count > 0)
+                {
+                    patternResult = await inspectionService.RunPatternInspectionAsync(
+                        templateServerPath,
+                        testServerPath,
+                        roiViewModel.PatternROIs.ToList()
+                    );
+
+                    if (patternResult != null && patternResult.FinalResult == "NG")
+                    {
+                        finalResult = "NG";
+                    }
+                }
+
+                // 4. 명암 검사 실행
+                if (roiViewModel.BrightnessROIs.Count > 0)
+                {
+                    brightnessResult = await inspectionService.RunBrightnessInspectionAsync(
+                        testServerPath,
+                        roiViewModel.BrightnessROIs.ToList()
+                    );
+
+                    if (brightnessResult != null && brightnessResult.FinalResult == "NG")
+                    {
+                        finalResult = "NG";
+                    }
+                }
+
+                // 5. 최종 결과 업데이트 (UI 바인딩용)
+                FinalInspectionResult = finalResult;
+
+                // 6. 결과 이미지 생성 및 표시
+                if (patternResult != null || brightnessResult != null)
+                {
+                    var resultImageResponse = await inspectionService.GenerateResultImageAsync(
+                        testServerPath,
+                        patternResult,
+                        brightnessResult,
+                        finalResult,
+                        roiViewModel.PatternROIs.ToList(),  // 원본 ROI 좌표 전달
+                        roiViewModel.BrightnessROIs.ToList()  // 원본 ROI 좌표 전달
+                    );
+
+                    if (resultImageResponse != null && resultImageResponse.Success)
+                    {
+                        // 결과 이미지 다운로드
+                        var imageBytes = await imageUploadService.DownloadImageAsync(resultImageResponse.FilePath);
+                        
+                        if (imageBytes != null)
+                        {
+                            // BitmapImage로 변환
+                            var bitmap = new System.Windows.Media.Imaging.BitmapImage();
+                            using (var stream = new MemoryStream(imageBytes))
+                            {
+                                bitmap.BeginInit();
+                                bitmap.StreamSource = stream;
+                                bitmap.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+                                bitmap.EndInit();
+                                bitmap.Freeze();
+                            }
+                            ResultImage = bitmap;
+                        }
+                    }
+                }
+
+                // 7. 최종 결과 표시
+                if (roiViewModel.PatternROIs.Count == 0 && roiViewModel.BrightnessROIs.Count == 0)
+                {
+                    MessageBox.Show("검사할 ROI가 없습니다.", "알림",
+                        MessageBoxButton.OK, MessageBoxImage.Warning);
+                }
+                else
+                {
+                    var resultMessage = $"검사 완료!\n\n최종 결과: {finalResult}";
+                    if (patternResult != null)
+                        resultMessage += $"\n패턴 검사: {patternResult.FinalResult}";
+                    if (brightnessResult != null)
+                        resultMessage += $"\n명암 검사: {brightnessResult.FinalResult}";
+                    
+                    MessageBox.Show(resultMessage, "검사 완료",
+                        MessageBoxButton.OK, MessageBoxImage.Information);
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"검사 실행 중 오류가 발생했습니다: {ex.Message}", "오류",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
+            }
         }
 
     }
