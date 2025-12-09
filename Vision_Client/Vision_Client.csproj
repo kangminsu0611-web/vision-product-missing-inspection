@@ -1,7 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <OutputType>WinExe</OutputType>
+    <OutputType>Exe</OutputType>
     <TargetFramework>net8.0-windows</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -10,6 +10,7 @@
 
   <ItemGroup>
     <None Remove="Resources\Fonts\PretendardVariable.ttf" />
+    <None Remove="Views\Windows\123.png" />
     <None Remove="제목 없음.png" />
   </ItemGroup>
 
@@ -22,6 +23,7 @@
 
   <ItemGroup>
     <Resource Include="Resources\Fonts\PretendardVariable.ttf" />
+    <Resource Include="Views\Windows\123.png" />
     <Resource Include="제목 없음.png" />
   </ItemGroup>
 

@@ -6,10 +6,10 @@
         mc:Ignorable="d"
         Title="SAMCO VISION LOGIN" 
         Height="500" 
-        Width="800"
+        Width="830"
         WindowStartupLocation="CenterScreen"
         ResizeMode="NoResize">
-    <Grid Background="White" Margin="0,0,-2,0">
+    <Grid Background="White">
         <Grid.ColumnDefinitions>
             <ColumnDefinition/>
         </Grid.ColumnDefinitions>
@@ -21,17 +21,17 @@
         <!-- 제목 -->
         <TextBlock 
                    Text="SAMCO VISION" 
-                   FontSize="28" 
+                   FontSize="26" 
                    FontWeight="Bold"
                    HorizontalAlignment="Left"
-                   Margin="87,276,0,175" RenderTransformOrigin="0.494,0.488" Width="208"/>
+                   Margin="511,64,0,387" RenderTransformOrigin="0.494,0.488" Width="208"/>
 
         <!-- 입력 필드 영역 -->
         <StackPanel 
                     VerticalAlignment="Top"
-                    Margin="357,124,43,0">
+                    Margin="413,147,38,0" Height="133">
             <!-- ID 입력 -->
-            <StackPanel Width="360">
+            <StackPanel Width="364">
                 <TextBlock Text="ID" 
                            FontSize="16" 
                            FontWeight="Medium"
@@ -49,7 +49,7 @@
                              GotFocus="TextBox_GotFocus"
                              LostFocus="TextBox_LostFocus"
                              KeyDown="TextBox_KeyDown"
-                             Background="Transparent" TextChanged="txtUsername_TextChanged" Margin="0"/>
+                             Background="Transparent" TextChanged="txtUsername_TextChanged" Margin="-5,0,3,0"/>
                 </Border>
                 <TextBlock x:Name="lblUsernameError" 
                            Text="ID를 입력해주세요." 
@@ -78,7 +78,7 @@
                                  GotFocus="PasswordBox_GotFocus"
                                  LostFocus="PasswordBox_LostFocus"
                                  KeyDown="PasswordBox_KeyDown"
-                                 Background="Transparent" Margin="0"/>
+                                 Background="Transparent" Margin="0,0,-1,0"/>
                 </Border>
                 <TextBlock x:Name="lblPasswordError" 
                            Text="비밀번호를 입력해주세요." 
@@ -97,7 +97,7 @@
 
         <!-- 로그인 버튼 -->
         <StackPanel 
-                    Margin="357,296,43,147">
+                    Margin="409,333,35,110">
             <Button x:Name="btnLogin" 
                     Content="로그인" 
                     Height="45" 
@@ -123,6 +123,7 @@
                 </Button.Style>
             </Button>
         </StackPanel>
-        <Image HorizontalAlignment="Left" Height="100" Margin="137,155,0,0" VerticalAlignment="Top" Width="100" RenderTransformOrigin="0.529,0.488" Source="/제목 없음.png"/>
+        <Image HorizontalAlignment="Left" Height="50" Margin="418,60,0,0" VerticalAlignment="Top" Width="50" RenderTransformOrigin="0.529,0.488" Source="/제목 없음.png"/>
+        <Image HorizontalAlignment="Left" Height="464" VerticalAlignment="Top" Width="404" RenderTransformOrigin="0.529,0.488" Source="/Views/Windows/123.png"/>
     </Grid>
 </Window>

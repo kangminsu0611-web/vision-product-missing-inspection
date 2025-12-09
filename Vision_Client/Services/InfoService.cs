@@ -37,44 +37,45 @@ namespace Vision_Client.Services
             }
         }
 
-        public async Task<bool> CreateInfoAsync(Info newInfo)
+        // 서버에 생성 요청, 생성된 Info(JSON)를 반환(특히 Id 포함)
+        public async Task<Info?> CreateInfoAsync(Info newInfo)
         {
             string url = $"{Constants.ApiBaseUrl}/recipes/{newInfo.RecipeId}/infos/";
             try
             {
-                var jsonContent = JsonConvert.SerializeObject(newInfo); // JSON 직렬화
+                var jsonContent = JsonConvert.SerializeObject(newInfo);
                 var content = new StringContent(jsonContent, Encoding.UTF8, "application/json");
-
-                HttpResponseMessage response = await _client.PostAsync(url, content); // POST 요청 후 결과 반환
-                response.EnsureSuccessStatusCode(); // 상태코드 반환
-
-                return true;
+                HttpResponseMessage response = await _client.PostAsync(url, content);
+                response.EnsureSuccessStatusCode();
+                var respJson = await response.Content.ReadAsStringAsync();
+                System.Diagnostics.Debug.WriteLine($"[Create 응답] {respJson}");
+                return JsonConvert.DeserializeObject<Info>(respJson);
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"에러 발생: {ex.Message}");
-                return false;
+                System.Diagnostics.Debug.WriteLine($"CreateInfoAsync 에러: {ex.Message}");
+                return null;
             }
         }
 
-        public async Task<bool> UpdateInfoAsync(Info updateInfo)
+        // 서버에 업데이트 요청, 서버가 업데이트된 객체를 반환하면 동기화
+        public async Task<Info?> UpdateInfoAsync(Info updateInfo)
         {
             try
             {
                 var jsonContent = JsonConvert.SerializeObject(updateInfo);
-                System.Diagnostics.Debug.WriteLine($"[요청 전송] {jsonContent}");
-
+                System.Diagnostics.Debug.WriteLine($"[Update 요청] {jsonContent}");
                 var content = new StringContent(jsonContent, Encoding.UTF8, "application/json");
-
                 HttpResponseMessage response = await _client.PutAsync($"{_apiUrl}/{updateInfo.Id}", content);
                 response.EnsureSuccessStatusCode();
-
-                return true;
+                var respJson = await response.Content.ReadAsStringAsync();
+                System.Diagnostics.Debug.WriteLine($"[Update 응답] {respJson}");
+                return JsonConvert.DeserializeObject<Info>(respJson) ?? updateInfo;
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"에러 발생: {ex.Message}");
-                return false;
+                System.Diagnostics.Debug.WriteLine($"UpdateInfoAsync 에러: {ex.Message}");
+                return null;
             }
         }
 
@@ -88,10 +89,58 @@ namespace Vision_Client.Services
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"에러 발생: {ex.Message}");
+                System.Diagnostics.Debug.WriteLine($"DeleteInfoAsync 에러: {ex.Message}");
                 return false;
             }
         }
 
+        // 전체 저장: 삭제 -> 생성 -> 수정 순으로 처리. 생성 시 서버가 반환한 Id를 로컬 객체에 반영.
+        public async Task<bool> SaveAllAsync(int recipeId, List<Info> infos, List<Info>? removedInfos = null)
+        {
+            try
+            {
+                // 삭제 처리 (서버에 존재하던 항목만)
+                if (removedInfos != null)
+                {
+                    foreach (var r in removedInfos.Where(x => x.Id > 0))
+                    {
+                        await DeleteInfoAsync(r.Id);
+                    }
+                }
+
+                // 생성 및 수정 처리
+                foreach (var info in infos)
+                {
+                    Console.WriteLine($"저장 처리 중인 Info: Id={info.Id}, Name={info.Name}");
+                    if (info.Id <= 0)
+                    {
+                        Console.WriteLine($"생성 요청 Info: Name={info.Name}");
+                        var created = await CreateInfoAsync(info);
+                        if (created != null)
+                        {
+                            // 로컬 참조의 Id/Index 동기화
+                            info.Id = created.Id;
+                            info.InspectionIndex = created.InspectionIndex;
+                        }
+                    }
+                    else
+                    {
+                        Console.WriteLine($"업데이트 요청 Info: Id={info.Id}, Name={info.Name}");
+                        var updated = await UpdateInfoAsync(info);
+                        if (updated != null)
+                        {
+                            info.InspectionIndex = updated.InspectionIndex;
+                        }
+                    }
+                }
+
+                return true;
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"SaveAllAsync 에러: {ex.Message}");
+                return false;
+            }
+        }
     }
 }

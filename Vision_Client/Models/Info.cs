@@ -1,4 +1,5 @@
 ﻿using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -17,46 +18,74 @@ namespace Vision_Client.Models
         public int RecipeId { get; set; }
         [JsonProperty("part_id")]
         public int PartId { get; set; }
+        [JsonProperty("inspection_index")]
+        public int InspectionIndex { get; set; }
         [JsonProperty("inspection_type")]
         public string InspectionType { get; set; } = String.Empty;
         [JsonProperty("camera_id")]
         public int CameraId { get; set; }
         [JsonProperty("parameters")]
-        public Dictionary<string, string> ParametersDict { get; set; } = new Dictionary<string, string>();
-        [JsonIgnore]
-        public string ParametersDisplay
-        {
-            get => ParametersDict != null ? JsonConvert.SerializeObject(ParametersDict) : "{}";
-        }
+        public JToken Parameters { get; set; } = "{}";
+
 
         [JsonIgnore]
         public List<ParameterItem> ParameterList { get; set; } = new List<ParameterItem>();
 
-        // 리스트 내용을 -> JSON 문자열로 변환 (저장할 때 씀)
-        public void SyncListToJson()
+        // [UI] 아이콘 키: InspectionType에 따라 자동 결정
+        [JsonIgnore]
+        public string IconKey => InspectionType switch
         {
-            ParametersDict = new Dictionary<string, string>();
-            foreach (var item in ParameterList)
+            "Camera" => "Icon_Camera",
+            "Measure" => "Icon_Measure",
+            "Pattern" => "Icon_Pattern",
+            "Save" => "Icon_Save",
+            _ => "Icon_File" // 기본값
+        };
+
+        // JSON -> 객체 역직렬화 : 특정 파라미터 객체로 꺼내기 (예: PatternParams p = info.GetParams<PatternParams>();)
+        public T GetParams<T>() where T : new()
+        {
+            if (Parameters == null) return new T();
+
+            try
             {
-                if (!string.IsNullOrWhiteSpace(item.Name))
+                JToken token = Parameters;
+
+                // 경우: parameters가 문자열로 들어온 경우 (이중 직렬화)
+                if (token.Type == JTokenType.String)
                 {
-                    ParametersDict[item.Name] = item.Value;
+                    var s = token.ToString();
+                    if (string.IsNullOrWhiteSpace(s)) return new T();
+                    token = JToken.Parse(s);
                 }
+
+                // 경우: T가 PatternParams인데 parameters가 배열으로 들어오는 경우 처리 (RoiList만 배열 형태로 저장된 경우)
+                if (typeof(T).Name == "PatternParams" && token.Type == JTokenType.Array)
+                {
+                    var list = token.ToObject<List<PatternItem>>() ?? new List<PatternItem>();
+                    var p = new PatternParams { RoiList = list };
+                    return (T)(object)p;
+                }
+
+                // 일반적인 객체 변환
+                return token.ToObject<T>() ?? new T();
             }
+            catch
+            {
+                // 어떤 변환 실패시 안전하게 기본값 반환
+                return new T();
+            }
+
+
+            //return Parameters.ToObject<T>() ?? new T();
         }
 
-        // JSON 문자열을 -> 리스트로 변환 (조회할 때 씀)
-        public void SyncJsonToList()
+        // 객체 -> JSON 직렬화 : 객체를 JSON으로 저장하기 (예: info.SetParams(myPatternParams);)
+        public void SetParams<T>(T paramObject)
         {
-            ParameterList.Clear();
-            if (ParametersDict != null)
-            {
-                foreach (var kvp in ParametersDict)
-                {
-                    ParameterList.Add(new ParameterItem { Name = kvp.Key, Value = kvp.Value });
-                }
-            }
+            Parameters = JToken.FromObject(paramObject);
         }
+
 
     }
 }
