@@ -68,7 +68,7 @@ namespace Vision_Client.ViewModels
 
             foreach (var info in list)
             {
-                info.SyncJsonToList();
+                //info.SyncJsonToList();
             }
             return list;
         }
@@ -86,9 +86,9 @@ namespace Vision_Client.ViewModels
             item.CameraId = CameraIdInput;
 
             item.ParameterList = new List<ParameterItem>(InputParameters);
-            item.SyncListToJson();
 
-            return await _infoService.CreateInfoAsync(item);
+            var result = await _infoService.CreateInfoAsync(item);
+            return result != null;
         }
 
         protected override async Task<bool> UpdateToApi(Info item)
@@ -97,9 +97,9 @@ namespace Vision_Client.ViewModels
             item.CameraId = CameraIdInput;
 
             item.ParameterList = new List<ParameterItem>(SelectedItem.ParameterList);
-            item.SyncListToJson();
 
-            return await _infoService.UpdateInfoAsync(item);
+            var result = await _infoService.UpdateInfoAsync(item);
+            return result != null;
         }
 
         protected override async Task<bool> DeleteToApi(int id)

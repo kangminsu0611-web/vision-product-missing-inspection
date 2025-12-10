@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Messaging;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Linq;
 using System.Security.Cryptography.Pkcs;
 using System.Security.Cryptography.X509Certificates;
@@ -11,39 +12,167 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
 using Vision_Client.Common.Messages;
+using System.Windows.Data;
 using Vision_Client.Models;
 using Vision_Client.Services;
+using Vision_Client.ViewModels.InspectionSettings;
+using Vision_Client.Views.Windows.InspectionWindows;
 
 namespace Vision_Client.ViewModels
 {
     public partial class WorkEditViewModel : ObservableObject
     {
-        InfoService _infoService = new InfoService();   // 검사 
+        private readonly InfoService _infoService = new InfoService();
 
         [ObservableProperty]
-        private ObservableCollection<WorkStep> _workList = new();   // 작업 단계 리스트
+        private ObservableCollection<Info> _workList = new();
+
+        private ICollectionView _workListView;
+        public ICollectionView WorkListView => _workListView ??= CollectionViewSource.GetDefaultView(WorkList);
 
         [ObservableProperty]
         private string _selectedCamera;
 
         [ObservableProperty]
-        private string _currentModelName;   // 현재 선택된 모델명 표시용
+        private string _currentModelName;
 
         [ObservableProperty]
-        private string _currentRecipeName;  // 현재 선택된 레시피명 표시용
+        private string _currentRecipeName;
 
-        private ProductModel _currentModel; // 현재 선택된 모델 정보
-        private Recipe _currentRecipe;      // 현재 선택된 레시피 정보
+        [ObservableProperty]
+        private int _currentCameraId;
+
+        [ObservableProperty]
+        private int _currentInspectionId;
+
+        // 삭제 추적
+        private readonly List<Info> _removedInfos = new();
+
+        private ProductModel _currentModel;
+        private Recipe _currentRecipe;
 
         public WorkEditViewModel()
         {
-            
+            SelectedCamera = "CAM 01";
+            _workListView = CollectionViewSource.GetDefaultView(WorkList);
+            _workListView.Filter = CameraFilter;
+        }
 
-            WorkList = new ObservableCollection<WorkStep>();
-            SelectedCamera = "CAM 1";
+        partial void OnSelectedCameraChanged(string value)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                CurrentCameraId = 0;
+            }
+            else
+            {
+                var digits = new string(value.Where(char.IsDigit).ToArray());
+                if (int.TryParse(digits, out int camId)) CurrentCameraId = camId;
+                else CurrentCameraId = 0;
+            }
 
-            // 초기 작업 단계 예시 추가
-            AddTool("Camera");
+            WorkListView?.Refresh();
+        }
+
+        private bool CameraFilter(object obj)
+        {
+            if (obj is not Info info) return false;
+            if (CurrentCameraId == 0) return true;
+            return info.CameraId == CurrentCameraId;
+        }
+
+        public async Task LoadDataAsync(ProductModel model, Recipe recipe)
+        {
+            _currentModel = model;
+            _currentRecipe = recipe;
+            CurrentModelName = model.Name;
+            CurrentRecipeName = recipe.Name;
+
+            WorkList.Clear();
+            _removedInfos.Clear();
+
+            try
+            {
+                var infos = await _infoService.GetInfosByRecipeIdAsync(recipe.Id);
+
+                // 서버에서 받은 데이터 로그
+                System.Diagnostics.Debug.WriteLine($"[LoadDataAsync] total infos from DB: {infos?.Count ?? 0}");
+
+                // 기억: 서버의 최대 Id는 UI 표시 용도로만 참고할 수 있지만
+                // 동시성 문제 때문에 클라이언트에서 양수 Id를 미리 할당하지 않도록 함.
+                if (infos != null && infos.Count > 0)
+                {
+                    CurrentInspectionId = infos.Max(i => i.Id);
+                }
+                else
+                {
+                    CurrentInspectionId = 0;
+                }
+
+                // 카메라별로 인덱스를 1부터 재정렬해서 WorkList에 추가
+                if (infos != null && infos.Count > 0)
+                {
+                    var grouped = infos
+                        .GroupBy(x => x.CameraId)
+                        .OrderBy(g => g.Key);
+
+                    foreach (var grp in grouped)
+                    {
+                        int idx = 1;
+                        var ordered = grp.OrderBy(i => i.InspectionIndex == 0 ? int.MaxValue : i.InspectionIndex)
+                                         .ThenBy(i => i.Id);
+                        foreach (var info in ordered)
+                        {
+                            info.InspectionIndex = idx++;
+                            WorkList.Add(info);
+                        }
+                    }
+                }
+
+                WorkListView.Refresh();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"데이터 로드 실패: {ex.Message}");
+            }
+        }
+
+        // Helper: 동일 검사 타입 개수 계산 (카메라 필터 적용)
+        private int CountExistingOfType(string inspectionType)
+        {
+            if (CurrentCameraId == 0)
+            {
+                return WorkList.Count(w => w.InspectionType == inspectionType);
+            }
+            else
+            {
+                return WorkList.Count(w => w.InspectionType == inspectionType && w.CameraId == CurrentCameraId);
+            }
+        }
+
+        public async Task LoadDataAsync(ProductModel model, Recipe recipe)
+        {
+            _currentModel = model;
+            _currentRecipe = recipe;
+            CurrentModelName = model.Name;
+            CurrentRecipeName = recipe.Name;
+
+            WorkList.Clear();
+
+            try
+            {
+                // [수정] InfoService를 통해 진짜 DB 데이터 가져오기
+                // (InfoService에 GetInfosByRecipeIdAsync 메서드가 있다고 가정)
+                var infos = await _infoService.GetInfosByRecipeIdAsync(recipe.Id);
+
+                MessageBox.Show($"데이터 로드 완료: {infos}");
+                // 데이터가 없으면 빈 상태로 시작
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"데이터 로드 실패: {ex.Message}");
+            }
+
         }
 
         public async Task LoadDataAsync(ProductModel model, Recipe recipe)
@@ -72,57 +201,152 @@ namespace Vision_Client.ViewModels
         }
 
         [RelayCommand]
-        private void AddTool(string toolType)
+        private void AddTool(string InspectionType)
         {
-            if (string.IsNullOrEmpty(toolType)) return;
-
-            var newStep = new WorkStep
+            if (string.IsNullOrEmpty(InspectionType)) return;
+            if (_currentRecipe == null)
             {
-                StepNumber = WorkList.Count + 1,
-                Name = GetNameByType(toolType),
-                Description = GetDescByType(toolType),
-                IconKey = GetIconByType(toolType)
+                MessageBox.Show("레시피 정보가 없습니다.");
+                return;
+            }
+
+            // 동일 타입(선택된 카메라 기준)의 개수를 세어 이름 뒤에 숫자 붙임
+            int count = CountExistingOfType(InspectionType);
+            string baseName = GetNameByType(InspectionType);
+            string numberedName = $"{baseName}{count + 1}";
+
+            // 새 항목은 서버 저장 전까지 Id = 0 으로 둠 (서버가 생성 시 Id 발급)
+            var newInfo = new Info
+            {
+                Id = 0, // 서버에서 생성되면 실제 Id로 바뀜
+                RecipeId = _currentRecipe.Id,
+                InspectionIndex = GetNextIndexForCamera(CurrentCameraId),
+                Name = numberedName,
+                InspectionType = InspectionType,
+                CameraId = CurrentCameraId
             };
 
-            WorkList.Add(newStep);
+            switch (InspectionType)
+            {
+                case "Pattern":
+                    newInfo.SetParams(new PatternParams());
+                    break;
+            }
+
+            WorkList.Add(newInfo);
+            WorkListView.Refresh();
+        }
+
+        // 현재 선택된 카메라에서 다음 인덱스 계산 (카메라별 1부터 연속)
+        private int GetNextIndexForCamera(int cameraId)
+        {
+            var sameCam = WorkList.Where(w => w.CameraId == cameraId).ToList();
+            if (!sameCam.Any()) return 1;
+            return sameCam.Max(x => x.InspectionIndex) + 1;
         }
 
         [RelayCommand]
-        private void RemoveStep(WorkStep step)
+        private void RemoveStep(Info info)
         {
-            if (step != null && WorkList.Contains(step))
+            if (info == null || !WorkList.Contains(info)) return;
+
+            if (info.Id > 0)
             {
-                WorkList.Remove(step);
-                ReorderSteps(); // 번호 재정렬 (1, 2, 3...)
+                _removedInfos.Add(info);
+            }
+
+            WorkList.Remove(info);
+
+            ReorderIndexesPerCamera();
+            WorkListView.Refresh();
+        }
+
+        private void ReorderIndexesPerCamera()
+        {
+            var grouped = WorkList.GroupBy(i => i.CameraId);
+            foreach (var grp in grouped)
+            {
+                int idx = 1;
+                foreach (var info in grp.OrderBy(i => i.InspectionIndex).ThenBy(i => i.Id))
+                {
+                    info.InspectionIndex = idx++;
+                }
             }
         }
 
-        private void ReorderSteps()
-        {
-            for (int i = 0; i < WorkList.Count; i++)
-            {
-                WorkList[i].StepNumber = i + 1;
-            }
-        }
-
-        // 저장 버튼용 커맨드 (예시)
         [RelayCommand]
-        private void Save()
+        private async Task OpenSettings(Info info)
         {
-            // 저장 로직 구현
-            System.Diagnostics.Debug.WriteLine($"저장됨. 총 단계: {WorkList.Count}, 카메라: {SelectedCamera}");
-        }
+            if (info == null) return;
 
-        [RelayCommand]
-        private void Close()
-        {
-            if (MessageBox.Show("저장 후 닫으시겠습니까?", "경고", MessageBoxButton.YesNo) == MessageBoxResult.Yes) ;
+            if (info.InspectionType == "Pattern")
             {
+                try
+                {
+                    var vm = new PatternInspectionViewModel();
+                    vm.LoadData(info);
 
+                    var window = new PatternInspection();
+                    window.DataContext = vm;
+
+                    bool? result = window.ShowDialog();
+
+                    if (result == true)
+                    {
+                        WorkListView.Refresh();
+                    }
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show($"패턴 검사 설정 열기 실패: {ex.Message}");
+                }
             }
         }
 
-        // 헬퍼 메서드: 타입에 따른 정보 반환
+        [RelayCommand]
+        private async Task Save(Window window)
+        {
+            if (_currentRecipe == null)
+            {
+                MessageBox.Show("레시피 정보가 없습니다.");
+                return;
+            }
+
+            try
+            {
+                var success = await _infoService.SaveAllAsync(_currentRecipe.Id, WorkList.ToList(), _removedInfos);
+                if (success)
+                {
+                    // 저장 후 서버에서 재조회하여 정확한 Id/Index 반영
+                    await LoadDataAsync(_currentModel, _currentRecipe);
+                    _removedInfos.Clear();
+                    MessageBox.Show("저장이 완료되었습니다.");
+                    window?.Close();
+                }
+                else
+                {
+                    MessageBox.Show("저장 중 오류가 발생했습니다.");
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"저장 실패: {ex.Message}");
+            }
+        }
+
+        [RelayCommand]
+        private async Task Close(Window window)
+        {
+            if (MessageBox.Show("저장 후 닫으시겠습니까?", "경고", MessageBoxButton.YesNo) == MessageBoxResult.Yes)
+            {
+                await Save(window);
+            }
+            else
+            {
+                window?.Close();
+            }
+        }
+
         private string GetNameByType(string type)
         {
             return type switch
@@ -134,30 +358,5 @@ namespace Vision_Client.ViewModels
                 _ => "알 수 없음"
             };
         }
-        private string GetDescByType(string type)
-        {
-            return type switch
-            {
-                "Camera" => $"{SelectedCamera} / Exposure: 5000us", // 선택된 카메라 정보 활용
-                "Measure" => "Width Measurement",
-                "Pattern" => "Model: Nozzle_Tip_v1",
-                "Save" => "Data Transfer (TCP/IP)",
-                _ => "-"
-            };
-        }
-
-        private string GetIconByType(string type)
-        {
-            // ResourceDictionary에 정의된 아이콘 키(Key) 이름과 일치해야 함
-            return type switch
-            {
-                "Camera" => "Icon_Camera",
-                "Measure" => "Icon_Measure",
-                "Pattern" => "Icon_Pattern",
-                "Save" => "Icon_Save",
-                _ => ""
-            };
-        }
-
     }
 }
