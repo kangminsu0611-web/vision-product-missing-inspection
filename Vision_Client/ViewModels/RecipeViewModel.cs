@@ -33,6 +33,7 @@ namespace Vision_Client.ViewModels
                 {
                     _currentModelId = m.Value.Id;   // 선택된 모델 아이디 저장
                     _currentModel = m.Value;        // 선택된 모델 정보 저장
+                    _currentModel = m.Value;        // 선택된 모델 정보 저장
 
                     await LoadDataAsync();    // 해당 모델의 레시피 조회 시작
                 }
@@ -58,6 +59,7 @@ namespace Vision_Client.ViewModels
 
             if (item != null)
             {
+                WeakReferenceMessenger.Default.Send(new RecipeSelectedMessage(item, _currentModel));
                 WeakReferenceMessenger.Default.Send(new RecipeSelectedMessage(item, _currentModel));
             }
         }
