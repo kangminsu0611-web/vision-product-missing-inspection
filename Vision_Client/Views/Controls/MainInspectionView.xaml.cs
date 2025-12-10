@@ -58,5 +58,10 @@ namespace Vision_Client.Views
                 }
             }
         }
+
+        private void ToggleButton_Checked(object sender, RoutedEventArgs e)
+        {
+
+        }
     }
 }

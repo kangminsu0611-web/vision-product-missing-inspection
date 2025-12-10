@@ -104,7 +104,7 @@
                            Margin="10,0"/>
                     </Grid>
                 </Border>
-                
+
             </Grid>
 
             <!-- -->
@@ -112,19 +112,19 @@
             <Border Grid.Row="1" Background="#2D2D30" CornerRadius="2" Padding="10,5,10,7" Height="Auto" Margin="0,0,0,5">
                 <Viewbox Stretch="Uniform" HorizontalAlignment="Left">
                     <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
 
-                    <!-- 검사 모드 -->
+                        <!-- 검사 모드 -->
                         <StackPanel Grid.Column="0" Orientation="Vertical" Margin="0,0,15,0">
                             <TextBlock Text="검사 모드" Foreground="Gray" FontSize="14" FontWeight="Bold" Margin="0,0,0,5"/>
                             <StackPanel Orientation="Vertical">
@@ -164,19 +164,19 @@
                         <StackPanel Grid.Column="4" Orientation="Vertical" Margin="0,0,15,0">
                             <TextBlock Text="작업 관리" Foreground="Gray" FontSize="14" FontWeight="Bold" Margin="0,0,0,5"/>
                             <StackPanel Orientation="Horizontal">
-                                
+
                                 <Button Content="모델 변경" Command="{Binding OpenWorkChangeWindowCommand}" Style="{StaticResource IconButtonStyle}"/>
                                 <Button Content="작업 수정" Command="{Binding OpenWorkEditWindowCommand}" Style="{StaticResource IconButtonStyle}"/>
                             </StackPanel>
                         </StackPanel>
 
                         <Rectangle Grid.Column="5" Width="1" Fill="#444444" Margin="0,5,15,5"/>
-                        
-                    <!-- 카메라 및 조명 -->
+
+                        <!-- 카메라 및 조명 -->
                         <StackPanel Grid.Column="6" Orientation="Vertical" Margin="0,0,15,0">
                             <TextBlock Text="카메라 및 조명" Foreground="Gray" FontSize="14" FontWeight="Bold" Margin="0,0,0,5"/>
                             <StackPanel Orientation="Horizontal">
-                                
+
                                 <Button Content="조명 설정" Style="{StaticResource IconButtonStyle}"/>
                                 <Button Content="카메라 설정" Style="{StaticResource IconButtonStyle}"/>
                                 <Button Content="API 테스트" Command="{Binding OpenApiTestWindowCommand}" Style="{StaticResource IconButtonStyle}" Margin="0"/>
@@ -184,8 +184,8 @@
                         </StackPanel>
 
                         <Rectangle Grid.Column="7" Width="1" Fill="#444444" Margin="0,5,15,5"/>
-                        
-                    <!-- 시스템 설정 -->
+
+                        <!-- 시스템 설정 -->
                         <StackPanel Grid.Column="8" Orientation="Vertical">
                             <TextBlock Text="시스템 설정" Foreground="Gray" FontSize="14" FontWeight="Bold" Margin="0,0,0,5"/>
                             <StackPanel Orientation="Horizontal">
@@ -235,16 +235,20 @@
                                 <Setter Property="Columns" Value="2"/>
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding ElementName=LayoutCombo, Path=SelectedIndex}" Value="0">
-                                        <Setter Property="Rows" Value="1"/> <Setter Property="Columns" Value="1"/>
+                                        <Setter Property="Rows" Value="1"/>
+                                        <Setter Property="Columns" Value="1"/>
                                     </DataTrigger>
                                     <DataTrigger Binding="{Binding ElementName=LayoutCombo, Path=SelectedIndex}" Value="1">
-                                        <Setter Property="Rows" Value="1"/> <Setter Property="Columns" Value="2"/>
+                                        <Setter Property="Rows" Value="1"/>
+                                        <Setter Property="Columns" Value="2"/>
                                     </DataTrigger>
                                     <DataTrigger Binding="{Binding ElementName=LayoutCombo, Path=SelectedIndex}" Value="2">
-                                        <Setter Property="Rows" Value="2"/> <Setter Property="Columns" Value="2"/>
+                                        <Setter Property="Rows" Value="2"/>
+                                        <Setter Property="Columns" Value="2"/>
                                     </DataTrigger>
                                     <DataTrigger Binding="{Binding ElementName=LayoutCombo, Path=SelectedIndex}" Value="3">
-                                        <Setter Property="Rows" Value="2"/> <Setter Property="Columns" Value="2"/>
+                                        <Setter Property="Rows" Value="2"/>
+                                        <Setter Property="Columns" Value="2"/>
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
@@ -253,14 +257,16 @@
                         <Border BorderBrush="#333" BorderThickness="1">
                             <Grid>
                                 <Grid.RowDefinitions>
-                                    <RowDefinition Height="*"/>    <RowDefinition Height="30"/>   </Grid.RowDefinitions>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="30"/>
+                                </Grid.RowDefinitions>
 
                                 <Grid Grid.Row="0" Background="#111">
                                     <TextBlock x:Name="NoSignalText" Text="No Signal" Foreground="#444" FontSize="20" FontWeight="Bold" 
                                                HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                    
-                                    <Image Stretch="Uniform"/> 
-                                    
+
+                                    <Image Stretch="Uniform"/>
+
 
                                     <Image x:Name="ResultImageControl" Source="{Binding ResultImage}" Stretch="Uniform"/>
 
@@ -276,7 +282,7 @@
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                             <Border Width="8" Height="8" CornerRadius="4" Background="#00E676" Margin="0,0,5,0"/>
                                             <TextBlock Text="CAM" Foreground="Gray" FontSize="10" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                                            
+
                                             <Border Width="8" Height="8" CornerRadius="4" Background="#00E676" Margin="0,0,5,0"/>
                                             <TextBlock Text="PLC" Foreground="Gray" FontSize="10" VerticalAlignment="Center"/>
                                         </StackPanel>
@@ -531,8 +537,21 @@
             <!-- 검사 결과 정보 -->
             <Border Grid.Row="1" Background="#252526" CornerRadius="5" Padding="15" Margin="0,0,0,10">
                 <StackPanel>
-                    <TextBlock Text="상태 목록" Foreground="LightGray" FontWeight="Bold" Margin="0,0,0,15"/>
+                    <Grid Margin="0,0,0,15">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="8*"/>
+                            <ColumnDefinition Width="7*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
 
+                        <TextBlock Grid.Column="0" Text="생산 목록" Foreground="LightGray" FontWeight="Bold" VerticalAlignment="Center" Grid.ColumnSpan="2" FontSize="14"/>
+
+                        <!-- 토글 버튼 -->
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                            <ToggleButton Content="오늘" IsChecked="{Binding IsTodayMode}" Style="{StaticResource ModeToggleButtonStyle}" Margin="0,0,5,0" Width="70" Height="30"/>
+                            <ToggleButton Content="전체" IsChecked="{Binding IsTotalMode}" Style="{StaticResource ModeToggleButtonStyle}" Width="70" Height="30"/>
+                        </StackPanel>
+                    </Grid>
                     <Viewbox Stretch="Uniform">
 
                         <Grid Margin="0,0,0,25">
@@ -545,7 +564,7 @@
                             </Grid.ColumnDefinitions>
 
                             <!-- 생산 수량 영역 -->
-                            <Border Grid.Column="0" Height="60" Background="#252526" CornerRadius="3" BorderBrush="#3E3E42" BorderThickness="1">
+                            <Border Grid.Column="0" Background="#252526" CornerRadius="3" BorderBrush="#3E3E42" BorderThickness="1" Grid.ColumnSpan="2" Margin="0,0,5,14">
 
                                 <Grid>
                                     <Grid.ColumnDefinitions>
@@ -559,14 +578,14 @@
                                         <TextBlock Text="OK" Foreground="#00E676" FontSize="14"/>
 
                                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                                            <TextBlock Text="{Binding OkCount, StringFormat={}{0:D4}}" Foreground="White" FontSize="22" FontFamily="Consolas" Margin="10,5,2,0"/>
+                                            <TextBlock Text="{Binding OkCount, StringFormat=\{0:D4\}}" Foreground="White" FontSize="14" FontFamily="Consolas" Margin="10,5,2,0"/>
                                             <TextBlock Text="EA" Foreground="Gray" FontSize="10" VerticalAlignment="Bottom" Margin="3,0,0,3"/>
                                         </StackPanel>
                                     </StackPanel>
                                 </Grid>
                             </Border>
 
-                            <Border Grid.Column="2" Height="60" Background="#252526" CornerRadius="3" BorderBrush="#3E3E42" BorderThickness="1">
+                            <Border Grid.Column="2" Background="#252526" CornerRadius="3" BorderBrush="#3E3E42" BorderThickness="1" Grid.ColumnSpan="2" Margin="0,0,5,14">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="4"/>
@@ -578,15 +597,15 @@
                                     <StackPanel Grid.Column="1" Margin="8,2">
                                         <TextBlock Text="NG" Foreground="#FF5252" FontSize="14"/>
                                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                                            <TextBlock Text="{Binding NgCount, StringFormat={}{0:D4}}" Foreground="White" FontSize="22" FontFamily="Consolas" Margin="10,5,2,0"/>
+                                            <TextBlock Text="{Binding NgCount, StringFormat=\{0:D4\}}" Foreground="White" FontSize="14" FontFamily="Consolas" Margin="10,5,2,0"/>
                                             <TextBlock Text="EA" Foreground="Gray" FontSize="10" VerticalAlignment="Bottom" Margin="3,0,0,3"/>
                                         </StackPanel>
                                     </StackPanel>
                                 </Grid>
                             </Border>
 
-                            <Border Grid.Column="4" Height="60" Background="#252526" CornerRadius="3" BorderBrush="#3E3E42" BorderThickness="1">
-                                <Grid>
+                            <Border Grid.Column="4" Background="#252526" CornerRadius="3" BorderBrush="#3E3E42" BorderThickness="1" Margin="0,0,0,14">
+                                <Grid Height="45" VerticalAlignment="Top">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="4"/>
                                         <ColumnDefinition Width="*"/>
@@ -594,10 +613,10 @@
 
                                     <Rectangle Grid.Column="0" Width="2" Fill="#FFAB00" Margin="0,2" RadiusX="1" RadiusY="1"/>
 
-                                    <StackPanel Grid.Column="1" Margin="8,2">
+                                    <StackPanel Grid.Column="1" Margin="8,2,8,0">
                                         <TextBlock Text="TOTAL" Foreground="#FFAB00" FontSize="14"/>
                                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                                            <TextBlock Text="{Binding TotalCount, StringFormat={}{0:D4}}" Foreground="White" FontSize="22" FontFamily="Consolas" Margin="10,5,2,0"/>
+                                            <TextBlock Text="{Binding TotalCount, StringFormat=\{0:D4\}}" Foreground="White" FontSize="14" FontFamily="Consolas" Margin="10,5,2,0"/>
                                             <TextBlock Text="EA" Foreground="Gray" FontSize="10" VerticalAlignment="Bottom" Margin="3,0,0,3"/>
                                         </StackPanel>
                                     </StackPanel>
@@ -606,12 +625,12 @@
 
                         </Grid>
                     </Viewbox>
-                    
+
 
 
                     <!-- 그래프 영역 -->
                     <Viewbox>
-                        <TextBlock Text="그래프/차트 영역" FontWeight="Bold" Foreground="Gray" Margin="10" Height="Auto"/>
+                        <TextBlock Text="그래프/차트 영역" FontWeight="Bold" Foreground="Gray" Margin="0" Height="Auto"/>
                     </Viewbox>
                     <Viewbox>
                         <TextBlock Text="구현예정" FontWeight="Bold" Foreground="Gray" Margin="10,0,10,0" Height="Auto"/>
@@ -629,7 +648,7 @@
                     </ScrollViewer>
                 </StackPanel>
             </Border>
-            
+
             <!-- 
             <Grid Grid.Row="2">
                 <Grid.RowDefinitions>

@@ -50,6 +50,24 @@ namespace Vision_Client.ViewModels
         [ObservableProperty]
         private string _finalInspectionResult = "OK"; // 최종 검사 결과 (OK/NG)
 
+        [ObservableProperty]
+        private bool _isTodayMode = true; // 오늘 모드 (기본값: true)
+
+        [ObservableProperty]
+        private bool _isTotalMode = false; // 전체 모드
+
+        [ObservableProperty]
+        private int _modelId = 0; // 모델 ID (사용자가 나중에 설정)
+
+        [ObservableProperty]
+        private int _okCount = 0; // OK 카운트
+
+        [ObservableProperty]
+        private int _ngCount = 0; // NG 카운트
+
+        [ObservableProperty]
+        private int _totalCount = 0; // TOTAL 카운트 (OK + NG)
+
         private DispatcherTimer? _timer;
 
         public MainInspectionViewModel()
@@ -99,6 +117,50 @@ namespace Vision_Client.ViewModels
             if (value)
             {
                 IsAutoMode = false;
+            }
+        }
+
+        // 오늘 모드가 변경될 때 전체 모드를 해제 및 통계 재조회
+        partial void OnIsTodayModeChanged(bool value)
+        {
+            if (value)
+            {
+                IsTotalMode = false;
+            }
+            // 모드 변경 시 통계 재조회
+            if (ModelId > 0)
+            {
+                _ = LoadStatisticsAsync();
+            }
+        }
+
+        // 전체 모드가 변경될 때 오늘 모드를 해제
+        partial void OnIsTotalModeChanged(bool value)
+        {
+            if (value)
+            {
+                IsTodayMode = false;
+            }
+            // 모드 변경 시 통계 재조회
+            if (ModelId > 0)
+            {
+                _ = LoadStatisticsAsync();
+            }
+        }
+
+        // ModelId 변경 감지 시 통계 로드
+        partial void OnModelIdChanged(int value)
+        {
+            if (value > 0)
+            {
+                _ = LoadStatisticsAsync();
+            }
+            else
+            {
+                // 모델이 선택되지 않았을 때 카운트 초기화
+                OkCount = 0;
+                NgCount = 0;
+                TotalCount = 0;
             }
         }
 
@@ -341,6 +403,71 @@ namespace Vision_Client.ViewModels
             {
                 MessageBox.Show($"검사 실행 중 오류가 발생했습니다: {ex.Message}", "오류",
                     MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        /// <summary>
+        /// 통계 데이터 로드 (오늘/전체 모드에 따라)
+        /// </summary>
+        private async Task LoadStatisticsAsync()
+        {
+            if (ModelId <= 0)
+            {
+                OkCount = 0;
+                NgCount = 0;
+                TotalCount = 0;
+                return;
+            }
+
+            try
+            {
+                var summaryService = new SummaryService();
+                int okCount = 0;
+                int ngCount = 0;
+
+                if (IsTodayMode)
+                {
+                    // 오늘 모드: 오늘 날짜의 모든 시간대 데이터 합산
+                    var today = DateTime.Now.Date;
+                    var startHour = today; // 오늘 00:00:00
+                    var endHour = today.AddDays(1).AddSeconds(-1); // 오늘 23:59:59
+
+                    var summaries = await summaryService.GetHourlySummariesAsync(ModelId, startHour, endHour);
+                    
+                    foreach (var summary in summaries)
+                    {
+                        okCount += summary.OkCount;
+                        ngCount += summary.NgCount;
+                    }
+                }
+                else if (IsTotalMode)
+                {
+                    // 전체 모드: 해당 모델의 모든 데이터 합산
+                    // 과거 10년 전부터 현재까지로 설정 (실제로는 모든 데이터)
+                    var startHour = DateTime.Now.AddYears(-10);
+                    var endHour = DateTime.Now;
+
+                    var summaries = await summaryService.GetHourlySummariesAsync(ModelId, startHour, endHour);
+                    
+                    foreach (var summary in summaries)
+                    {
+                        okCount += summary.OkCount;
+                        ngCount += summary.NgCount;
+                    }
+                }
+
+                // UI 업데이트
+                OkCount = okCount;
+                NgCount = ngCount;
+                TotalCount = okCount + ngCount;
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"통계 로드 오류: {ex.Message}");
+                // 오류 발생 시 카운트 초기화
+                OkCount = 0;
+                NgCount = 0;
+                TotalCount = 0;
             }
         }
 
