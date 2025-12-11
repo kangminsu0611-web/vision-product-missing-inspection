@@ -116,7 +116,7 @@
                             </Grid.RowDefinitions>
 
                             <!-- 패턴 목록 -->
-                            <DockPanel Grid.Row="0" Margin="0,0,0,15" LastChildFill="False">
+                            <DockPanel Grid.Row="0" Margin="0,0,0,5" LastChildFill="False">
                                 <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
                                     <TextBlock Text="≡ " Foreground="{StaticResource AccentGreen}" VerticalAlignment="Center" FontSize="16"/>
                                     <TextBlock Text="패턴 목록 (Pattern List)" FontSize="16" FontWeight="Bold" VerticalAlignment="Center"/>
@@ -137,12 +137,12 @@
                                 <ListBox.ItemContainerStyle>
                                     <Style TargetType="ListBoxItem">
                                         <Setter Property="Background" Value="Transparent"/>
-                                        <Setter Property="Margin" Value="0,0,0,8"/>
+                                        <Setter Property="Margin" Value="0,0,0,3"/>
                                         <Setter Property="Padding" Value="0"/>
                                         <Setter Property="Template">
                                             <Setter.Value>
                                                 <ControlTemplate TargetType="ListBoxItem">
-                                                    <Border x:Name="ItemBorder" Background="{TemplateBinding Background}" CornerRadius="6" BorderThickness="1" BorderBrush="Transparent" Padding="10">
+                                                    <Border x:Name="ItemBorder" Background="{TemplateBinding Background}" CornerRadius="6" BorderThickness="1" BorderBrush="Transparent" Padding="5">
                                                         <ContentPresenter/>
                                                     </Border>
                                                     <ControlTemplate.Triggers>
