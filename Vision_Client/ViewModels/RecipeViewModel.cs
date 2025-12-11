@@ -21,7 +21,7 @@ namespace Vision_Client.ViewModels
     {
         private readonly RecipeService _recipeService = new RecipeService();
 
-        private int _currentModelId = -1;
+        private int _currentModelId = 0;
         private ProductModel _currentModel = null;  // 현재 선택된 모델 정보 저장
 
         public RecipeViewModel()

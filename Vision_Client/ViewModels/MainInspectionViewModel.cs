@@ -10,11 +10,12 @@ using System.Windows;
 using System.Windows.Threading;
 using Microsoft.Win32;
 using System.IO;
-using Vision_Client.Common;
+using Vision_Client.Common.Messages;
 using Vision_Client.Views;
 using Vision_Client.Views.Windows;
 using Vision_Client.ViewModels;
 using Vision_Client.Services;
+using Vision_Client.Models;
 
 namespace Vision_Client.ViewModels
 {
@@ -22,7 +23,6 @@ namespace Vision_Client.ViewModels
     {
         [ObservableProperty]
         private ProductModel _currentModel; // 현재 선택된 모델 정보
-
         [ObservableProperty]
         private Recipe _currentRecipe; // 현재 선택된 레시피 정보
 
@@ -31,7 +31,6 @@ namespace Vision_Client.ViewModels
 
         [ObservableProperty]
         private string _modelName = "";
-
         [ObservableProperty]
         private string _recipeName = "";
 
@@ -40,16 +39,13 @@ namespace Vision_Client.ViewModels
 
         [ObservableProperty]
         private bool _isAutoMode = true; // 기본값은 자동 모드
-
         [ObservableProperty]
         private bool _isManualMode = false;
 
         [ObservableProperty]
         private string _templateImagePath = ""; // 템플릿 이미지 경로
-
         [ObservableProperty]
         private string _testImagePath = ""; // 테스트 이미지 경로
-
         [ObservableProperty]
         private System.Windows.Media.Imaging.BitmapImage? _resultImage; // 검사 결과 이미지
 
@@ -58,7 +54,6 @@ namespace Vision_Client.ViewModels
 
         [ObservableProperty]
         private bool _isTodayMode = true; // 오늘 모드 (기본값: true)
-
         [ObservableProperty]
         private bool _isTotalMode = false; // 전체 모드
 
@@ -67,10 +62,8 @@ namespace Vision_Client.ViewModels
 
         [ObservableProperty]
         private int _okCount = 0; // OK 카운트
-
         [ObservableProperty]
         private int _ngCount = 0; // NG 카운트
-
         [ObservableProperty]
         private int _totalCount = 0; // TOTAL 카운트 (OK + NG)
 
@@ -88,16 +81,18 @@ namespace Vision_Client.ViewModels
             _timer.Start();
 
             // 레시피 선택 메시지 수신 등록
-            WeakReferenceMessenger.Default.Register<RecipeSelectedMessage>(this, (r, m) =>
+            WeakReferenceMessenger.Default.Register<MainInspectionViewModel, RecipeSelectedMessage>(this, (r, m) =>
             {
                 if (m.Value != null)
                 {
-                    RecipeName = m.Value.Name;
-                    
+                    r.CurrentRecipe = m.Value;
+                    r.RecipeName = m.Value.Name;
+
                     // 모델명 설정
                     if (m.Model != null)
                     {
-                        ModelName = m.Model.Name;
+                        r.CurrentModel = m.Model;
+                        r.ModelName = m.Model.Name;
                     }
                 }
             });
@@ -180,7 +175,7 @@ namespace Vision_Client.ViewModels
             testWindow.Show();
         }
 
-        // [작업 변경 버튼 명령]
+        // [모델 변경 버튼 명령]
         [RelayCommand]
         private async Task OpenWorkChangeWindow()
         {
@@ -190,7 +185,7 @@ namespace Vision_Client.ViewModels
 
                 await workChangeVM.ProductVM.LoadDataAsync();
 
-                // 작업 변경 창 생성
+                // 모델 변경 창 생성
                 var workChangeWindow = new WorkChangeView();
                 workChangeWindow.DataContext = workChangeVM; // 뷰모델 주입
 
@@ -199,17 +194,18 @@ namespace Vision_Client.ViewModels
             catch (Exception ex)
             {
                 // 예외 처리
-                MessageBox.Show($"작업 변경 창을 여는 중 오류가 발생했습니다: {ex.Message}");
+                MessageBox.Show($"모델 변경 창을 여는 중 오류가 발생했습니다: {ex.Message}");
             }
 
         }
 
+        // [모델 수정 버튼 명령]
         [RelayCommand]
         private async Task OpenWorkEditWindow()
         {
             if (CurrentRecipe == null || CurrentModel == null)
             {
-                MessageBox.Show("먼저 [작업 변경] 메뉴에서 모델과 레시피를 선택하여 적용해주세요.", "알림");
+                MessageBox.Show("먼저 [모델 변경] 메뉴에서 모델과 레시피를 선택하여 적용해주세요.", "알림");
                 return;
             }
 
@@ -219,11 +215,17 @@ namespace Vision_Client.ViewModels
 
                 await workEditVM.LoadDataAsync(CurrentModel, CurrentRecipe);
 
-                // 작업 수정 창 생성
+                // 모델 수정 창 생성
                 var workEditWindow = new WorkEditView();
                 workEditWindow.DataContext = workEditVM; // 뷰모델 주입
 
-            workEditWindow.Show();
+                workEditWindow.Show();
+            }
+            catch
+            {
+                // 예외 처리
+                MessageBox.Show("모델 수정 창을 여는 중 오류가 발생했습니다.");
+            }
         }
 
         // [검사 실행 버튼 명령 - 이미지 선택 및 검사 실행]
@@ -420,9 +422,10 @@ namespace Vision_Client.ViewModels
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"검사 실행 중 오류가 발생했습니다: {ex.Message}", "오류",
-                    MessageBoxButton.OK, MessageBoxImage.Error);
+                // 예외 처리
+                MessageBox.Show($"모델 수정 창을 여는 중 오류가 발생했습니다: {ex.Message}");
             }
+
         }
 
         /// <summary>

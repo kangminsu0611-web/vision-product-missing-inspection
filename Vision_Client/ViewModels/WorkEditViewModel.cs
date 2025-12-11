@@ -150,56 +150,6 @@ namespace Vision_Client.ViewModels
             }
         }
 
-        public async Task LoadDataAsync(ProductModel model, Recipe recipe)
-        {
-            _currentModel = model;
-            _currentRecipe = recipe;
-            CurrentModelName = model.Name;
-            CurrentRecipeName = recipe.Name;
-
-            WorkList.Clear();
-
-            try
-            {
-                // [수정] InfoService를 통해 진짜 DB 데이터 가져오기
-                // (InfoService에 GetInfosByRecipeIdAsync 메서드가 있다고 가정)
-                var infos = await _infoService.GetInfosByRecipeIdAsync(recipe.Id);
-
-                MessageBox.Show($"데이터 로드 완료: {infos}");
-                // 데이터가 없으면 빈 상태로 시작
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"데이터 로드 실패: {ex.Message}");
-            }
-
-        }
-
-        public async Task LoadDataAsync(ProductModel model, Recipe recipe)
-        {
-            _currentModel = model;
-            _currentRecipe = recipe;
-            CurrentModelName = model.Name;
-            CurrentRecipeName = recipe.Name;
-
-            WorkList.Clear();
-
-            try
-            {
-                // [수정] InfoService를 통해 진짜 DB 데이터 가져오기
-                // (InfoService에 GetInfosByRecipeIdAsync 메서드가 있다고 가정)
-                var infos = await _infoService.GetInfosByRecipeIdAsync(recipe.Id);
-
-                MessageBox.Show($"데이터 로드 완료: {infos}");
-                // 데이터가 없으면 빈 상태로 시작
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"데이터 로드 실패: {ex.Message}");
-            }
-
-        }
-
         [RelayCommand]
         private void AddTool(string InspectionType)
         {

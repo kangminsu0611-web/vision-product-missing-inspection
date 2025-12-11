@@ -249,9 +249,12 @@
                                 <Grid Grid.Row="0" Background="#111">
                                     <TextBlock x:Name="NoSignalText" Text="No Signal" Foreground="#444" FontSize="20" FontWeight="Bold" 
                                                HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                    
-                                    <Image Stretch="Uniform"/> 
-                                    
+
+                                    <Image Stretch="Uniform"/>
+
+
+                                    <Image x:Name="ResultImageControl" Source="{Binding ResultImage}" Stretch="Uniform"/>
+
                                     <Canvas x:Name="OverlayCanvas1"/>
 
                                     <Border HorizontalAlignment="Left" VerticalAlignment="Top" CornerRadius="0,0,5,0" Padding="10,5">
@@ -580,7 +583,7 @@
                     </ScrollViewer>
                 </StackPanel>
             </Border>
-            
+
             <!-- 
             <Grid Grid.Row="2">
                 <Grid.RowDefinitions>
