@@ -53,14 +53,12 @@ async def run_inspection(run: schemas.InspectionRunCreate, db: Session = Depends
     tasks_to_run = []
     async with httpx.AsyncClient() as client:
         for inspection_type, items in tasks_by_type.items():
-            if inspection_type == "Pattern Match":
-                service_url = "http://pattern_checker:8000"     # 패턴검사 컨테이너 주소
+            if inspection_type == "Pattern Match" or inspection_type == "Pattern":
+                service_url = "http://pattern_checker:8000/inspect"     # 패턴검사 컨테이너 주소
                 tasks_to_run.append(call_checker_service(client, service_url, items))
-            # 다른 검사들도 tasks에 추가
-            # elif inspection_type == "Brightness Check":
-            #   service_url = "http://brightness_checker:8000/bulk_check"
-            #   tasks_to_run.append(call_batch_checker_service(client, service_url, items))
-            # --- TODO --------
+            elif inspection_type == "Brightness" or inspection_type == "Brightness Check":
+                service_url = "http://brightness_checker:8000/inspect"  # 명암검사 컨테이너 주소
+                tasks_to_run.append(call_checker_service(client, service_url, items))
     
         results_from_checkers = await asyncio.gather(*tasks_to_run)
 

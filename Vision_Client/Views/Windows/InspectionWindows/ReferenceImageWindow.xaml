@@ -1,0 +1,74 @@
+<Window x:Class="Vision_Client.Views.Windows.InspectionWindows.ReferenceImageWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d"
+        Title="기준 이미지 설정" Height="450" Width="800"
+        WindowStartupLocation="CenterOwner"
+        Background="{StaticResource BgDark}" Foreground="{StaticResource TextPrimary}">
+
+    <Grid Margin="10">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="2*"/>
+            <ColumnDefinition Width="3*"/>
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- 왼쪽: 미리보기 -->
+        <Border Grid.Column="0" Margin="0,0,10,0" Background="#111" BorderBrush="#444" BorderThickness="1">
+            <Grid>
+                <Image Source="{Binding PreviewImage}" Stretch="Uniform" />
+                <TextBlock Text="미리보기 없음" Foreground="#666" 
+                           HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="14">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding PreviewImage}" Value="{x:Null}">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </Grid>
+        </Border>
+
+        <!-- 오른쪽: 경로/버튼 -->
+        <StackPanel Grid.Column="1" Margin="10,0,0,0">
+            <TextBlock Text="로컬 기준 이미지 경로" FontWeight="Bold" Margin="0,0,0,5"/>
+            <TextBox Text="{Binding LocalImagePath}" IsReadOnly="True"
+                     Background="{StaticResource BgMedium}" BorderBrush="#444" 
+                     Foreground="{StaticResource TextPrimary}" Margin="0,0,0,10"/>
+
+            <Button Content="파일 선택..." Command="{Binding SelectImageCommand}"
+                    Style="{StaticResource AccentButtonStyle}" Height="32" Width="120" Margin="0,0,0,20"/>
+
+            <TextBlock Text="서버 저장 경로" FontWeight="Bold" Margin="0,0,0,5"/>
+            <TextBox Text="{Binding ServerImagePath}" IsReadOnly="True"
+                     Background="{StaticResource BgMedium}" BorderBrush="#444" 
+                     Foreground="{StaticResource TextPrimary}"/>
+
+            <TextBlock Text="* 저장 시 선택한 이미지를 서버에 업로드하고, 이 경로를 레시피 설정에 저장합니다."
+                       Foreground="#999" FontSize="11" TextWrapping="Wrap" Margin="0,8,0,0"/>
+        </StackPanel>
+
+        <!-- 하단 버튼 -->
+        <StackPanel Grid.Row="1" Grid.ColumnSpan="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
+            <Button Content="저장" Width="90" Height="32" Margin="0,0,10,0"
+                    Command="{Binding SaveCommand}" 
+                    CommandParameter="{Binding RelativeSource={RelativeSource AncestorType=Window}}"
+                    Style="{StaticResource AccentButtonStyle}"/>
+            <Button Content="닫기" Width="80" Height="32"
+                    Command="{Binding CloseCommand}"
+                    CommandParameter="{Binding RelativeSource={RelativeSource AncestorType=Window}}"
+                    Style="{StaticResource NormalButtonStyle}"/>
+        </StackPanel>
+    </Grid>
+</Window>
+
+

@@ -178,8 +178,14 @@ namespace Vision_Client.ViewModels
 
             switch (InspectionType)
             {
+                case "image":
+                    newInfo.SetParams(new ReferenceImageParams());
+                    break;
                 case "Pattern":
                     newInfo.SetParams(new PatternParams());
+                    break;
+                case "Save":
+                    newInfo.SetParams(new SaveParams());
                     break;
             }
 
@@ -251,6 +257,33 @@ namespace Vision_Client.ViewModels
                     MessageBox.Show($"패턴 검사 설정 열기 실패: {ex.Message}");
                 }
             }
+            else if (info.InspectionType == "Save")
+            {
+                // 결과 저장 설정 창은 나중에 구현 예정
+                MessageBox.Show("결과 저장 설정 기능은 준비 중입니다.\n예상으론 아마 이미지 경로를 선택하게 만들 것 같습니다.");
+            }
+            else if (info.InspectionType == "image")
+            {
+                try
+                {
+                    var vm = new ReferenceImageViewModel();
+                    vm.LoadData(info);
+
+                    var window = new ReferenceImageWindow();
+                    window.DataContext = vm;
+
+                    bool? result = window.ShowDialog();
+
+                    if (result == true)
+                    {
+                        WorkListView.Refresh();
+                    }
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show($"기준 이미지 설정 열기 실패: {ex.Message}");
+                }
+            }
         }
 
         [RelayCommand]
@@ -296,12 +329,13 @@ namespace Vision_Client.ViewModels
                 window?.Close();
             }
         }
-
         private string GetNameByType(string type)
         {
             return type switch
             {
                 "Camera" => "카메라 촬영",
+                "image" => "기준 이미지 설정",
+                "brightness" => "명도 검사",
                 "Measure" => "치수 측정",
                 "Pattern" => "패턴 매칭",
                 "Save" => "결과 출력",

@@ -36,6 +36,7 @@ namespace Vision_Client.Models
         public string IconKey => InspectionType switch
         {
             "Camera" => "Icon_Camera",
+            "image" => "Icon_Camera",
             "Measure" => "Icon_Measure",
             "Pattern" => "Icon_Pattern",
             "Save" => "Icon_Save",

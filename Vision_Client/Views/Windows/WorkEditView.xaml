@@ -256,8 +256,14 @@
                                     <Button Content="카메라 촬영" ToolTip="이미지 획득" Tag="{StaticResource Icon_Camera}" Style="{StaticResource ToolCardStyle}" Height="60"
                                             Command="{Binding AddToolCommand}" CommandParameter="Camera"/>
 
+                                    <Button Content="기준 이미지" ToolTip="이미지 비교" Tag="{StaticResource Icon_Camera}" Style="{StaticResource ToolCardStyle}" Height="60"
+                                            Command="{Binding AddToolCommand}" CommandParameter="image"/>
+
                                     <Button Content="패턴 매칭" ToolTip="형상 인식" Tag="{StaticResource Icon_Pattern}" Style="{StaticResource ToolCardStyle}" Height="60"
                                             Command="{Binding AddToolCommand}" CommandParameter="Pattern"/>
+
+                                    <Button Content="명도 검사" ToolTip="RGB 인식" Tag="{StaticResource Icon_Pattern}" Style="{StaticResource ToolCardStyle}" Height="60"
+                                            Command="{Binding AddToolCommand}" CommandParameter="brightness"/>
 
                                     <Button Content="치수 측정" ToolTip="길이/각도" Tag="{StaticResource Icon_Measure}" Style="{StaticResource ToolCardStyle}" Height="60"
                                             Command="{Binding AddToolCommand}" CommandParameter="Measure"/>

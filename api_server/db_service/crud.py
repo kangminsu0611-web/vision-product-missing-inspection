@@ -84,7 +84,6 @@ def delete_recipe(db: Session, recipe_id: int):
     return db_recipe
 # ---------------------------------------------------------------------------------------------------------------------------------
 
-
 # --- Relationship helper functions -----------------------------------------------------------------------------------------------
 def get_recipe_by_id_and_model(db: Session, recipe_id: int, model_id: int):
     """Return the recipe if it exists and belongs to the given model_id, otherwise None."""
