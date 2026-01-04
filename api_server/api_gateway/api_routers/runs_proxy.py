@@ -11,6 +11,27 @@ router = APIRouter(tags=["Proxy - Runs"])
 
 
 # ----------- 프록시 엔드포인트 : Runs -----------
+@router.post("/", response_model=schemas.InspectionRun)
+async def proxy_create_run(run_create: schemas.InspectionRunCreate, recipe_id: Optional[int] = None):
+    ''' [게이트웨이] 검사 실행
+    - 중첩 : /models/{model_id}/recipes/{recipe_id}/runs → recipe_id가 path로 채워짐
+    - 직접 : /runs → recipe_id는 바디에 포함되어야 함
+    '''
+    data = run_create.model_dump()
+    
+    # 경로에 recipe_id가 포함되어 있다면 해당 recipe_id로 덮어씀
+    if recipe_id is not None:
+        data["recipe_id"] = recipe_id
+
+    async with httpx.AsyncClient() as client:
+        return await forward_request(
+            client=client,
+            service="database",
+            method="POST",
+            path="/runs/",
+            json_data=data
+        )
+
 @router.get("/", response_model=List[schemas.InspectionRun])
 async def proxy_read_runs(recipe_id: Optional[int] = None, model_id: Optional[int] = None, skip: int = 0, limit: int = 100, start_date: Optional[datetime] = None, end_date: Optional[datetime] = None):
     ''' [게이트웨이] 실행 기록들 조회

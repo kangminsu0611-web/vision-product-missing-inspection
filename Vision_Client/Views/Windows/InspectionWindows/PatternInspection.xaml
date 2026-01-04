@@ -4,36 +4,72 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:vm="clr-namespace:Vision_Client.ViewModels"
+        xmlns:conv="clr-namespace:Vision_Client.Converters"
+        SizeChanged="Window_SizeChanged"
         mc:Ignorable="d" 
-        Title="패턴 매칭 도구 설정" Height="700" Width="1200"
+        Title="패턴 매칭 도구 설정" Height="768" Width="1280"
         WindowStartupLocation="CenterOwner"
         Background="{StaticResource BgDark}" Foreground="{StaticResource TextPrimary}">
 
     <Window.Resources>
-        <Style TargetType="GroupBox">
-            <Setter Property="Foreground" Value="{StaticResource AccentGreen}"/>
-            <Setter Property="FontSize" Value="14"/>
-            <Setter Property="FontWeight" Value="Bold"/>
-            <Setter Property="Margin" Value="0,0,0,15"/>
-            <Setter Property="Padding" Value="10"/>
-            <Setter Property="BorderBrush" Value="#444"/>
-        </Style>
-
         <SolidColorBrush x:Key="BgDark" Color="#1E1E1E"/>
-        <SolidColorBrush x:Key="BgMedium" Color="#252526"/>
+        <SolidColorBrush x:Key="BgPanel" Color="#252526"/>
         <SolidColorBrush x:Key="BgLight" Color="#333337"/>
-        <SolidColorBrush x:Key="TextPrimary" Color="#FFFFFF"/>
-        <SolidColorBrush x:Key="TextGray" Color="#AAAAAA"/>
+        <SolidColorBrush x:Key="AccentColor" Color="#007ACC"/>
         <SolidColorBrush x:Key="AccentGreen" Color="#2EA043"/>
         <SolidColorBrush x:Key="AccentRed" Color="#DA3633"/>
-        <SolidColorBrush x:Key="BorderColor" Color="#444444"/>
-        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <SolidColorBrush x:Key="TextPrimary" Color="#EEEEEE"/>
+        <SolidColorBrush x:Key="TextMuted" Color="#AAAAAA"/>
+        <SolidColorBrush x:Key="BorderBrush" Color="#3F3F46"/>
+
+        <conv:RoiToScreenXConverter x:Key="RoiToScreenXConverter"/>
+        <conv:RoiToScreenYConverter x:Key="RoiToScreenYConverter"/>
+        <conv:RoiToScreenSizeConverter x:Key="RoiToScreenSizeConverter"/>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+
+        <Style TargetType="Button" x:Key="HeaderButtonStyle">
+            <Setter Property="Background" Value="#333"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="15,5"/>
+            <Setter Property="Margin" Value="5,0,0,0"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="4">
+                        <Border Background="{TemplateBinding Background}" CornerRadius="4">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" Value="#444"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="TextBox">
+            <Setter Property="Background" Value="{StaticResource BgDark}"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderBrush" Value="#555"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="4,2"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+
+        <Style x:Key="ResizeHandleStyle" TargetType="Thumb">
+            <Setter Property="Width" Value="8"/>
+            <Setter Property="Height" Value="8"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="{StaticResource AccentColor}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Thumb">
+                        <Border Background="{TemplateBinding Background}" 
+                                BorderBrush="{TemplateBinding BorderBrush}" 
+                                BorderThickness="{TemplateBinding BorderThickness}"/>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
@@ -42,292 +78,291 @@
 
     <Grid>
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="60"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <!-- 상단 메뉴바 -->
-        <Border Grid.Row="0" Background="{StaticResource BgMedium}" Padding="15,10" BorderBrush="{StaticResource BorderColor}" BorderThickness="0,0,0,1">
-            <DockPanel>
-                <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
-                    <Viewbox Width="24" Height="24" Margin="0,0,10,0">
-                        <Path Fill="{StaticResource AccentGreen}" Data="{StaticResource Icon_Pattern}"/>
-                    </Viewbox>
-                    <StackPanel>
-                        <TextBlock Text="패턴 매칭 도구 설정" FontSize="16" FontWeight="Bold"/>
-                        <TextBlock Text="Tool ID: PM-01 (Type: Contour/NCC)" FontSize="11" Foreground="{StaticResource TextGray}"/>
+        <Border Grid.Row="0" Background="{StaticResource BgPanel}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="20,0">
+            <DockPanel LastChildFill="False">
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
+                    <Path Data="M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4M12,6A6,6 0 0,0 6,12A6,6 0 0,0 12,18A6,6 0 0,0 18,12A6,6 0 0,0 12,6Z" 
+                          Fill="{StaticResource AccentGreen}" Width="24" Height="24" Stretch="Uniform" Margin="0,0,15,0"/>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="패턴 매칭 도구 설정" FontSize="18" FontWeight="Bold" Foreground="White"/>
+                        <TextBlock Text="Tool ID: PM-01 (Type: Contour/NCC)" FontSize="12" Foreground="{StaticResource TextMuted}"/>
                     </StackPanel>
                 </StackPanel>
 
-                <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
-                    <Button Content="↺ 초기화" Style="{StaticResource NormalButtonStyle}" Margin="0,0,10,0" Height="30" Background="#333"/>
-                    <Button Content="💾 저장 및 적용" Command="{Binding SaveCommand}"  CommandParameter="{Binding RelativeSource={RelativeSource AncestorType=Window}}"
-                            Style="{StaticResource AccentButtonStyle}" Height="30"/>
-                    <Button Content="닫기" Style="{StaticResource NormalButtonStyle}" Margin="10,0,0,0" Height="30" Background="#333"/>
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+                    <Button Content="↺ 초기화" Style="{StaticResource NormalButtonStyle2}" Background="Bisque" Foreground="Black" Margin="0,0,10,0"/>
+                    <Button Content="참조 이미지 불러오기" Command="{Binding LoadReferenceImageCommand}" Style="{StaticResource NormalButtonStyle2}" Background="Bisque" Foreground="Black" Margin="0,0,10,0"/>
+                    <Button Content="이미지 열기"          Command="{Binding LoadImageCommand}" Style="{StaticResource NormalButtonStyle2}" Background="Bisque" Foreground="Black" Margin="0,0,10,0"/>
+                    <Button Content="▶ 테스트 실행 (F5)"  Command="{Binding TestCommand}" Style="{StaticResource NormalButtonStyle2}" Background="{StaticResource AccentGreen}" FontWeight="Bold" Margin="0,0,10,0"/>
+                    <Button Content="💾 저장 및 적용"     Command="{Binding SaveCommand}" CommandParameter="{Binding RelativeSource={RelativeSource AncestorType=Window}}" Style="{StaticResource NormalButtonStyle2}" Background="{StaticResource AccentColor}" Margin="0,0,10,0"/>
+                    <Button Content="닫기"                 Command="{Binding CloseCommand}" CommandParameter="{Binding RelativeSource={RelativeSource AncestorType=Window}}" Style="{StaticResource NormalButtonStyle2}" Background="Gray"/>
                 </StackPanel>
             </DockPanel>
         </Border>
 
-        <!-- 아래 이미지/메뉴 영역 -->
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="7*"/>
-                <ColumnDefinition Width="3*"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="400"/>
             </Grid.ColumnDefinitions>
 
-            <!-- 이미지 영역 -->
             <Border Grid.Column="0" Background="#111" ClipToBounds="True">
-                <Grid>
-                    <Image x:Name="MainImage" Stretch="Uniform"/>
-                    <Canvas x:Name="RoiCanvas" Background="Transparent">
-                        <Rectangle x:Name="RoiRect"
-                                   Canvas.Left="100" Canvas.Top="100" Width="400" Height="300"
-                                   Stroke="{StaticResource AccentGreen}" StrokeThickness="2" StrokeDashArray="4 2"
-                                   Fill="#1100E676"/>
+                <Grid x:Name="ImageContainer">
+                    <Image x:Name="MainImage" Source="{Binding DisplayImage}" Stretch="Uniform" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
 
-                        <Border Canvas.Left="100" Canvas.Top="75" Background="#88000000" Padding="5,2" CornerRadius="3">
-                            <TextBlock Text="검사 영역 (Search ROI)" FontSize="11" Foreground="{StaticResource AccentGreen}"/>
-                        </Border>
+                    <Canvas x:Name="RoiCanvas" Background="Transparent"
+                            MouseLeftButtonDown="RoiCanvas_MouseLeftButtonDown"
+                            MouseMove="RoiCanvas_MouseMove"
+                            MouseLeftButtonUp="RoiCanvas_MouseLeftButtonUp">
+
+                        <Rectangle x:Name="DragRect" Stroke="{StaticResource AccentGreen}" StrokeThickness="2" 
+                                   StrokeDashArray="4 2" Fill="#2200E676" Visibility="Collapsed"/>
+
+                        <ItemsControl ItemsSource="{Binding Rois}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <Canvas/>
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+
+                            <ItemsControl.ItemContainerStyle>
+                                <Style TargetType="ContentPresenter">
+                                    
+                                    <Setter Property="Canvas.Left">
+                                        <Setter.Value>
+                                            <MultiBinding Converter="{StaticResource RoiToScreenXConverter}">
+                                                <Binding Path="Roi.X"/>
+                                                <Binding ElementName="MainImage"/>
+                                                <Binding ElementName="ImageContainer" Path="ActualWidth"/>
+                                                <Binding ElementName="ImageContainer" Path="ActualHeight"/>
+                                            </MultiBinding>
+                                        </Setter.Value>
+                                    </Setter>
+
+                                    <Setter Property="Canvas.Top">
+                                        <Setter.Value>
+                                            <MultiBinding Converter="{StaticResource RoiToScreenYConverter}">
+                                                <Binding Path="Roi.Y"/>
+                                                <Binding ElementName="MainImage"/>
+                                                <Binding ElementName="ImageContainer" Path="ActualWidth"/>
+                                                <Binding ElementName="ImageContainer" Path="ActualHeight"/>
+                                            </MultiBinding>
+                                        </Setter.Value>
+                                    </Setter>
+                                    
+                                </Style>
+                            </ItemsControl.ItemContainerStyle>
+
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid>
+
+                                        <Grid.Width>
+                                            <MultiBinding Converter="{StaticResource RoiToScreenSizeConverter}">
+                                                <Binding Path="Roi.W"/>
+                                                <Binding ElementName="MainImage"/>
+                                                <Binding ElementName="ImageContainer" Path="ActualWidth"/>
+                                                <Binding ElementName="ImageContainer" Path="ActualHeight"/>
+                                            </MultiBinding>
+                                        </Grid.Width>
+
+                                        <Grid.Height>
+                                            <MultiBinding Converter="{StaticResource RoiToScreenSizeConverter}">
+                                                <Binding Path="Roi.H"/>
+                                                <Binding ElementName="MainImage"/>
+                                                <Binding ElementName="ImageContainer" Path="ActualWidth"/>
+                                                <Binding ElementName="ImageContainer" Path="ActualHeight"/>
+                                            </MultiBinding>
+                                        </Grid.Height>
+
+                                        <Rectangle Fill="Transparent" Stroke="Transparent"
+                                                   MouseLeftButtonDown="Roi_MouseLeftButtonDown"
+                                                   MouseLeftButtonUp="Roi_MouseLeftButtonUp"
+                                                   MouseMove="Roi_MouseMove"
+                                                   Cursor="SizeAll"/>
+
+                                        <Border BorderBrush="{StaticResource AccentColor}" BorderThickness="2" IsHitTestVisible="False"/>
+
+                                        <StackPanel VerticalAlignment="Top" HorizontalAlignment="Left" Margin="0,-22,0,0" Orientation="Horizontal">
+                                            <Border Background="{StaticResource AccentColor}" CornerRadius="2" Padding="4,1" Margin="0,0,2,0">
+                                                <TextBlock Text="{Binding Roi.Id}" FontSize="10" Foreground="White"/>
+                                            </Border>
+                                            <TextBox Text="{Binding Roi.Name, UpdateSourceTrigger=PropertyChanged}" 
+                                                     FontSize="11" Foreground="#00FF00" Background="#88000000" BorderThickness="0"/>
+                                        </StackPanel>
+
+                                        <Thumb Tag="TL" Style="{StaticResource ResizeHandleStyle}" Cursor="SizeNWSE" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-4,-4,0,0" DragDelta="ResizeThumb_DragDelta"/>
+                                        <Thumb Tag="TR" Style="{StaticResource ResizeHandleStyle}" Cursor="SizeNESW" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-4,-4,0" DragDelta="ResizeThumb_DragDelta"/>
+                                        <Thumb Tag="BL" Style="{StaticResource ResizeHandleStyle}" Cursor="SizeNESW" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="-4,0,0,-4" DragDelta="ResizeThumb_DragDelta"/>
+                                        <Thumb Tag="BR" Style="{StaticResource ResizeHandleStyle}" Cursor="SizeNWSE" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-4,-4" DragDelta="ResizeThumb_DragDelta"/>
+
+                                        <Thumb Tag="L" Style="{StaticResource ResizeHandleStyle}" Cursor="SizeWE" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="-4,0,0,0" DragDelta="ResizeThumb_DragDelta"/>
+                                        <Thumb Tag="R" Style="{StaticResource ResizeHandleStyle}" Cursor="SizeWE" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,-4,0" DragDelta="ResizeThumb_DragDelta"/>
+                                        <Thumb Tag="T" Style="{StaticResource ResizeHandleStyle}" Cursor="SizeNS" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,-4,0,0" DragDelta="ResizeThumb_DragDelta"/>
+                                        <Thumb Tag="B" Style="{StaticResource ResizeHandleStyle}" Cursor="SizeNS" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,-4" DragDelta="ResizeThumb_DragDelta"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
                     </Canvas>
-
-                    <StackPanel VerticalAlignment="Bottom" HorizontalAlignment="Left" Margin="10" Orientation="Horizontal" Opacity="0.7">
-                        <TextBlock Text="X: 124, Y: 512" Foreground="White" FontSize="12" FontWeight="Bold"/>
-                    </StackPanel>
-
-                    <StackPanel VerticalAlignment="Top" HorizontalAlignment="Left" Margin="10" Background="#99000000">
-                        <Button Content="⛶" Width="30" Height="30" Style="{StaticResource NormalButtonStyle}" Padding="0" Margin="0,0,0,1"/>
-                        <Button Content="+" Width="30" Height="30" Style="{StaticResource NormalButtonStyle}" Padding="0" Margin="0,0,0,1"/>
-                        <Button Content="-" Width="30" Height="30" Style="{StaticResource NormalButtonStyle}" Padding="0"/>
-                    </StackPanel>
                 </Grid>
             </Border>
 
-            <!-- 설정 메뉴 영역 -->
-            <Border Grid.Column="1" Background="{StaticResource BgMedium}" BorderBrush="{StaticResource BorderColor}" BorderThickness="1,0,0,0" Padding="15">
-                <!-- 전체를 스크롤뷰로 감싼 스택패널 -->
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <StackPanel>
+            <Border Grid.Column="1" Background="{StaticResource BgPanel}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1,0,0,0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
 
-                        <Grid Margin="5">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                            </Grid.RowDefinitions>
-
-                            <!-- 패턴 목록 -->
-                            <DockPanel Grid.Row="0" Margin="0,0,0,5" LastChildFill="False">
-                                <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
-                                    <TextBlock Text="≡ " Foreground="{StaticResource AccentGreen}" VerticalAlignment="Center" FontSize="16"/>
-                                    <TextBlock Text="패턴 목록 (Pattern List)" FontSize="16" FontWeight="Bold" VerticalAlignment="Center"/>
-                                </StackPanel>
-                                <Border DockPanel.Dock="Right" Background="{StaticResource BgLight}" CornerRadius="4" Padding="8,4">
-                                    <TextBlock Text="{Binding TotalRoisCount}" Foreground="{StaticResource TextGray}" FontSize="12"/>
-                                </Border>
+                    <Border Grid.Row="0" Background="{StaticResource BgLight}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="20">
+                        <StackPanel>
+                            <DockPanel LastChildFill="False" Margin="0,0,0,15">
+                                <TextBlock Text="🌐 공통 이미지 전처리 (Global)" FontWeight="Bold" Foreground="{StaticResource AccentColor}" FontSize="14"/>
+                                <CheckBox IsChecked="{Binding IsPreprocessingEnabled}" Content="활성화" Foreground="#CCC" DockPanel.Dock="Right" VerticalAlignment="Center"/>
                             </DockPanel>
-
-                            <ListBox Grid.Row="1" 
-                                     ItemsSource="{Binding Rois}" 
-                                     SelectedItem="{Binding SelectedRoi, Mode=TwoWay}"
-                                     Background="Transparent" 
-                                     BorderThickness="0"
-                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                                     IsSynchronizedWithCurrentItem="True">
-
-                                <ListBox.ItemContainerStyle>
-                                    <Style TargetType="ListBoxItem">
-                                        <Setter Property="Background" Value="Transparent"/>
-                                        <Setter Property="Margin" Value="0,0,0,3"/>
-                                        <Setter Property="Padding" Value="0"/>
-                                        <Setter Property="Template">
-                                            <Setter.Value>
-                                                <ControlTemplate TargetType="ListBoxItem">
-                                                    <Border x:Name="ItemBorder" Background="{TemplateBinding Background}" CornerRadius="6" BorderThickness="1" BorderBrush="Transparent" Padding="5">
-                                                        <ContentPresenter/>
-                                                    </Border>
-                                                    <ControlTemplate.Triggers>
-                                                        <Trigger Property="IsMouseOver" Value="True">
-                                                            <Setter TargetName="ItemBorder" Property="Background" Value="#333337"/>
-                                                            <Setter TargetName="ItemBorder" Property="BorderBrush" Value="#555555"/>
-                                                        </Trigger>
-                                                        <Trigger Property="IsSelected" Value="True">
-                                                            <Setter TargetName="ItemBorder" Property="Background" Value="#3E3E42"/>
-                                                            <Setter TargetName="ItemBorder" Property="BorderBrush" Value="{StaticResource AccentGreen}"/>
-                                                        </Trigger>
-                                                    </ControlTemplate.Triggers>
-                                                </ControlTemplate>
-                                            </Setter.Value>
-                                        </Setter>
-                                    </Style>
-                                </ListBox.ItemContainerStyle>
-
-                                <ListBox.ItemTemplate>
-                                    <DataTemplate>
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="Auto"/>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="Auto"/>
-                                            </Grid.ColumnDefinitions>
-
-                                            <Border Grid.Column="0" Width="60" Height="60" Background="{StaticResource BgLight}" CornerRadius="4" Margin="0,0,15,0">
-                                                <Grid>
-                                                    <Image Source="{Binding ThumbnailPath}" Stretch="UniformToFill">
-                                                        <Image.Style>
-                                                            <Style TargetType="Image">
-                                                                <Setter Property="Visibility" Value="Visible"/>
-                                                                <Style.Triggers>
-                                                                    <DataTrigger Binding="{Binding HasThumbnail}" Value="False">
-                                                                        <Setter Property="Visibility" Value="Collapsed"/>
-                                                                    </DataTrigger>
-                                                                </Style.Triggers>
-                                                            </Style>
-                                                        </Image.Style>
-                                                    </Image>
-                                                    <TextBlock Text="IC A" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#666">
-                                                        <TextBlock.Style>
-                                                            <Style TargetType="TextBlock">
-                                                                <Setter Property="Visibility" Value="Collapsed"/>
-                                                                <Style.Triggers>
-                                                                    <DataTrigger Binding="{Binding HasThumbnail}" Value="False">
-                                                                        <Setter Property="Visibility" Value="Visible"/>
-                                                                    </DataTrigger>
-                                                                </Style.Triggers>
-                                                            </Style>
-                                                        </TextBlock.Style>
-                                                    </TextBlock>
-                                                </Grid>
-                                            </Border>
-
-                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding Roi.Name}" FontSize="16" FontWeight="Bold" Margin="0,0,0,4"/>
-                                                <TextBlock Text="{Binding InfoText}" Foreground="{StaticResource TextGray}" FontSize="12"/>
-                                            </StackPanel>
-
-                                            <Border Grid.Column="2" Background="{StaticResource BgLight}" CornerRadius="10" Padding="10,4" VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding Roi.Id}" Foreground="{StaticResource TextGray}" FontSize="12" FontWeight="SemiBold"/>
-                                            </Border>
-                                        </Grid>
-                                    </DataTemplate>
-                                </ListBox.ItemTemplate>
-                            </ListBox>
-
-                            <Grid Grid.Row="2" Margin="0,15,0,0">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="10"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
                                 <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="80"/>
                                     <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="10"/>
-                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="40"/>
                                 </Grid.ColumnDefinitions>
 
-                                <Button Grid.Column="0" Command="{Binding AddRoiCommand}" Height="40" Background="Transparent" BorderBrush="{StaticResource AccentGreen}" BorderThickness="1" Foreground="{StaticResource AccentGreen}">
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="➕ " FontWeight="Bold"/>
-                                        <TextBlock Text="ROI 추가" FontWeight="Bold"/>
-                                    </StackPanel>
-                                </Button>
+                                <TextBlock Grid.Row="0" Grid.Column="0" Text="노이즈 제거" Foreground="#CCC" VerticalAlignment="Center"/>
+                                <Slider Grid.Row="0" Grid.Column="1" Minimum="0" Maximum="9" Value="{Binding BlurLevel}" IsSnapToTickEnabled="True" TickFrequency="1"/>
+                                <TextBlock Grid.Row="0" Grid.Column="2" Text="{Binding BlurLevel}" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
 
-                                <Button Grid.Column="2" Command="{Binding RemoveRoiCommand}" Height="40" Background="Transparent" BorderBrush="{StaticResource AccentGreen}" BorderThickness="1" Foreground="{StaticResource AccentGreen}">
-                                    <Button.Style>
-                                        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding SelectedRoi}" Value="{x:Null}">
-                                                    <Setter Property="IsEnabled" Value="False"/>
-                                                    <Setter Property="Opacity" Value="0.5"/>
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </Button.Style>
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="🗑 "/>
-                                        <TextBlock Text="선택 삭제"/>
-                                    </StackPanel>
-                                </Button>
+                                <TextBlock Grid.Row="2" Grid.Column="0" Text="이진화 임계" Foreground="#CCC" VerticalAlignment="Center"/>
+                                <Slider Grid.Row="2" Grid.Column="1" Minimum="0" Maximum="255" Value="{Binding ThresholdLevel}"/>
+                                <TextBlock Grid.Row="2" Grid.Column="2" Text="{Binding ThresholdLevel}" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Grid>
-                        </Grid>
-
-                        <GroupBox Header="✨ 이미지 전처리 (Preprocessing)">
-                            <StackPanel DataContext="{Binding SelectedRoi}">
-                                
-                                <Grid Margin="0,0,0,8">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto"/>
-                                        <ColumnDefinition Width="*"/>
-                                    </Grid.ColumnDefinitions>
-
-                                    <TextBlock Grid.Row="1" Text="Name:" VerticalAlignment="Center" Foreground="#CCC" Margin="0,8,8,0"/>
-                                    <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Roi.Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Height="28" Background="{StaticResource BgLight}" 
-                                             Foreground="White" BorderBrush="{StaticResource BorderColor}" Padding="6" Margin="0,8,0,0"/>
-                                </Grid>
-
-                                <Grid Margin="0,0,0,5">
-                                    <TextBlock Text="그레이스케일 (Gray)" VerticalAlignment="Center" Foreground="#CCC"/>
-                                    <CheckBox IsChecked="{Binding IsGrayScale}" HorizontalAlignment="Right" Style="{x:Null}"/>
-                                </Grid>
-                                
-                                <Grid Margin="0,0,0,10">
-                                    <TextBlock Text="이진화 (Binarize)" VerticalAlignment="Center" Foreground="#CCC"/>
-                                    <CheckBox IsChecked="{Binding IsBinarize}" HorizontalAlignment="Right"/>
-                                </Grid>
-
-                                <DockPanel LastChildFill="False" Margin="0,0,0,5">
-                                    <TextBlock Text="Threshold (임계값): " Foreground="#AAA" FontSize="11" Margin="0,0,0,5"/>
-                                    <TextBox Text="{Binding Threshold}" Background="{StaticResource BgLight}" Foreground="White" 
-                                             BorderBrush="{StaticResource BorderColor}" FontSize="11" Margin="0,0,0,5"/>
-                                </DockPanel>
-                                <Slider Minimum="0" Maximum="255" Value="128" TickFrequency="1" IsSnapToTickEnabled="True"/>
-                            </StackPanel>
-                        </GroupBox>
-
-                        <StackPanel DataContext="{Binding SelectedRoi}">
-                            <GroupBox Header="⚙ 매칭 파라미터">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="10"/>
-                                        <ColumnDefinition Width="*"/>
-                                    </Grid.ColumnDefinitions>
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="Auto"/>
-                                        <RowDefinition Height="Auto"/>
-                                        <RowDefinition Height="Auto"/>
-                                        <RowDefinition Height="Auto"/>
-                                    </Grid.RowDefinitions>
-
-                                    <TextBlock Grid.Row="0" Grid.Column="0" Text="최소 점수 (Min Score)" Foreground="#CCC" Margin="0,0,0,5"/>
-                                    <TextBox Grid.Row="1" Grid.Column="0" Text="{Binding MinScore}" Height="30" Background="{StaticResource BgLight}" 
-                                            Foreground="White" BorderBrush="{StaticResource BorderColor}" VerticalContentAlignment="Center" Padding="5"/>
-
-                                    <TextBlock Grid.Row="0" Grid.Column="2" Text="최대 점수 (Max Score)" Foreground="#CCC" Margin="0,0,0,5"/>
-                                    <TextBox Grid.Row="1" Grid.Column="2" Text="{Binding MaxScore}" Height="30" Background="{StaticResource BgLight}" 
-                                            Foreground="White" BorderBrush="{StaticResource BorderColor}" VerticalContentAlignment="Center" Padding="5"/>
-
-                                    <TextBlock Grid.Row="2" Grid.Column="0" Text="허용 각도 (+/- Angle)" Foreground="#CCC" Margin="0,10,0,5"/>
-                                    <TextBox Grid.Row="3" Grid.Column="0" Text="{Binding MaxAngle}" Height="30" Background="{StaticResource BgLight}" Foreground="White" BorderBrush="{StaticResource BorderColor}" VerticalContentAlignment="Center" Padding="5"/>
-
-                                    <TextBlock Grid.Row="2" Grid.Column="2" Text="최대 개수 (Max Count)" Foreground="#CCC" Margin="0,10,0,5"/>
-                                    <TextBox Grid.Row="3" Grid.Column="2" Text="1" Height="30" Background="{StaticResource BgLight}" Foreground="White" BorderBrush="{StaticResource BorderColor}" VerticalContentAlignment="Center" Padding="5"/>
-                                </Grid>
-                            </GroupBox>
                         </StackPanel>
-                        
+                    </Border>
 
-                        <GroupBox Header="테스트 결과 (Test Result)" Margin="0">
-                            <StackPanel>
-                                <DockPanel LastChildFill="False" Margin="0,0,0,5">
-                                    <TextBlock Text="Ready to test..." Foreground="#888" FontStyle="Italic"/>
-                                    <TextBlock Text="Time: - ms" DockPanel.Dock="Right" Foreground="#666" FontSize="11"/>
-                                </DockPanel>
+                    <DockPanel Grid.Row="1" Margin="20,20,20,5" LastChildFill="False">
+                        <TextBlock Text="검사 영역 목록 (ROIs)" FontWeight="Bold" Foreground="#DDD" FontSize="14"/>
+                        <Border Background="{StaticResource BgLight}" CornerRadius="10" Padding="8,2" Margin="10,0,0,0">
+                            <TextBlock Text="{Binding Rois.Count, StringFormat='Total: {0}'}" FontSize="11" Foreground="#888"/>
+                        </Border>
+                    </DockPanel>
 
-                                <Border Height="80" Background="#111" BorderBrush="#333" BorderThickness="1" Padding="5">
-                                    <TextBlock Text="[결과 로그]&#x0a;X: 120, Y: 300, Score: 98.5% (PASS)" Foreground="#00E676" FontFamily="Consolas" FontSize="11" TextWrapping="Wrap"/>
-                                </Border>
+                    <Grid Grid.Row="2" Margin="20,0,20,0">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
 
-                                <Button Content="▶ 테스트 실행" Style="{StaticResource AccentButtonStyle}" Height="40" Margin="0,10,0,0" Background="#3B82F6"/>
-                            </StackPanel>
-                        </GroupBox>
+                        <ListBox ItemsSource="{Binding Rois}" SelectedItem="{Binding SelectedRoi}" 
+                                 Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                            <ListBox.ItemContainerStyle>
+                                <Style TargetType="ListBoxItem">
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="ListBoxItem">
+                                                <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="6" Margin="0,0,0,5" Padding="10">
+                                                    <ContentPresenter/>
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsSelected" Value="True">
+                                                        <Setter TargetName="Bd" Property="Background" Value="{StaticResource BgLight}"/>
+                                                        <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentColor}"/>
+                                                        <Setter TargetName="Bd" Property="BorderThickness" Value="1"/>
+                                                    </Trigger>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="Bd" Property="Background" Value="#2A2A2E"/>
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                </Style>
+                            </ListBox.ItemContainerStyle>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Border Grid.Column="0" Width="32" Height="32" CornerRadius="4" Background="#333">
+                                            <TextBlock Text="{Binding Roi.Id}" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                                            <Grid>
+                                                <TextBlock Grid.Column="0" Text="{Binding Roi.Name}" FontWeight="SemiBold" Foreground="White" FontSize="13"/>
+                                                <TextBlock Grid.Column="1" HorizontalAlignment="Right" Text="{Binding Roi.Id}" Foreground="{StaticResource TextGray}" Margin="0,0,10,0" FontSize="12" FontWeight="SemiBold"/>
+                                            </Grid>
+                                            <TextBlock Text="Pattern Match" Foreground="#888" FontSize="11"/>
+                                        </StackPanel>
+                                        <Border Grid.Column="2" BorderBrush="{StaticResource AccentGreen}" BorderThickness="1" CornerRadius="4" Padding="8,2" VerticalAlignment="Center">
+                                            <TextBlock Text="OK" Foreground="{StaticResource AccentGreen}" FontSize="11" FontWeight="Bold"/>
+                                        </Border>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
 
-                    </StackPanel>
-                </ScrollViewer>
+                        <Grid Grid.Row="1" Margin="0,10,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="10"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Button Grid.Column="0" Command="{Binding AddRoiCommand}" Content="+ 영역 추가" Height="36" Style="{StaticResource HeaderButtonStyle}" Background="#333" BorderBrush="{StaticResource AccentColor}" BorderThickness="1"/>
+                            <Button Grid.Column="2" Command="{Binding RemoveRoiCommand}" Content="- 선택 삭제" Height="36" Style="{StaticResource HeaderButtonStyle}" Background="#333" BorderBrush="{StaticResource AccentRed}" BorderThickness="1"/>
+                        </Grid>
+                    </Grid>
+
+                    <Border Grid.Row="3" Background="{StaticResource BgLight}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="20">
+                        <StackPanel DataContext="{Binding SelectedRoi}">
+                            <DockPanel LastChildFill="False" Margin="0,0,0,15">
+                                <TextBlock Text="🎯 개별 파라미터 (Local)" FontWeight="Bold" Foreground="{StaticResource AccentColor}" FontSize="14"/>
+                                <TextBlock Text="{Binding Name}" Foreground="#888" DockPanel.Dock="Right" VerticalAlignment="Center"/>
+                            </DockPanel>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="15"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="5"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+
+                                <StackPanel Grid.Row="0" Grid.Column="0">
+                                    <TextBlock Text="최소 점수 (Min %)" Foreground="#AAA" FontSize="11" Margin="0,0,0,4"/>
+                                    <TextBox Text="{Binding MinScore}" Height="30"/>
+                                </StackPanel>
+
+                                <StackPanel Grid.Row="0" Grid.Column="2">
+                                    <TextBlock Text="최대 점수 (Max %)" Foreground="#AAA" FontSize="11" Margin="0,0,0,4"/>
+                                    <TextBox Text="{Binding MaxScore}" Height="30"/>
+                                </StackPanel>
+
+                                <StackPanel Grid.Row="2" Grid.Column="0" Margin="0,10,0,0">
+                                    <TextBlock Text="허용 각도 (+/- Deg)" Foreground="#AAA" FontSize="11" Margin="0,0,0,4"/>
+                                    <TextBox Text="{Binding MaxAngle}" Height="30"/>
+                                </StackPanel>
+
+                                <CheckBox Grid.Row="2" Grid.Column="2" Content="위치 보정 사용" IsChecked="True" Foreground="#CCC" VerticalAlignment="Bottom" Margin="0,0,0,5"/>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                </Grid>
             </Border>
         </Grid>
     </Grid>

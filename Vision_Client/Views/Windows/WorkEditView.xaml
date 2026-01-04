@@ -265,6 +265,9 @@
                                     <Button Content="명도 검사" ToolTip="RGB 인식" Tag="{StaticResource Icon_Pattern}" Style="{StaticResource ToolCardStyle}" Height="60"
                                             Command="{Binding AddToolCommand}" CommandParameter="brightness"/>
 
+                                    <Button Content="검사 실행" ToolTip="패턴 및 명암" Tag="{StaticResource Icon_Pattern}" Style="{StaticResource ToolCardStyle}" Height="60"
+                                            Command="{Binding AddToolCommand}" CommandParameter="test"/>
+
                                     <Button Content="치수 측정" ToolTip="길이/각도" Tag="{StaticResource Icon_Measure}" Style="{StaticResource ToolCardStyle}" Height="60"
                                             Command="{Binding AddToolCommand}" CommandParameter="Measure"/>
 
@@ -293,7 +296,7 @@
                             <TextBlock Text="저장 및 닫기" FontWeight="Bold" FontSize="16"/>
                         </StackPanel>
                     </Button>
-                    <Button Grid.Column="1" Content="취소" Style="{StaticResource NormalButtonStyle}" Height="45" Width="80"/>
+                    <Button Grid.Column="1" Content="취소" Style="{StaticResource NormalButtonStyle}" Height="45" Width="80" Click="CancelButton_Click"/>
                 </Grid>
             </Border>
         </Grid>

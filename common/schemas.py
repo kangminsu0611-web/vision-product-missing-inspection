@@ -19,7 +19,7 @@ class Model(ModelBase):         # ModelBase 상속
     model_id : int
 
     class Config:
-        orm_mode = True
+        from_attributes = True
 
 
 
@@ -38,7 +38,7 @@ class Recipe(RecipeBase):
     model_id : int
 
     class Config:
-        orm_mode = True
+        from_attributes = True
 
 
 
@@ -57,7 +57,7 @@ class Part(PartBase):
     model_id : int
 
     class Config:
-        orm_mode = True
+        from_attributes = True
 
 
 
@@ -84,22 +84,24 @@ class InspectionInfo(InspectionInfoBase):
     recipe_id : int
     
     class Config:
-        orm_mode = True
+        from_attributes = True
 
 
 
 # ----- InspectionRuns Schema -----
 class InspectionRunCreate(BaseModel):
     recipe_id : int
+    test_image_path : Optional[str] = None  # 테스트 이미지 경로 (선택사항)
 
 class InspectionRun(BaseModel):
     run_id : int
     recipe_id : int
     overall_result : Optional[bool]
     inspection_time : datetime
+    result_image_data : Optional[str] = None  # base64로 인코딩된 결과 이미지 (선택사항)
 
     class Config:
-        orm_mode = True
+        from_attributes = True
 
 
 
@@ -118,7 +120,7 @@ class InspectionResult(InspectionResultBase):
     result_time: datetime
 
     class Config:
-        orm_mode = True
+        from_attributes = True
 
 
 
@@ -137,7 +139,7 @@ class ResultSummary(ResultSummaryBase):
     model_id : int
 
     class Config:
-        orm_mode = True
+        from_attributes = True
 
 class DailySummary(BaseModel):
     day : datetime
@@ -145,7 +147,7 @@ class DailySummary(BaseModel):
     total_ng_count : int
     
     class Config:
-        orm_mode = True
+        from_attributes = True
 
 
 

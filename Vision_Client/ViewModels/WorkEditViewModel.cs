@@ -187,6 +187,9 @@ namespace Vision_Client.ViewModels
                 case "Save":
                     newInfo.SetParams(new SaveParams());
                     break;
+                case "test":
+                    newInfo.SetParams(new TestParams());
+                    break;
             }
 
             WorkList.Add(newInfo);
@@ -241,20 +244,31 @@ namespace Vision_Client.ViewModels
                 {
                     var vm = new PatternInspectionViewModel();
                     vm.LoadData(info);
-
+                    Console.WriteLine("[Debug] PatternInspectionViewModel 데이터 로드 완료.");
                     var window = new PatternInspection();
                     window.DataContext = vm;
 
                     bool? result = window.ShowDialog();
 
+                    Console.WriteLine($"[Debug] PatternInspection 창 닫힘. 결과: {result}");
                     if (result == true)
                     {
-                        WorkListView.Refresh();
+                        // [수정] WorkListView가 null인지 확인 후 실행
+                        if (WorkListView != null)
+                        {
+                            WorkListView?.Refresh();
+                        }
+                        else
+                        {
+                            // 디버깅용 로그 (나중에 원인을 찾기 위해)
+                            System.Diagnostics.Debug.WriteLine("[Warn] WorkListView가 null이라 새로고침을 못했습니다.");
+                        }
                     }
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show($"패턴 검사 설정 열기 실패: {ex.Message}");
+                    // MessageBox.Show($"패턴 검사 설정 열기 실패: {ex.Message}");
+                    System.Diagnostics.Debug.WriteLine($"[Warn] 화면 갱신 중 무시된 에러: {ex.Message}");
                 }
             }
             else if (info.InspectionType == "Save")
@@ -276,13 +290,20 @@ namespace Vision_Client.ViewModels
 
                     if (result == true)
                     {
-                        WorkListView.Refresh();
+                        WorkListView?.Refresh();
                     }
                 }
                 catch (Exception ex)
                 {
                     MessageBox.Show($"기준 이미지 설정 열기 실패: {ex.Message}");
                 }
+            }
+            else if (info.InspectionType == "test")
+            {
+                // test 항목은 설정할 파라미터가 없으므로 설정 창 없음
+                // Recipe의 Pattern 및 Brightness 설정을 사용하여 검사 실행
+                MessageBox.Show("검사 실행 항목은 별도 설정이 필요하지 않습니다.\nRecipe의 Pattern 및 Brightness 설정을 사용합니다.", 
+                    "알림", MessageBoxButton.OK, MessageBoxImage.Information);
             }
         }
 
@@ -320,6 +341,8 @@ namespace Vision_Client.ViewModels
         [RelayCommand]
         private async Task Close(Window window)
         {
+            if (window == null) return;
+
             if (MessageBox.Show("저장 후 닫으시겠습니까?", "경고", MessageBoxButton.YesNo) == MessageBoxResult.Yes)
             {
                 await Save(window);
@@ -335,6 +358,7 @@ namespace Vision_Client.ViewModels
             {
                 "Camera" => "카메라 촬영",
                 "image" => "기준 이미지 설정",
+                "test" => "검사 실행",
                 "brightness" => "명도 검사",
                 "Measure" => "치수 측정",
                 "Pattern" => "패턴 매칭",

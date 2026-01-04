@@ -143,7 +143,7 @@
                             <TextBlock Text="검사 실행" Foreground="Gray" FontSize="14" FontWeight="Bold" Margin="0,0,0,5"/>
                             <StackPanel Orientation="Horizontal">
 
-                                <Button Content="사진 촬영" Style="{StaticResource IconButtonStyle}">
+                                <Button Content="사진 촬영" Command="{Binding CapturePhotoCommand}" Style="{StaticResource IconButtonStyle}">
                                     <Button.Tag>
                                         <Viewbox Width="24" Height="24">
                                             <Path Fill="#E0E0E0" Data="M12,9A3,3 0 0,0 9,12A3,3 0 0,0 12,15A3,3 0 0,0 15,12A3,3 0 0,0 12,9M12,17A5,5 0 0,1 7,12A5,5 0 0,1 12,7A5,5 0 0,1 17,12A5,5 0 0,1 12,17M20,4H16.83L15,2H9L7.17,4H4A2,2 0 0,0 2,6V18A2,2 0 0,0 4,20H20A2,2 0 0,0 22,18V6A2,2 0 0,0 20,4Z" />
@@ -255,6 +255,8 @@
 
                                     <Image Stretch="Uniform"/>
 
+                                    <!-- 테스트 이미지 표시 (수동 모드에서 사진 촬영으로 선택한 이미지) -->
+                                    <Image Source="{Binding TestImageDisplay}" Stretch="Uniform"/>
 
                                     <Image x:Name="ResultImageControl" Source="{Binding ResultImage}" Stretch="Uniform"/>
 
@@ -468,7 +470,7 @@
                     </Style>
                 </Border.Style>
                 <Viewbox>
-                    <TextBlock Text="{Binding FinalInspectionResult, FallbackValue=OK}" FontWeight="Bold" Foreground="#F5F5F5" Margin="10"/>
+                    <TextBlock Text="{Binding FinalInspectionResult, FallbackValue=OK}" FontWeight="Bold" FontSize="30" Foreground="#F5F5F5" Margin="10"/>
                 </Viewbox>
             </Border>
 

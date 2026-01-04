@@ -93,7 +93,7 @@ namespace Vision_Client.ViewModels
         {
             if (SelectedItem == null) return;
            
-            if (MessageBox.Show("삭제하시겠습니까?", "경고", MessageBoxButton.YesNo) == MessageBoxResult.Yes) ;
+            if (MessageBox.Show("삭제하시겠습니까?", "경고", MessageBoxButton.YesNo) == MessageBoxResult.Yes)
             {
                 if (await DeleteToApi(SelectedItem.Id))
                 {
@@ -104,8 +104,7 @@ namespace Vision_Client.ViewModels
             }
         }
 
-        [RelayCommand]
-        private void ClearInput()
+        protected virtual void ClearInput()
         {
             SelectedItem = null;
             IdInput = 0;

@@ -23,7 +23,7 @@ namespace Vision_Client.ViewModels.InspectionSettings
         private Info _currentInfo;
 
         private readonly ImageUploadService _imageUploadService = new ImageUploadService();
-
+        
         [ObservableProperty]
         private string _localImagePath = string.Empty;
 
@@ -33,7 +33,7 @@ namespace Vision_Client.ViewModels.InspectionSettings
         [ObservableProperty]
         private BitmapImage _previewImage;
 
-        public void LoadData(Info info)
+        public async void LoadData(Info info)
         {
             _currentInfo = info;
 
@@ -47,6 +47,14 @@ namespace Vision_Client.ViewModels.InspectionSettings
                 if (!string.IsNullOrWhiteSpace(LocalImagePath) && File.Exists(LocalImagePath))
                 {
                     LoadPreview(LocalImagePath);
+                }
+                else if (!string.IsNullOrWhiteSpace(ServerImagePath))
+                {
+                    var imageBytes = await _imageUploadService.DownloadImageAsync(ServerImagePath);
+                    if (imageBytes != null)
+                    {
+                        LoadPreviewFromBytes(imageBytes); // 바이트 배열로 이미지 띄우는 메서드 필요
+                    }
                 }
             }
         }
@@ -138,6 +146,24 @@ namespace Vision_Client.ViewModels.InspectionSettings
         private void Close(Window window)
         {
             window.DialogResult = false;
+        }
+
+        private void LoadPreviewFromBytes(byte[] bytes)
+        {
+            try
+            {
+                using (var stream = new MemoryStream(bytes))
+                {
+                    var bitmap = new BitmapImage();
+                    bitmap.BeginInit();
+                    bitmap.CacheOption = BitmapCacheOption.OnLoad;
+                    bitmap.StreamSource = stream;
+                    bitmap.EndInit();
+                    bitmap.Freeze();
+                    PreviewImage = bitmap;
+                }
+            }
+            catch { /* 로깅 */ }
         }
     }
 }

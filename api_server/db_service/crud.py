@@ -39,6 +39,75 @@ def update_model(db: Session, model_id: int, model_update: schemas.ModelUpdate):
 def delete_model(db: Session, model_id: int):
     db_model = db.query(tables.Models).filter(tables.Models.model_id == model_id).first()
     if db_model:
+        # 모델 삭제 전에 관련된 모든 데이터 삭제
+        # 1. 해당 모델의 모든 레시피 조회
+        recipes = db.query(tables.Recipes).filter(tables.Recipes.model_id == model_id).all()
+        recipe_ids = [recipe.recipe_id for recipe in recipes]
+        
+        # 2. 해당 모델의 모든 부품 조회
+        parts = db.query(tables.Parts).filter(tables.Parts.model_id == model_id).all()
+        part_ids = [part.part_id for part in parts]
+        
+        # 3. 레시피와 부품에 연결된 모든 검사 정보 삭제
+        # 검사 정보는 레시피와 부품 둘 다에 연결되어 있으므로, 둘 중 하나라도 일치하면 삭제
+        from sqlalchemy import or_
+        inspection_infos = []
+        if recipe_ids or part_ids:
+            conditions = []
+            if recipe_ids:
+                conditions.append(tables.InspectionInfo.recipe_id.in_(recipe_ids))
+            if part_ids:
+                conditions.append(tables.InspectionInfo.part_id.in_(part_ids))
+            if conditions:
+                inspection_infos = db.query(tables.InspectionInfo).filter(or_(*conditions)).all()
+        
+        inspection_ids = [info.inspection_id for info in inspection_infos]
+        
+        # 4. 검사 정보에 연결된 모든 결과 삭제
+        if inspection_ids:
+            results = db.query(tables.InspectionResults).filter(
+                tables.InspectionResults.inspection_id.in_(inspection_ids)
+            ).all()
+            for result in results:
+                db.delete(result)
+        
+        # 5. 검사 정보 삭제
+        for info in inspection_infos:
+            db.delete(info)
+        
+        # 6. 레시피에 연결된 실행 기록 삭제
+        if recipe_ids:
+            runs = db.query(tables.InspectionRuns).filter(
+                tables.InspectionRuns.recipe_id.in_(recipe_ids)
+            ).all()
+            run_ids = [run.run_id for run in runs]
+            
+            # 실행 기록에 연결된 결과 삭제
+            if run_ids:
+                run_results = db.query(tables.InspectionResults).filter(
+                    tables.InspectionResults.run_id.in_(run_ids)
+                ).all()
+                for result in run_results:
+                    db.delete(result)
+            
+            # 실행 기록 삭제
+            for run in runs:
+                db.delete(run)
+        
+        # 7. 레시피 삭제
+        for recipe in recipes:
+            db.delete(recipe)
+        
+        # 8. 부품 삭제
+        for part in parts:
+            db.delete(part)
+        
+        # 9. 해당 모델의 모든 요약 정보 삭제
+        summaries = db.query(tables.ResultSummaries).filter(tables.ResultSummaries.model_id == model_id).all()
+        for summary in summaries:
+            db.delete(summary)
+        
+        # 10. 모델 삭제
         db.delete(db_model)
         db.commit()
 
@@ -245,7 +314,9 @@ def get_inspection_runs_by_date(db: Session, start_date: datetime, end_date: dat
         .offset(skip).limit(limit).all()
 
 def create_inspection_run(db: Session, run: schemas.InspectionRunCreate):
-    db_run = tables.InspectionRuns(**run.model_dump())
+    # test_image_path는 DB에 저장하지 않으므로 제외
+    run_data = run.model_dump(exclude={'test_image_path'})
+    db_run = tables.InspectionRuns(**run_data)
     db.add(db_run)
     db.commit()
     db.refresh(db_run)

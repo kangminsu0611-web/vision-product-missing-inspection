@@ -1,13 +1,11 @@
-from fastapi import FastAPI, HTTPException, UploadFile, File
-from fastapi.responses import JSONResponse
+from fastapi import FastAPI, HTTPException, UploadFile, File, Query
+from fastapi.responses import JSONResponse, FileResponse
 from pydantic import BaseModel
 from typing import List, Optional, Dict
 import httpx
 import os
 import base64
 import uuid
-import cv2
-import numpy as np
 from datetime import datetime
 from api_routers import models_proxy, recipes_proxy, parts_proxy, results_proxy, runs_proxy, summaries_proxy, infos_proxy
 
@@ -23,6 +21,8 @@ os.makedirs(IMAGES_DIR, exist_ok=True)
 # C# 클라이언트로부터 이미지 받아옴 (문자열 형태로 인코딩)
 class ImageData(BaseModel):
     image: str
+    filename: str
+    file_path: str
 
 
 # 도커 컨테이너 목록 (호출 경로)
@@ -176,6 +176,21 @@ async def upload_image_base64(image_data: ImageData):
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"이미지 업로드 중 오류 발생: {str(e)}")
 
+@app.get("/image")
+async def get_reference_image(filename: str = Query(..., description="불러올 이미지 파일명")):
+    """
+    특정 이미지 파일을 바이너리 스트림으로 반환합니다.
+    UI의 <img src="..."> 태그에서 바로 호출 가능합니다.
+    사용 예: GET /image?filename=20251217_abcd1234.jpg
+    """
+    file_path = os.path.join(IMAGES_DIR, filename)
+
+    # 1. 파일 존재 여부 확인
+    if not os.path.exists(file_path):
+        raise HTTPException(status_code=404, detail="해당 이미지를 찾을 수 없습니다.")
+
+    # 2. FileResponse로 반환 (브라우저가 이미지로 인식)
+    return FileResponse(file_path)
 
 # ------------------ 검사 실행 프록시 엔드포인트 --------------------
 @app.post("/inspections/pattern/inspect")
@@ -206,168 +221,32 @@ async def run_brightness_inspection(request_data: dict):
         raise HTTPException(status_code=503, detail=f"명암 검사 서비스 호출 실패: {str(e)}")
 
 
-# ------------------ 결과 이미지 생성 API --------------------
-class ROIResultData(BaseModel):
-    """ROI 검사 결과 데이터"""
-    roi_id: Optional[int] = None
-    name: str
-    x: int
-    y: int
-    width: int
-    height: int
-    result: str  # "OK" or "NG"
-    score: Optional[float] = None  # 패턴 검사 점수
-    mean_rgb: Optional[float] = None  # 명암 검사 RGB 값
+class SaveImageRequest(BaseModel):
+    """이미지 저장 요청"""
+    image_data: str  # base64로 인코딩된 이미지 데이터
+    filename: Optional[str] = None  # 파일명 (선택사항, 없으면 자동 생성)
 
 
-class ResultImageRequest(BaseModel):
-    """결과 이미지 생성 요청"""
-    test_image_path: str
-    pattern_results: List[ROIResultData] = []
-    brightness_results: List[ROIResultData] = []
-    final_result: str  # "OK" or "NG"
-
-
-def load_image_from_path(image_path: str, color: bool = True) -> Optional[np.ndarray]:
-    """파일 경로에서 이미지 로드"""
+@app.post("/save-result-image")
+async def save_result_image(request: SaveImageRequest):
+    """결과 이미지를 서버에 저장"""
     try:
-        if color:
-            img = cv2.imread(image_path, cv2.IMREAD_COLOR)
-            if img is None:
-                img_array = np.fromfile(image_path, np.uint8)
-                img = cv2.imdecode(img_array, cv2.IMREAD_COLOR)
+        # Base64 디코딩
+        image_bytes = base64.b64decode(request.image_data)
+        
+        # 파일명 생성
+        if request.filename:
+            filename = request.filename
         else:
-            img = cv2.imread(image_path, cv2.IMREAD_GRAYSCALE)
-            if img is None:
-                img_array = np.fromfile(image_path, np.uint8)
-                img = cv2.imdecode(img_array, cv2.IMREAD_GRAYSCALE)
-        return img
-    except Exception as e:
-        print(f"이미지 로드 오류: {image_path}, {e}")
-        return None
-
-
-@app.post("/generate-result-image")
-async def generate_result_image(request: ResultImageRequest):
-    """검사 결과를 시각화한 결과 이미지 생성 (EX 파일의 create_result_image 방식)"""
-    try:
-        # 테스트 이미지 로드 (그레이스케일로 먼저 로드)
-        test_image_gray = load_image_from_path(request.test_image_path, color=False)
-        if test_image_gray is None:
-            # 그레이스케일 로드 실패 시 컬러로 시도
-            test_image_bgr = load_image_from_path(request.test_image_path, color=True)
-            if test_image_bgr is None:
-                raise HTTPException(status_code=400, detail=f"테스트 이미지를 로드할 수 없습니다: {request.test_image_path}")
-            # 컬러를 그레이스케일로 변환
-            test_image_gray = cv2.cvtColor(test_image_bgr, cv2.COLOR_BGR2GRAY)
+            timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+            unique_id = str(uuid.uuid4())[:8]
+            filename = f"result_{timestamp}_{unique_id}.jpg"
         
-        # 컬러 이미지로 변환 (EX 파일 방식)
-        result_image = cv2.cvtColor(test_image_gray, cv2.COLOR_GRAY2BGR)
-        
-        # 이미지 크기에 따른 동적 폰트 크기 및 박스 두께 계산 (EX 파일 방식)
-        img_height, img_width = result_image.shape[:2]
-        img_diagonal = np.sqrt(img_width**2 + img_height**2)
-        
-        # 해상도에 비례한 폰트 크기 계산 (기본 0.6, 최대 3.0)
-        base_font_scale = 0.6
-        font_scale = base_font_scale * (img_diagonal / 2000.0)  # 2000px 기준
-        font_scale = max(0.8, min(3.0, font_scale))  # 최소 0.8, 최대 3.0
-        
-        # 박스 두께도 동적으로 조정
-        box_thickness = max(2, int(3 * (img_diagonal / 2000.0)))
-        box_thickness = min(10, box_thickness)  # 최대 10
-        
-        # 텍스트 두께도 조정
-        text_thickness = max(1, int(2 * (img_diagonal / 2000.0)))
-        text_thickness = min(5, text_thickness)  # 최대 5
-        
-        # 패턴 검사 결과 시각화
-        for roi_result in request.pattern_results:
-            x, y, w, h = roi_result.x, roi_result.y, roi_result.width, roi_result.height
-            
-            # ROI 영역 색상 결정 (OK: 초록색, NG: 빨간색)
-            color = (0, 255, 0) if roi_result.result == "OK" else (0, 0, 255)
-            
-            # ROI 사각형 그리기 (EX 파일 방식: position 사용)
-            cv2.rectangle(result_image, (x, y), (x + w, y + h), color, box_thickness)
-            
-            # 패턴 검사: 유사도 점수 표시 (EX 파일 방식)
-            # ROI 이름에서 "Pattern " 접두사 제거
-            roi_name = roi_result.name.replace("Pattern ", "").replace("pattern ", "")
-            score = roi_result.score if roi_result.score is not None else 0.0
-            text = f"{roi_name}: {roi_result.result} ({score:.2f})"
-            
-            # 텍스트 위치 (EX 파일 방식: roi['x'], roi['y'] 사용)
-            text_x = x
-            text_y = y - 10 if y > 20 else y + 30
-            
-            # 텍스트 배경 박스 추가 (가독성 향상)
-            (text_width, text_height), baseline = cv2.getTextSize(text, cv2.FONT_HERSHEY_SIMPLEX, font_scale, text_thickness)
-            cv2.rectangle(result_image, 
-                         (text_x - 2, text_y - text_height - 2), 
-                         (text_x + text_width + 2, text_y + baseline + 2), 
-                         (0, 0, 0), -1)  # 검은색 배경
-            
-            cv2.putText(result_image, text, (text_x, text_y),
-                       cv2.FONT_HERSHEY_SIMPLEX, font_scale, color, text_thickness)
-        
-        # 명암 검사 결과 시각화
-        for roi_result in request.brightness_results:
-            x, y, w, h = roi_result.x, roi_result.y, roi_result.width, roi_result.height
-            
-            # ROI 영역 색상 결정 (OK: 초록색, NG: 빨간색)
-            color = (0, 255, 0) if roi_result.result == "OK" else (0, 0, 255)
-            
-            # ROI 사각형 그리기 (EX 파일 방식: position 사용)
-            cv2.rectangle(result_image, (x, y), (x + w, y + h), color, box_thickness)
-            
-            # 명암 검사: RGB 평균값 표시 (EX 파일 방식)
-            # ROI 이름에서 "Brightness " 접두사 제거
-            roi_name = roi_result.name.replace("Brightness ", "").replace("brightness ", "")
-            mean_rgb = roi_result.mean_rgb if roi_result.mean_rgb is not None else 0.0
-            text = f"{roi_name}: {roi_result.result} (RGB={mean_rgb:.0f})"
-            
-            # 텍스트 위치 (EX 파일 방식: roi['x'], roi['y'] 사용)
-            text_x = x
-            text_y = y - 10 if y > 20 else y + 30
-            
-            # 텍스트 배경 박스 추가 (가독성 향상)
-            (text_width, text_height), baseline = cv2.getTextSize(text, cv2.FONT_HERSHEY_SIMPLEX, font_scale, text_thickness)
-            cv2.rectangle(result_image, 
-                         (text_x - 2, text_y - text_height - 2), 
-                         (text_x + text_width + 2, text_y + baseline + 2), 
-                         (0, 0, 0), -1)  # 검은색 배경
-            
-            cv2.putText(result_image, text, (text_x, text_y),
-                       cv2.FONT_HERSHEY_SIMPLEX, font_scale, color, text_thickness)
-        
-        # 최종 결과 표시 (더 크게) - 오른쪽 하단에 표시
-        final_font_scale = font_scale * 2.0
-        final_font_scale = min(5.0, final_font_scale)  # 최대 5.0
-        final_thickness = max(2, int(text_thickness * 1.5))
-        final_result = request.final_result
-        final_color = (0, 255, 0) if final_result == "OK" else (0, 0, 255)
-        final_text = f"Final Result: {final_result}"
-        
-        # 텍스트 크기 계산하여 오른쪽 하단 위치 계산
-        (final_text_width, final_text_height), baseline = cv2.getTextSize(
-            final_text, cv2.FONT_HERSHEY_SIMPLEX, final_font_scale, final_thickness)
-        
-        # 오른쪽 하단 위치 (여백 20px)
-        final_text_x = img_width - final_text_width - 20
-        final_text_y = img_height - 20
-        
-        cv2.putText(result_image, final_text, (final_text_x, final_text_y),
-                   cv2.FONT_HERSHEY_SIMPLEX, final_font_scale, final_color, final_thickness)
-        
-        # 결과 이미지 저장
-        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        unique_id = str(uuid.uuid4())[:8]
-        filename = f"result_{timestamp}_{unique_id}.jpg"
         file_path = os.path.join(IMAGES_DIR, filename)
         
         # 이미지 저장
-        cv2.imwrite(file_path, result_image)
+        with open(file_path, "wb") as f:
+            f.write(image_bytes)
         
         # 서버 내부 경로 반환
         server_path = f"/app/images/{filename}"
@@ -379,7 +258,7 @@ async def generate_result_image(request: ResultImageRequest):
         })
         
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"결과 이미지 생성 중 오류 발생: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"결과 이미지 저장 중 오류 발생: {str(e)}")
 
 
 @app.get("/images/{filename}")

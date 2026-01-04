@@ -40,6 +40,7 @@ namespace Vision_Client.Models
             "Measure" => "Icon_Measure",
             "Pattern" => "Icon_Pattern",
             "Save" => "Icon_Save",
+            "test" => "Icon_Pattern", // 검사 실행 아이콘 (패턴과 동일한 아이콘 사용)
             _ => "Icon_File" // 기본값
         };
 

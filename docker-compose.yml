@@ -30,3 +30,4 @@ services:
       - ./Data/databases:/app/data
       - ./common:/app/common
       - ./api_server/db_service:/app
+      - ./Data/images:/app/images

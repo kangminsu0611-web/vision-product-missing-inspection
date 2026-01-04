@@ -1,0 +1,44 @@
+<Window x:Class="Vision_Client.Views.Windows.InputDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="새 모델 생성" Height="180" Width="400"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource BgDark}" Foreground="{StaticResource TextPrimary}"
+        ResizeMode="NoResize">
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <TextBlock x:Name="PromptTextBlock" Grid.Row="0" Text="값을 입력하세요:" 
+                   FontSize="14" Foreground="{StaticResource TextPrimary}" 
+                   Margin="0,0,0,15"/>
+
+        <TextBox x:Name="InputTextBox" Grid.Row="1" 
+                 Background="{StaticResource BgMedium}" 
+                 Foreground="{StaticResource TextPrimary}"
+                 BorderBrush="{StaticResource BorderColor}" 
+                 BorderThickness="1"
+                 Padding="10,8"
+                 FontSize="14"
+                 KeyDown="InputTextBox_KeyDown"/>
+
+        <Grid Grid.Row="3" Margin="0,20,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="10"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Button Grid.Column="0" Content="취소" Click="CancelButton_Click"
+                    Style="{StaticResource NormalButtonStyle}" 
+                    Height="35" Background="#333" BorderBrush="#555" BorderThickness="1"/>
+            <Button Grid.Column="2" Content="확인" Click="OkButton_Click"
+                    Style="{StaticResource AccentButtonStyle}" 
+                    Height="35"/>
+        </Grid>
+    </Grid>
+</Window>
+

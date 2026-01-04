@@ -9,19 +9,21 @@ using Vision_Client.Models;
 namespace Vision_Client.Models
 {
     // 관심영역(ROI) 데이터 형식
-    public class RoiData
+    public partial class RoiData : ObservableObject
     {
-        public string Id { get; set; }
-        public string Name { get; set; }
-        public int X { get; set; }
-        public int Y { get; set; }
-        public int W { get; set; }
-        public int H { get; set; }
+        [ObservableProperty] private string _id;
+        [ObservableProperty] private string _name;
+
+        [ObservableProperty] private int _x;
+        [ObservableProperty] private int _y;
+        [ObservableProperty] private int _w;
+        [ObservableProperty] private int _h;
     }
 
     public partial class PatternItem : ObservableObject
     {
-        public RoiData Roi { get; set; } = new RoiData();
+        [ObservableProperty] private RoiData _roi = new RoiData();
+        // public RoiData Roi { get; set; } = new RoiData();
 
         // 패턴 매칭 옵션값
         [ObservableProperty] private double _minScore = 0.0;
@@ -57,6 +59,15 @@ namespace Vision_Client.Models
         // 최소 구조 - 나중에 기능 추가 예정
         public string SavePath { get; set; } = "";
         public string FileFormat { get; set; } = "JSON";
+    }
+
+    // 검사 실행용 파라미터 형식
+    public class TestParams
+    {
+        // 검사 실행은 현재 특별한 파라미터가 없지만, 향후 확장 가능성을 위해 클래스 유지
+        // 예: 자동/수동 모드, 저장 여부 등
+        public bool AutoMode { get; set; } = true;
+        public bool SaveResultImage { get; set; } = true;
     }
 }
 

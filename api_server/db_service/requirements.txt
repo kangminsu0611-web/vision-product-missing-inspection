@@ -3,3 +3,5 @@ uvicorn
 pydantic
 httpx
 SQLAlchemy
+opencv-python
+numpy

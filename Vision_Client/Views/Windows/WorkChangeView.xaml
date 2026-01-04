@@ -38,7 +38,7 @@
                     </StackPanel>
                 </StackPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                    <Button Content="✕ 닫기" Style="{StaticResource NormalButtonStyle}" Height="30" Background="#333" BorderBrush="#555" BorderThickness="1"/>
+                    <Button Content="✕ 닫기" Style="{StaticResource NormalButtonStyle}" Height="30" Background="#333" BorderBrush="#555" BorderThickness="1" Click="CloseButton_Click"/>
                 </StackPanel>
             </DockPanel>
         </Border>
@@ -53,12 +53,12 @@
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="*"/>
-                        <RowDefinition Height="Auto"/>
+                        <RowDefinition/>
+                        <RowDefinition Height="Auto" MinHeight="55"/>
+                        <RowDefinition Height="Auto" MinHeight="70"/>
                     </Grid.RowDefinitions>
 
-                    <DockPanel Grid.Row="0" Margin="15">
+                    <DockPanel Grid.Row="0" Margin="15,15,15,15">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="▲ 모델 목록 (Models)" FontWeight="Bold" Foreground="{StaticResource TextPrimary}"/>
                         </StackPanel>
@@ -67,19 +67,15 @@
                         </Border>
                     </DockPanel>
 
-                    <Border Grid.Row="1" Background="{StaticResource BgDark}" CornerRadius="4" Margin="15,0,15,10" BorderBrush="{StaticResource BorderColor}" BorderThickness="1" Height="35">
-                        <TextBox Text="모델명 검색..." Background="Transparent" BorderThickness="0" Foreground="{StaticResource TextGray}" VerticalContentAlignment="Center" Padding="10,0"/>
-                    </Border>
-
-                    <ListBox Grid.Row="2"
+                    <ListBox
                              ItemsSource="{Binding Items}" 
                              SelectedItem="{Binding SelectedItem}"
-                             Background="Transparent" BorderThickness="0" Padding="10,0">
-                        
+                             Background="Transparent" BorderThickness="0" Padding="10,0" Margin="0,47,0,0" Grid.RowSpan="2">
+
                         <ListBox.Resources>
                             <Style TargetType="ScrollBar" BasedOn="{StaticResource DarkScrollBarStyle}"/>
                         </ListBox.Resources>
-                        
+
                         <ListBox.ItemContainerStyle>
                             <Style TargetType="ListBoxItem">
                                 <Setter Property="Background" Value="Transparent"/>
@@ -119,14 +115,49 @@
                         </ListBox.ItemContainerStyle>
                     </ListBox>
 
-                    <Grid Grid.Row="3" Margin="15">
+                    <Border Grid.Row="2" Background="{StaticResource BgDark}" CornerRadius="4" Margin="15,20,15,0" BorderBrush="{StaticResource BorderColor}" BorderThickness="1">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition/>
+                            </Grid.RowDefinitions>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition/>
+                            </Grid.ColumnDefinitions>
+                            <TextBox Text="{Binding NameInput, UpdateSourceTrigger=PropertyChanged}" 
+                                     Background="Transparent" BorderThickness="0" 
+                                     Foreground="{StaticResource TextPrimary}" 
+                                     VerticalContentAlignment="Center" 
+                                     Padding="10,0"
+                                     FontSize="14"
+                                     x:Name="ModelNameTextBox"/>
+                            <TextBlock Text="새 모델 이름을 입력하세요..." 
+                                       IsHitTestVisible="False"
+                                       Foreground="{StaticResource TextGray}" 
+                                       VerticalAlignment="Center" 
+                                       Padding="10,0"
+                                       FontSize="14">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Text, ElementName=ModelNameTextBox}" Value="">
+                                                <Setter Property="Visibility" Value="Visible"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </Grid>
+                    </Border>
+
+                    <Grid Grid.Row="3" Margin="15,15,15,15">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="10"/>
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
-                        <Button Grid.Column="0" Content="+ 새 모델" Command="{Binding CreateCommand}" Style="{StaticResource NormalButtonStyle}" Height="40" Background="#333" BorderBrush="#555" BorderThickness="1"/>
-                        <Button Grid.Column="2" Content="삭제" Command="{Binding DeleteCommand}" Style="{StaticResource NormalButtonStyle}" Height="40" Background="#333" BorderBrush="#555" BorderThickness="1" Foreground="#FF5252"/>
+                        <Button Grid.Column="0" Content="+ 새 모델" Command="{Binding CreateCommand}" Style="{StaticResource NormalButtonStyle}" Height="40" Background="#333" BorderBrush="#555" BorderThickness="1" Grid.ColumnSpan="2" Margin="0,0,10,0" Click="Button_Click"/>
+                        <Button Grid.Column="2" Content="모델 삭제" Command="{Binding DeleteCommand}" Style="{StaticResource NormalButtonStyle}" Height="40" Background="#333" BorderBrush="#555" BorderThickness="1" Foreground="#FF5252"/>
                     </Grid>
                 </Grid>
             </Border>
@@ -167,6 +198,7 @@
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
 
@@ -232,22 +264,7 @@
 
                                                     <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,15,0">
                                                         <TextBlock Text="{Binding Name}" FontWeight="Bold" FontSize="16" Foreground="{StaticResource TextPrimary}" TextTrimming="CharacterEllipsis"/>
-                                                        <TextBlock Text="{Binding Id, StringFormat='ID: {0}'}" FontSize="11" Foreground="#666" Margin="0,2,0,5"/>
-
-                                                        <Grid>
-                                                            <Grid.ColumnDefinitions>
-                                                                <ColumnDefinition Width="*"/>
-                                                                <ColumnDefinition Width="*"/>
-                                                            </Grid.ColumnDefinitions>
-                                                            <StackPanel>
-                                                                <TextBlock Text="수정일" FontSize="10" Foreground="#666"/>
-                                                                <TextBlock Text="{Binding UpdateDate}" FontSize="11" Foreground="{StaticResource TextGray}"/>
-                                                            </StackPanel>
-                                                            <StackPanel Grid.Column="1">
-                                                                <TextBlock Text="작성자" FontSize="10" Foreground="#666"/>
-                                                                <TextBlock Text="{Binding Author}" FontSize="11" Foreground="{StaticResource TextGray}"/>
-                                                            </StackPanel>
-                                                        </Grid>
+                                                        <TextBlock Text="{Binding Id, StringFormat='ID: {0}'}" FontSize="11" Foreground="#666" Margin="0,2,0,0"/>
                                                     </StackPanel>
 
                                                     <Border x:Name="CheckBadge" Width="20" Height="20" Background="{StaticResource AccentGreen}" CornerRadius="0,8,0,5"
@@ -278,20 +295,61 @@
                         </ListBox.ItemContainerStyle>
                     </ListBox>
 
-                    <Border Grid.Row="2" Background="{StaticResource BgMedium}" Padding="15" BorderBrush="#333" BorderThickness="0,1,0,0">
+                    <Border Grid.Row="2" Background="{StaticResource BgMedium}" Padding="15,8,15,8" BorderBrush="#333" BorderThickness="0,1,0,0">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-
-                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <TextBlock Text="선택된 레시피 :" FontSize="14" Foreground="#888" Margin="0,0,10,0"/>
-                                <TextBlock Text="{Binding SelectedItem.Name, FallbackValue='없음'}" Foreground="{StaticResource AccentGreen}" FontWeight="Bold" FontSize="16"/>
-                            </StackPanel>
-
+                            <Border Grid.Column="0" Background="{StaticResource BgDark}" CornerRadius="4" Margin="0,0,10,0" BorderBrush="{StaticResource BorderColor}" BorderThickness="1" Height="35">
+                                <Grid>
+                                    <TextBox Text="{Binding NameInput, UpdateSourceTrigger=PropertyChanged}" 
+                                             Background="Transparent" BorderThickness="0" 
+                                             Foreground="{StaticResource TextPrimary}" 
+                                             VerticalContentAlignment="Center" 
+                                             Padding="10,0"
+                                             FontSize="14"
+                                             x:Name="RecipeNameTextBox"/>
+                                    <TextBlock Text="새 레시피 이름을 입력하세요..." 
+                                               IsHitTestVisible="False"
+                                               Foreground="{StaticResource TextGray}" 
+                                               VerticalAlignment="Center" 
+                                               Padding="10,0"
+                                               FontSize="14">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Text, ElementName=RecipeNameTextBox}" Value="">
+                                                        <Setter Property="Visibility" Value="Visible"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </Grid>
+                            </Border>
                             <StackPanel Grid.Column="1" Orientation="Horizontal">
-                                <Button Content="🔧 작업 수정 (Editor)" Command="{Binding OpenEditorCommand}" Style="{StaticResource NormalButtonStyle}" 
+                                <Button Content=" + 레시피 생성 " Margin="0,0,5,0" Command="{Binding DataContext.RecipeVM.CreateCommand, RelativeSource={RelativeSource AncestorType=Window}}" 
+                                        Style="{StaticResource NormalButtonStyle}" Background="#333" BorderBrush="#555" BorderThickness="1" Foreground="#FFAB00"/>
+                                <Button Content=" 🗑 레시피 삭제 " Command="{Binding DataContext.RecipeVM.DeleteCommand, RelativeSource={RelativeSource AncestorType=Window}}" 
+                                        Style="{StaticResource NormalButtonStyle}" Background="#333" BorderBrush="#555" BorderThickness="1" Foreground="#FF5252"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <Border Grid.Row="3" Background="{StaticResource BgMedium}" Padding="15" BorderBrush="#333" BorderThickness="0,1,0,0">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="선택된 레시피 :" FontSize="14" Foreground="#888" Margin="0,0,10,0"/>
+                                <TextBlock Text="{Binding SelectedItem.Name, FallbackValue='없음'}" Foreground="#4CAF50" FontWeight="Bold" FontSize="16"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                <Button Content=" 🔧 작업 수정 (Editor) " Command="{Binding OpenEditorCommand}" Style="{StaticResource NormalButtonStyle}" 
                                         Background="#333" BorderBrush="#555" BorderThickness="1" Margin="0,0,10,0"/>
                                 <Button Content="✔ 선택 적용 (Load)" Command="{Binding ApplyRecipeCommand}" CommandParameter="{Binding RelativeSource={RelativeSource AncestorType=Window}}" 
                                         Style="{StaticResource AccentButtonStyle}" Width="150"/>
@@ -300,7 +358,7 @@
                     </Border>
                 </Grid>
             </Grid>
-            
+
         </Grid>
     </Grid>
 </Window>

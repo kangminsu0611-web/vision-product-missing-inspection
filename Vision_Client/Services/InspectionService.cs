@@ -241,53 +241,8 @@ namespace Vision_Client.Services
             }
         }
 
-        // 결과 이미지 생성 요청
-        public class ResultImageRequest
-        {
-            [JsonProperty("test_image_path")]
-            public string TestImagePath { get; set; } = "";
-
-            [JsonProperty("pattern_results")]
-            public List<ROIResultForImage> PatternResults { get; set; } = new();
-
-            [JsonProperty("brightness_results")]
-            public List<ROIResultForImage> BrightnessResults { get; set; } = new();
-
-            [JsonProperty("final_result")]
-            public string FinalResult { get; set; } = "";
-        }
-
-        public class ROIResultForImage
-        {
-            [JsonProperty("roi_id")]
-            public int? RoiId { get; set; }
-
-            [JsonProperty("name")]
-            public string Name { get; set; } = "";
-
-            [JsonProperty("x")]
-            public int X { get; set; }
-
-            [JsonProperty("y")]
-            public int Y { get; set; }
-
-            [JsonProperty("width")]
-            public int Width { get; set; }
-
-            [JsonProperty("height")]
-            public int Height { get; set; }
-
-            [JsonProperty("result")]
-            public string Result { get; set; } = "";
-
-            [JsonProperty("score")]
-            public double? Score { get; set; }
-
-            [JsonProperty("mean_rgb")]
-            public double? MeanRgb { get; set; }
-        }
-
-        public class ResultImageResponse
+        // 결과 이미지 저장 응답
+        public class ResultImageSaveResponse
         {
             [JsonProperty("success")]
             public bool Success { get; set; }
@@ -300,92 +255,41 @@ namespace Vision_Client.Services
         }
 
         /// <summary>
-        /// 결과 이미지 생성 (원본 ROI 좌표 사용)
+        /// 결과 이미지 저장 (base64 이미지 데이터를 서버에 저장)
         /// </summary>
-        public async Task<ResultImageResponse?> GenerateResultImageAsync(
-            string testImagePath,
-            InspectionResponse? patternResult,
-            InspectionResponse? brightnessResult,
-            string finalResult,
-            List<ROISetting> originalPatternROIs,
-            List<ROISetting> originalBrightnessROIs)
+        public async Task<ResultImageSaveResponse?> SaveResultImageAsync(
+            string imageDataBase64,
+            string? filename = null)
         {
             try
             {
-                var request = new ResultImageRequest
+                var request = new
                 {
-                    TestImagePath = testImagePath,
-                    FinalResult = finalResult
+                    image_data = imageDataBase64,
+                    filename = filename
                 };
-
-                // 패턴 검사 결과 변환 (원본 ROI 좌표 사용 - 중요!)
-                if (patternResult?.RoiResults != null && originalPatternROIs != null)
-                {
-                    // 검사 결과와 원본 ROI를 이름으로 매칭
-                    foreach (var roi in patternResult.RoiResults)
-                    {
-                        var originalRoi = originalPatternROIs.FirstOrDefault(r => r.Name == roi.Name);
-                        if (originalRoi != null)
-                        {
-                            request.PatternResults.Add(new ROIResultForImage
-                            {
-                                RoiId = roi.RoiId,
-                                Name = roi.Name,
-                                X = originalRoi.X,  // 원본 ROI 좌표 사용
-                                Y = originalRoi.Y,
-                                Width = originalRoi.Width,
-                                Height = originalRoi.Height,
-                                Result = roi.Result,
-                                Score = roi.Score
-                            });
-                        }
-                    }
-                }
-
-                // 명암 검사 결과 변환 (원본 ROI 좌표 사용 - 중요!)
-                if (brightnessResult?.RoiResults != null && originalBrightnessROIs != null)
-                {
-                    // 검사 결과와 원본 ROI를 이름으로 매칭
-                    foreach (var roi in brightnessResult.RoiResults)
-                    {
-                        var originalRoi = originalBrightnessROIs.FirstOrDefault(r => r.Name == roi.Name);
-                        if (originalRoi != null)
-                        {
-                            request.BrightnessResults.Add(new ROIResultForImage
-                            {
-                                RoiId = roi.RoiId,
-                                Name = roi.Name,
-                                X = originalRoi.X,  // 원본 ROI 좌표 사용
-                                Y = originalRoi.Y,
-                                Width = originalRoi.Width,
-                                Height = originalRoi.Height,
-                                Result = roi.Result,
-                                MeanRgb = roi.MeanRgb
-                            });
-                        }
-                    }
-                }
 
                 var jsonContent = JsonConvert.SerializeObject(request);
                 var content = new StringContent(jsonContent, Encoding.UTF8, "application/json");
 
-                var response = await _client.PostAsync($"{_apiBaseUrl}/generate-result-image", content);
+                var response = await _client.PostAsync($"{_apiBaseUrl}/save-result-image", content);
                 
                 if (!response.IsSuccessStatusCode)
                 {
                     var errorContent = await response.Content.ReadAsStringAsync();
-                    throw new HttpRequestException($"결과 이미지 생성 실패: {response.StatusCode} - {errorContent}");
+                    throw new HttpRequestException($"결과 이미지 저장 실패: {response.StatusCode} - {errorContent}");
                 }
 
                 var responseContent = await response.Content.ReadAsStringAsync();
-                return JsonConvert.DeserializeObject<ResultImageResponse>(responseContent);
+                return JsonConvert.DeserializeObject<ResultImageSaveResponse>(responseContent);
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"결과 이미지 생성 오류: {ex.Message}");
+                System.Diagnostics.Debug.WriteLine($"결과 이미지 저장 오류: {ex.Message}");
                 throw;
             }
         }
+
 
     }
 }
