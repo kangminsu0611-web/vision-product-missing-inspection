@@ -7,22 +7,14 @@ import os
 import base64
 import uuid
 from datetime import datetime
-from api_routers import models_proxy, recipes_proxy, parts_proxy, results_proxy, runs_proxy, summaries_proxy, infos_proxy
+from api_routers import models_proxy, recipes_proxy, parts_proxy, results_proxy, runs_proxy, summaries_proxy, infos_proxy, images as images_router, inspections as inspections_router
 
 # /app 기준으로 경로 지정 -> 기본 root폴더는 api_gateway
 
 
 app = FastAPI()
 
-# 이미지 저장 경로
-IMAGES_DIR = "/app/images"
-os.makedirs(IMAGES_DIR, exist_ok=True)
-
-# C# 클라이언트로부터 이미지 받아옴 (문자열 형태로 인코딩)
-class ImageData(BaseModel):
-    image: str
-    filename: str
-    file_path: str
+# 이미지 관련 엔드포인트는 분리된 라우터로 이동됨
 
 
 # 도커 컨테이너 목록 (호출 경로)
@@ -68,6 +60,10 @@ app.include_router(results_proxy.router, prefix="/results")
 app.include_router(summaries_proxy.router, prefix="/models/{model_id}/summaries")
 app.include_router(summaries_proxy.router, prefix="/summaries")
 
+# 이미지 라우터 포함
+app.include_router(images_router.router)
+# 검사 프록시 라우터 포함
+app.include_router(inspections_router.router)
 
 # ------------------ TEST용 엔드포인트 --------------------
 @app.get("/") # 게이트웨이 연결 테스트용 엔드포인트
@@ -110,173 +106,4 @@ async def access_database():
     
     print("✅ GATEWAY: 모든 서비스 정상 확인!")
     return {"status": "success", "services": service_statuses}
-# ------------------------------------------------------------
-
-# ------------------ 이미지 업로드 엔드포인트 --------------------
-@app.post("/upload-image")
-async def upload_image(file: UploadFile = File(...)):
-    """이미지 파일을 업로드하고 서버 경로를 반환"""
-    try:
-        # 파일 확장자 확인
-        allowed_extensions = {".jpg", ".jpeg", ".png", ".bmp", ".tiff"}
-        file_ext = os.path.splitext(file.filename)[1].lower()
-        
-        if file_ext not in allowed_extensions:
-            raise HTTPException(status_code=400, detail=f"지원하지 않는 이미지 형식입니다: {file_ext}")
-        
-        # 고유한 파일명 생성
-        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        unique_id = str(uuid.uuid4())[:8]
-        filename = f"{timestamp}_{unique_id}{file_ext}"
-        file_path = os.path.join(IMAGES_DIR, filename)
-        
-        # 파일 저장
-        with open(file_path, "wb") as f:
-            content = await file.read()
-            f.write(content)
-        
-        # 서버 내부 경로 반환 (컨테이너 내부 경로)
-        server_path = f"/app/images/{filename}"
-        
-        return JSONResponse(content={
-            "success": True,
-            "file_path": server_path,
-            "filename": filename
-        })
-        
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"이미지 업로드 중 오류 발생: {str(e)}")
-
-
-@app.post("/upload-image-base64")
-async def upload_image_base64(image_data: ImageData):
-    """Base64로 인코딩된 이미지를 업로드하고 서버 경로를 반환"""
-    try:
-        # Base64 디코딩
-        image_bytes = base64.b64decode(image_data.image)
-        
-        # 파일 확장자 추정 (기본값: jpg)
-        file_ext = ".jpg"
-        filename = f"{datetime.now().strftime('%Y%m%d_%H%M%S')}_{str(uuid.uuid4())[:8]}{file_ext}"
-        file_path = os.path.join(IMAGES_DIR, filename)
-        
-        # 파일 저장
-        with open(file_path, "wb") as f:
-            f.write(image_bytes)
-        
-        # 서버 내부 경로 반환
-        server_path = f"/app/images/{filename}"
-        
-        return JSONResponse(content={
-            "success": True,
-            "file_path": server_path,
-            "filename": filename
-        })
-        
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"이미지 업로드 중 오류 발생: {str(e)}")
-
-@app.get("/image")
-async def get_reference_image(filename: str = Query(..., description="불러올 이미지 파일명")):
-    """
-    특정 이미지 파일을 바이너리 스트림으로 반환합니다.
-    UI의 <img src="..."> 태그에서 바로 호출 가능합니다.
-    사용 예: GET /image?filename=20251217_abcd1234.jpg
-    """
-    file_path = os.path.join(IMAGES_DIR, filename)
-
-    # 1. 파일 존재 여부 확인
-    if not os.path.exists(file_path):
-        raise HTTPException(status_code=404, detail="해당 이미지를 찾을 수 없습니다.")
-
-    # 2. FileResponse로 반환 (브라우저가 이미지로 인식)
-    return FileResponse(file_path)
-
-# ------------------ 검사 실행 프록시 엔드포인트 --------------------
-@app.post("/inspections/pattern/inspect")
-async def run_pattern_inspection(request_data: dict):
-    """패턴 검사 실행 (pattern_checker로 프록시)"""
-    try:
-        service_url = f"{SERVICE_REGISTRY['pattern']}/inspect"
-        
-        async with httpx.AsyncClient(timeout=60.0) as client:
-            response = await client.post(service_url, json=request_data)
-            response.raise_for_status()
-            return response.json()
-    except httpx.RequestError as e:
-        raise HTTPException(status_code=503, detail=f"패턴 검사 서비스 호출 실패: {str(e)}")
-
-
-@app.post("/inspections/brightness/inspect")
-async def run_brightness_inspection(request_data: dict):
-    """명암 검사 실행 (brightness_checker로 프록시)"""
-    try:
-        service_url = f"{SERVICE_REGISTRY['brightness']}/inspect"
-        
-        async with httpx.AsyncClient(timeout=60.0) as client:
-            response = await client.post(service_url, json=request_data)
-            response.raise_for_status()
-            return response.json()
-    except httpx.RequestError as e:
-        raise HTTPException(status_code=503, detail=f"명암 검사 서비스 호출 실패: {str(e)}")
-
-
-class SaveImageRequest(BaseModel):
-    """이미지 저장 요청"""
-    image_data: str  # base64로 인코딩된 이미지 데이터
-    filename: Optional[str] = None  # 파일명 (선택사항, 없으면 자동 생성)
-
-
-@app.post("/save-result-image")
-async def save_result_image(request: SaveImageRequest):
-    """결과 이미지를 서버에 저장"""
-    try:
-        # Base64 디코딩
-        image_bytes = base64.b64decode(request.image_data)
-        
-        # 파일명 생성
-        if request.filename:
-            filename = request.filename
-        else:
-            timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-            unique_id = str(uuid.uuid4())[:8]
-            filename = f"result_{timestamp}_{unique_id}.jpg"
-        
-        file_path = os.path.join(IMAGES_DIR, filename)
-        
-        # 이미지 저장
-        with open(file_path, "wb") as f:
-            f.write(image_bytes)
-        
-        # 서버 내부 경로 반환
-        server_path = f"/app/images/{filename}"
-        
-        return JSONResponse(content={
-            "success": True,
-            "file_path": server_path,
-            "filename": filename
-        })
-        
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"결과 이미지 저장 중 오류 발생: {str(e)}")
-
-
-@app.get("/images/{filename}")
-async def get_image(filename: str):
-    """이미지 파일 다운로드"""
-    try:
-        file_path = os.path.join(IMAGES_DIR, filename)
-        
-        if not os.path.exists(file_path):
-            raise HTTPException(status_code=404, detail="이미지를 찾을 수 없습니다.")
-        
-        from fastapi.responses import FileResponse
-        return FileResponse(file_path, media_type="image/jpeg")
-        
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"이미지 다운로드 중 오류 발생: {str(e)}")
-
-
 # ------------------------------------------------------------

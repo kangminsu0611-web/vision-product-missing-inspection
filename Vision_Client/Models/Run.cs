@@ -19,6 +19,8 @@ namespace Vision_Client.Models
         public int RecipeId { get; set; }
         [JsonProperty("result_image_data")]
         public string? ResultImageData { get; set; }  // base64로 인코딩된 결과 이미지
+        [JsonProperty("execution_logs")]
+        public List<string> ExecutionLogs { get; set; } = new List<string>();  // 실행 로그
 
     }
 }

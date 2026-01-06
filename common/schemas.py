@@ -99,6 +99,8 @@ class InspectionRun(BaseModel):
     overall_result : Optional[bool]
     inspection_time : datetime
     result_image_data : Optional[str] = None  # base64로 인코딩된 결과 이미지 (선택사항)
+    execution_logs : Optional[List[str]] = None  # 실행 로그 (선택사항)
+    results: Optional[List[dict]] = None  # 개별 검사 결과 리스트 (선택사항)
 
     class Config:
         from_attributes = True

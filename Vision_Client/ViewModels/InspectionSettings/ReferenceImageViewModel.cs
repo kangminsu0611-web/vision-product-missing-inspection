@@ -23,7 +23,7 @@ namespace Vision_Client.ViewModels.InspectionSettings
         private Info _currentInfo;
 
         private readonly ImageUploadService _imageUploadService = new ImageUploadService();
-        
+        private readonly InfoService _infoService = new InfoService();
         [ObservableProperty]
         private string _localImagePath = string.Empty;
 

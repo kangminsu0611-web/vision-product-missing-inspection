@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel
 from typing import List, Optional, Dict
 import cv2
@@ -126,12 +126,15 @@ def load_image_from_path(image_path: str) -> Optional[np.ndarray]:
 
 
 @app.post("/inspect", response_model=PatternInspectionResponse)
-async def inspect_pattern(request: PatternInspectionRequest):
+async def inspect_pattern(request: PatternInspectionRequest, http_request: Request = None):
     """패턴 검사 실행"""
     try:
+        correlation_id = http_request.headers.get("X-Correlation-ID", "unknown") if http_request else "unknown"
+        print(f"[pattern_checker] [cid={correlation_id}] 진입: /inspect inspection_id={request.inspection_id} template={request.template_image_path} test={request.test_image_path} roi_count={len(request.roi_settings)}")
         # 템플릿 이미지 로드
         template_image = load_image_from_path(request.template_image_path)
         if template_image is None:
+            print(f"[pattern_checker] [cid={correlation_id}] 템플릿 로드 실패: {request.template_image_path}")
             raise HTTPException(status_code=400, detail=f"템플릿 이미지를 로드할 수 없습니다: {request.template_image_path}")
         
         # 테스트 이미지 로드
@@ -186,7 +189,7 @@ async def inspect_pattern(request: PatternInspectionRequest):
         
         # 최종 판정 (모든 ROI가 OK면 최종 OK)
         final_result = 'OK' if all(r.result == 'OK' for r in roi_results) else 'NG'
-        
+        print(f"[pattern_checker] [cid={correlation_id}] 결과 준비: inspection_id={request.inspection_id} final_result={final_result} roi_count={len(roi_results)}")
         return PatternInspectionResponse(
             inspection_id=request.inspection_id,
             roi_results=roi_results,
