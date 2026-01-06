@@ -12,7 +12,6 @@ import re
 
 import database, crud, tables
 from common import schemas
-from services import inspection_service as service
 from services import inspection_helpers as ins_helpers
 from services import image_service as img_service
 
