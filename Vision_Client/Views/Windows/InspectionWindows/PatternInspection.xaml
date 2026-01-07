@@ -94,12 +94,12 @@
                 </StackPanel>
 
                 <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
-                    <Button Content="↺ 초기화" Style="{StaticResource NormalButtonStyle2}" Background="Bisque" Foreground="Black" Margin="0,0,10,0"/>
-                    <Button Content="참조 이미지 불러오기" Command="{Binding LoadReferenceImageCommand}" Style="{StaticResource NormalButtonStyle2}" Background="Bisque" Foreground="Black" Margin="0,0,10,0"/>
-                    <Button Content="이미지 열기"          Command="{Binding LoadImageCommand}" Style="{StaticResource NormalButtonStyle2}" Background="Bisque" Foreground="Black" Margin="0,0,10,0"/>
-                    <Button Content="▶ 테스트 실행 (F5)"  Command="{Binding TestCommand}" Style="{StaticResource NormalButtonStyle2}" Background="{StaticResource AccentGreen}" FontWeight="Bold" Margin="0,0,10,0"/>
-                    <Button Content="💾 저장 및 적용"     Command="{Binding SaveCommand}" CommandParameter="{Binding RelativeSource={RelativeSource AncestorType=Window}}" Style="{StaticResource NormalButtonStyle2}" Background="{StaticResource AccentColor}" Margin="0,0,10,0"/>
-                    <Button Content="닫기"                 Command="{Binding CloseCommand}" CommandParameter="{Binding RelativeSource={RelativeSource AncestorType=Window}}" Style="{StaticResource NormalButtonStyle2}" Background="Gray"/>
+                    <Button Content=" ↺ 초기화 " Style="{StaticResource NormalButtonStyle2}" Background="Bisque" Foreground="Black" Margin="0,0,10,0"/>
+                    <Button Content=" 참조 이미지 불러오기 " Command="{Binding LoadReferenceImageCommand}" Style="{StaticResource NormalButtonStyle2}" Background="Bisque" Foreground="Black" Margin="0,0,10,0"/>
+                    <Button Content=" 이미지 열기 "          Command="{Binding LoadImageCommand}" Style="{StaticResource NormalButtonStyle2}" Background="Bisque" Foreground="Black" Margin="0,0,10,0"/>
+                    <Button Content=" ▶ 테스트 실행 (F5) "  Command="{Binding TestCommand}" Style="{StaticResource NormalButtonStyle2}" Background="{StaticResource AccentGreen}" FontWeight="Bold" Margin="0,0,10,0"/>
+                    <Button Content=" 💾 저장 및 적용 "     Command="{Binding SaveCommand}" CommandParameter="{Binding RelativeSource={RelativeSource AncestorType=Window}}" Style="{StaticResource NormalButtonStyle2}" Background="{StaticResource AccentColor}" Margin="0,0,10,0"/>
+                    <Button Content=" 닫기 "                 Command="{Binding CloseCommand}" CommandParameter="{Binding RelativeSource={RelativeSource AncestorType=Window}}" Style="{StaticResource NormalButtonStyle2}" Background="Gray"/>
                 </StackPanel>
             </DockPanel>
         </Border>

@@ -263,7 +263,7 @@
                                             Command="{Binding AddToolCommand}" CommandParameter="Pattern"/>
 
                                     <Button Content="명도 검사" ToolTip="RGB 인식" Tag="{StaticResource Icon_Pattern}" Style="{StaticResource ToolCardStyle}" Height="60"
-                                            Command="{Binding AddToolCommand}" CommandParameter="brightness"/>
+                                            Command="{Binding AddToolCommand}" CommandParameter="Brightness"/>
 
                                     <Button Content="검사 실행" ToolTip="패턴 및 명암" Tag="{StaticResource Icon_Pattern}" Style="{StaticResource ToolCardStyle}" Height="60"
                                             Command="{Binding AddToolCommand}" CommandParameter="test"/>

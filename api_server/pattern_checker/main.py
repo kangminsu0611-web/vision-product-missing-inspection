@@ -27,7 +27,6 @@ class PatternInspectionRequest(BaseModel):
     template_image_path: str  # 템플릿 이미지 경로
     test_image_path: str  # 테스트 이미지 경로
     roi_settings: List[ROISetting]  # ROI 설정 리스트
-    parameters: Optional[Dict] = None
 
 
 class ROIResult(BaseModel):
@@ -80,7 +79,7 @@ def preprocess_image(img: np.ndarray) -> np.ndarray:
 
 
 def similarity_template_matching(template: np.ndarray, test_roi: np.ndarray) -> float:
-    """템플릿 매칭 유사도 계산 (EX 파일의 _similarity_template_matching 로직)"""
+    """템플릿 매칭 유사도 계산"""
     try:
         # 크기 정규화
         if template.shape[0] > test_roi.shape[0] or template.shape[1] > test_roi.shape[1]:
@@ -123,6 +122,17 @@ def load_image_from_path(image_path: str) -> Optional[np.ndarray]:
     except Exception as e:
         print(f"이미지 로드 오류: {image_path}, {e}")
         return None
+
+
+def _determine_result(score: float, roi_setting: ROISetting) -> str:
+    """검사 판정 로직"""
+    if roi_setting.ok_min is not None or roi_setting.ok_max is not None:
+        lower = roi_setting.ok_min if roi_setting.ok_min is not None else (roi_setting.threshold if roi_setting.threshold is not None else 0.0)
+        upper = roi_setting.ok_max if roi_setting.ok_max is not None else 1.0
+        return 'OK' if (lower <= score <= upper) else 'NG'
+    else:
+        th = roi_setting.threshold if roi_setting.threshold is not None else 0.8
+        return 'OK' if score >= th else 'NG'
 
 
 @app.post("/inspect", response_model=PatternInspectionResponse)
@@ -170,14 +180,8 @@ async def inspect_pattern(request: PatternInspectionRequest, http_request: Reque
             # 유사도 계산
             score = similarity_template_matching(template_roi, test_roi)
             
-            # 판정 (OK 범위 또는 임계값)
-            if roi_setting.ok_min is not None or roi_setting.ok_max is not None:
-                lower = roi_setting.ok_min if roi_setting.ok_min is not None else (roi_setting.threshold if roi_setting.threshold is not None else 0.0)
-                upper = roi_setting.ok_max if roi_setting.ok_max is not None else 1.0
-                result = 'OK' if (lower <= score <= upper) else 'NG'
-            else:
-                th = roi_setting.threshold if roi_setting.threshold is not None else 0.8
-                result = 'OK' if score >= th else 'NG'
+            # 판정
+            result = _determine_result(score, roi_setting)
             
             roi_results.append(ROIResult(
                 roi_id=roi_setting.roi_id,

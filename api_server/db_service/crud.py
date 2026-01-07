@@ -2,7 +2,7 @@ from sqlalchemy.orm import Session
 import tables
 from common import schemas
 from datetime import datetime
-from sqlalchemy import func, Date
+from sqlalchemy import func, Date, or_
 
 ''' 모델들의 정보를 생성/조회/수정/삭제하는 명령어들을 함수화 '''
 
@@ -37,20 +37,20 @@ def update_model(db: Session, model_id: int, model_update: schemas.ModelUpdate):
     return db_model
 
 def delete_model(db: Session, model_id: int):
+    """모델 및 관련 데이터 삭제 (계단식 삭제)"""
     db_model = db.query(tables.Models).filter(tables.Models.model_id == model_id).first()
-    if db_model:
-        # 모델 삭제 전에 관련된 모든 데이터 삭제
-        # 1. 해당 모델의 모든 레시피 조회
+    if not db_model:
+        return None
+    
+    try:
+        # 트랜잭션으로 묶기
+        # 1. 관련 데이터 조회
         recipes = db.query(tables.Recipes).filter(tables.Recipes.model_id == model_id).all()
-        recipe_ids = [recipe.recipe_id for recipe in recipes]
-        
-        # 2. 해당 모델의 모든 부품 조회
+        recipe_ids = [r.recipe_id for r in recipes]
         parts = db.query(tables.Parts).filter(tables.Parts.model_id == model_id).all()
-        part_ids = [part.part_id for part in parts]
+        part_ids = [p.part_id for p in parts]
         
-        # 3. 레시피와 부품에 연결된 모든 검사 정보 삭제
-        # 검사 정보는 레시피와 부품 둘 다에 연결되어 있으므로, 둘 중 하나라도 일치하면 삭제
-        from sqlalchemy import or_
+        # 2. 검사 정보 조회 (레시피 또는 부품에 연결된 것)
         inspection_infos = []
         if recipe_ids or part_ids:
             conditions = []
@@ -63,54 +63,62 @@ def delete_model(db: Session, model_id: int):
         
         inspection_ids = [info.inspection_id for info in inspection_infos]
         
-        # 4. 검사 정보에 연결된 모든 결과 삭제
+        # 3. 검사 결과 삭제 (중복 제거)
         if inspection_ids:
-            results = db.query(tables.InspectionResults).filter(
+            db.query(tables.InspectionResults).filter(
                 tables.InspectionResults.inspection_id.in_(inspection_ids)
-            ).all()
-            for result in results:
-                db.delete(result)
+            ).delete(synchronize_session=False)
         
-        # 5. 검사 정보 삭제
-        for info in inspection_infos:
-            db.delete(info)
-        
-        # 6. 레시피에 연결된 실행 기록 삭제
+        # 4. 실행 기록 조회 및 결과 삭제
         if recipe_ids:
-            runs = db.query(tables.InspectionRuns).filter(
+            run_ids = db.query(tables.InspectionRuns.run_id).filter(
                 tables.InspectionRuns.recipe_id.in_(recipe_ids)
             ).all()
-            run_ids = [run.run_id for run in runs]
+            run_ids = [r[0] for r in run_ids]
             
-            # 실행 기록에 연결된 결과 삭제
             if run_ids:
-                run_results = db.query(tables.InspectionResults).filter(
-                    tables.InspectionResults.run_id.in_(run_ids)
-                ).all()
-                for result in run_results:
-                    db.delete(result)
+                # 실행 기록의 결과 삭제 (중복 방지: inspection_id로 이미 삭제된 것 제외)
+                if inspection_ids:
+                    db.query(tables.InspectionResults).filter(
+                        tables.InspectionResults.run_id.in_(run_ids),
+                        ~tables.InspectionResults.inspection_id.in_(inspection_ids)
+                    ).delete(synchronize_session=False)
+                else:
+                    db.query(tables.InspectionResults).filter(
+                        tables.InspectionResults.run_id.in_(run_ids)
+                    ).delete(synchronize_session=False)
             
             # 실행 기록 삭제
-            for run in runs:
-                db.delete(run)
+            db.query(tables.InspectionRuns).filter(
+                tables.InspectionRuns.recipe_id.in_(recipe_ids)
+            ).delete(synchronize_session=False)
         
-        # 7. 레시피 삭제
+        # 5. 검사 정보 삭제
+        if inspection_infos:
+            for info in inspection_infos:
+                db.delete(info)
+        
+        # 6. 레시피 삭제
         for recipe in recipes:
             db.delete(recipe)
         
-        # 8. 부품 삭제
+        # 7. 부품 삭제
         for part in parts:
             db.delete(part)
         
-        # 9. 해당 모델의 모든 요약 정보 삭제
-        summaries = db.query(tables.ResultSummaries).filter(tables.ResultSummaries.model_id == model_id).all()
-        for summary in summaries:
-            db.delete(summary)
+        # 8. 요약 정보 삭제
+        db.query(tables.ResultSummaries).filter(
+            tables.ResultSummaries.model_id == model_id
+        ).delete(synchronize_session=False)
         
-        # 10. 모델 삭제
+        # 9. 모델 삭제
         db.delete(db_model)
         db.commit()
-
+        
+    except Exception as e:
+        db.rollback()
+        raise e
+    
     return db_model
 # ---------------------------------------------------------------------------------------------------------------------------------
 

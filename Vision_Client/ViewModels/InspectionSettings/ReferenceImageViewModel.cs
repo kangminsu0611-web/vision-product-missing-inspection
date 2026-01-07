@@ -131,16 +131,7 @@ namespace Vision_Client.ViewModels.InspectionSettings
                     TemplateImageLocalPath = LocalImagePath
                 };
 
-                // 1) 현재 Info 객체에 파라미터 반영
                 _currentInfo.SetParams(param);
-
-                // 2) 서버(DB)에 즉시 저장하여 다른 화면(패턴 검사 설정 등)에서 다시 불러올 수 있게 함
-                var updated = await _infoService.UpdateInfoAsync(_currentInfo);
-                if (updated == null)
-                {
-                    MessageBox.Show("기준 이미지 정보 저장(API 호출)에 실패했습니다.");
-                    return;
-                }
 
                 MessageBox.Show("기준 이미지가 설정되었습니다.");
                 window.DialogResult = true;

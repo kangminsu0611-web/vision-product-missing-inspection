@@ -23,7 +23,6 @@ namespace Vision_Client.Models
     public partial class PatternItem : ObservableObject
     {
         [ObservableProperty] private RoiData _roi = new RoiData();
-        // public RoiData Roi { get; set; } = new RoiData();
 
         // 패턴 매칭 옵션값
         [ObservableProperty] private double _minScore = 0.0;
@@ -41,6 +40,21 @@ namespace Vision_Client.Models
     {
         public List<PatternItem> RoiList { get; set; } = new List<PatternItem>();
 
+    }
+
+    public partial class BrightnessItem : ObservableObject
+    {
+        [ObservableProperty] private RoiData _roi = new RoiData();
+
+        // 명암 검사 옵션값 (RGB 범위)
+        [ObservableProperty] private double _rgbMin = 0.0;
+        [ObservableProperty] private double _rgbMax = 60.0;
+    }
+
+    // 명암검사용 파라미터 형식
+    public class BrightnessParams
+    {
+        public List<BrightnessItem> RoiList { get; set; } = new List<BrightnessItem>();
     }
 
     // 기준 이미지 설정용 파라미터 형식

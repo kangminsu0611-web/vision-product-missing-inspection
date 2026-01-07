@@ -78,4 +78,3 @@ async def proxy_delete_model(model_id: int):
         method="DELETE",
         path=f"/models/{model_id}"
     )
-# -------------------------------------------------

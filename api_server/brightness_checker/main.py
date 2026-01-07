@@ -25,7 +25,6 @@ class BrightnessInspectionRequest(BaseModel):
     inspection_id: int
     test_image_path: str  # 테스트 이미지 경로 (컬러 이미지 필요)
     roi_settings: List[ROISetting]  # ROI 설정 리스트
-    parameters: Optional[Dict] = None
 
 
 class ROIResult(BaseModel):
@@ -49,20 +48,16 @@ class BrightnessInspectionResponse(BaseModel):
 
 
 def load_image_from_path(image_path: str, color: bool = True) -> Optional[np.ndarray]:
-    """파일 경로에서 이미지 로드"""
+    """파일 경로에서 이미지 로드 (한글 경로 지원)"""
     try:
-        # 컬러 이미지 로드
-        if color:
-            img = cv2.imread(image_path, cv2.IMREAD_COLOR)
-            if img is None:
-                # 한글 경로 처리 시도
-                img_array = np.fromfile(image_path, np.uint8)
-                img = cv2.imdecode(img_array, cv2.IMREAD_COLOR)
-        else:
-            img = cv2.imread(image_path, cv2.IMREAD_GRAYSCALE)
-            if img is None:
-                img_array = np.fromfile(image_path, np.uint8)
-                img = cv2.imdecode(img_array, cv2.IMREAD_GRAYSCALE)
+        flags = cv2.IMREAD_COLOR if color else cv2.IMREAD_GRAYSCALE
+        img = cv2.imread(image_path, flags)
+        
+        if img is None:
+            # 한글 경로 처리
+            img_array = np.fromfile(image_path, np.uint8)
+            img = cv2.imdecode(img_array, flags)
+        
         return img
     except Exception as e:
         print(f"이미지 로드 오류: {image_path}, {e}")
@@ -70,7 +65,7 @@ def load_image_from_path(image_path: str, color: bool = True) -> Optional[np.nda
 
 
 def run_brightness_for_roi(image_bgr: np.ndarray, roi: ROISetting) -> Optional[ROIResult]:
-    """ROI별 Brightness 검사 (EX 파일의 _run_brightness_for_roi 로직)"""
+    """ROI별 Brightness 검사"""
     try:
         x, y, w, h = roi.x, roi.y, roi.width, roi.height
         h_img, w_img = image_bgr.shape[:2]

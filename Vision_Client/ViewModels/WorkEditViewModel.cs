@@ -184,6 +184,9 @@ namespace Vision_Client.ViewModels
                 case "Pattern":
                     newInfo.SetParams(new PatternParams());
                     break;
+                case "Brightness":
+                    newInfo.SetParams(new BrightnessParams());
+                    break;
                 case "Save":
                     newInfo.SetParams(new SaveParams());
                     break;
@@ -268,6 +271,39 @@ namespace Vision_Client.ViewModels
                 catch (Exception ex)
                 {
                     // MessageBox.Show($"패턴 검사 설정 열기 실패: {ex.Message}");
+                    System.Diagnostics.Debug.WriteLine($"[Warn] 화면 갱신 중 무시된 에러: {ex.Message}");
+                }
+            }
+            else if (info.InspectionType == "Brightness")
+            {
+                try
+                {
+                    var vm = new BrightnessInspectionViewModel();
+                    vm.LoadData(info);
+                    Console.WriteLine("[Debug] BrightnessInspectionViewModel 데이터 로드 완료.");
+                    var window = new BrightnessInspection();
+                    window.DataContext = vm;
+
+                    bool? result = window.ShowDialog();
+
+                    Console.WriteLine($"[Debug] BrightnessInspection 창 닫힘. 결과: {result}");
+                    if (result == true)
+                    {
+                        // [수정] WorkListView가 null인지 확인 후 실행
+                        if (WorkListView != null)
+                        {
+                            WorkListView?.Refresh();
+                        }
+                        else
+                        {
+                            // 디버깅용 로그 (나중에 원인을 찾기 위해)
+                            System.Diagnostics.Debug.WriteLine("[Warn] WorkListView가 null이라 새로고침을 못했습니다.");
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    // MessageBox.Show($"명암 검사 설정 열기 실패: {ex.Message}");
                     System.Diagnostics.Debug.WriteLine($"[Warn] 화면 갱신 중 무시된 에러: {ex.Message}");
                 }
             }
@@ -359,7 +395,7 @@ namespace Vision_Client.ViewModels
                 "Camera" => "카메라 촬영",
                 "image" => "기준 이미지 설정",
                 "test" => "검사 실행",
-                "brightness" => "명도 검사",
+                "Brightness" => "명도 검사",
                 "Measure" => "치수 측정",
                 "Pattern" => "패턴 매칭",
                 "Save" => "결과 출력",

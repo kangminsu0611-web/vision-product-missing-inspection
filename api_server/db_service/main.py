@@ -23,7 +23,7 @@ app = FastAPI(lifespan=lifespan)
 app.include_router(models_api.router)       # 모델 테이블 관련 API
 app.include_router(recipes_api.router)      # 레시피 테이블 관련 API
 app.include_router(results_api.router)      # 검사 결과 테이블 관련 API
-app.include_router(runs_api.router)         # 실행 기록 테이블 관련 AP
+app.include_router(runs_api.router)         # 실행 기록 테이블 관련 API
 app.include_router(infos_api.router)        # 검사 정보 테이블 관련 API
 app.include_router(parts_api.router)        # 부품 테이블 관련 API
 app.include_router(summaries_api.router)    # 결과 집계 테이블 관련 API

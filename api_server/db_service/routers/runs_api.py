@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks, Request
 from sqlalchemy.orm import Session
-from typing import List, Optional, Dict
+from typing import List, Optional, Dict, Tuple
 from datetime import datetime
 import asyncio
 import httpx
@@ -132,7 +132,7 @@ async def run_inspection(run: schemas.InspectionRunCreate, db: Session = Depends
                 execution_logs.append(log_msg)
                 result_image_data = None
 
-        # 응답 생성 (result_image_data 포함)
+        # 8. 응답 생성
         response_data = {
             "run_id": db_run.run_id,
             "recipe_id": db_run.recipe_id,

@@ -1,0 +1,414 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Microsoft.Win32;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Media.Imaging;
+using Vision_Client.Models;
+using Vision_Client.Services;
+using CommunityToolkit.Mvvm.Messaging;
+using Vision_Client.Common.Messages;
+
+namespace Vision_Client.ViewModels.InspectionSettings
+{
+    public partial class BrightnessInspectionViewModel : ObservableObject
+    {
+        private Info _currentInfo; // 원본 정보 (저장할 때 씀)
+        private readonly InfoService _infoService = new InfoService();
+        private readonly ImageUploadService _imageUploadService = new ImageUploadService();
+
+        // [화면 바인딩용 속성들]
+        [ObservableProperty]
+        private BitmapSource _displayImage;
+
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(TotalRoisCount))]
+        private ObservableCollection<BrightnessItem> _rois = new();
+
+        [ObservableProperty] private BrightnessItem _selectedRoi;
+
+        public string TotalRoisCount => $"Total: {Rois.Count}";
+
+        // ROI 아이템을 감싸는 뷰모델 (필요 시 확장)
+        public class RoiItemViewModel : ObservableObject
+        {
+            public RoiData Roi { get; set; }
+        }
+
+        public BrightnessInspectionViewModel()
+        {
+            // 디자인 타임 데이터 (옵션)
+        }
+
+        // ---------------------------------------------------------------------
+        // [1] 이미지 불러오기 (Local & Server)
+        // ---------------------------------------------------------------------
+
+        [RelayCommand]
+        private void LoadImage()
+        {
+            var openFileDialog = new OpenFileDialog
+            {
+                Title = "검사 이미지 불러오기",
+                Filter = "Image Files|*.jpg;*.jpeg;*.png;*.bmp;*.tif;*.tiff|All Files|*.*",
+                Multiselect = false
+            };
+
+            if (openFileDialog.ShowDialog() == true)
+            {
+                try
+                {
+                    var bitmap = new BitmapImage();
+                    bitmap.BeginInit();
+                    bitmap.UriSource = new Uri(openFileDialog.FileName);
+                    bitmap.CacheOption = BitmapCacheOption.OnLoad; // 로드 후 파일 잠금 해제
+                    bitmap.EndInit();
+                    bitmap.Freeze(); // UI 스레드 접근 허용
+
+                    DisplayImage = bitmap;
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show($"이미지 로드 실패: {ex.Message}", "오류", MessageBoxButton.OK, MessageBoxImage.Error);
+                }
+            }
+        }
+
+        [RelayCommand]
+        private async Task LoadReferenceImage()
+        {
+            if (_currentInfo == null)
+            {
+                MessageBox.Show("검사 정보가 설정되어 있지 않습니다.", "오류", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            string serverPath = null;
+            string localPath = null;
+
+            try
+            {
+                // 1. 같은 레시피의 'image'(기준 이미지 설정) 단계 찾기
+                var allSteps = await _infoService.GetInfosByRecipeIdAsync(_currentInfo.RecipeId);
+                var refImageStep = allSteps.FirstOrDefault(x => x.InspectionType == "image");
+
+                if (refImageStep != null && refImageStep.Parameters is JObject obj)
+                {
+                    if (obj.TryGetValue("TemplateImagePath", StringComparison.OrdinalIgnoreCase, out var sToken))
+                        serverPath = sToken.ToString();
+
+                    if (obj.TryGetValue("TemplateImageLocalPath", StringComparison.OrdinalIgnoreCase, out var lToken))
+                        localPath = lToken.ToString();
+                }
+                else
+                {
+                    // 하위 호환성: 내 정보에서 찾기
+                    if (_currentInfo.Parameters is JObject selfObj)
+                    {
+                        if (selfObj.TryGetValue("TemplateImagePath", StringComparison.OrdinalIgnoreCase, out var sToken))
+                            serverPath = sToken.ToString();
+                        if (selfObj.TryGetValue("TemplateImageLocalPath", StringComparison.OrdinalIgnoreCase, out var lToken))
+                            localPath = lToken.ToString();
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[Error] 경로 탐색 실패: {ex.Message}");
+            }
+
+            if (string.IsNullOrWhiteSpace(serverPath) && string.IsNullOrWhiteSpace(localPath))
+            {
+                return; // 조용히 종료 (아직 설정 안 된 경우)
+            }
+
+            try
+            {
+                BitmapSource loadedImage = null;
+
+                // Priority 1: Local File
+                if (!string.IsNullOrWhiteSpace(localPath) && File.Exists(localPath))
+                {
+                    await Application.Current.Dispatcher.InvokeAsync(() =>
+                    {
+                        loadedImage = LoadBitmapFromPath(localPath);
+                    });
+                }
+                // Priority 2: Server Download
+                else if (!string.IsNullOrWhiteSpace(serverPath))
+                {
+                    var imageBytes = await _imageUploadService.DownloadImageAsync(serverPath);
+                    if (imageBytes != null)
+                    {
+                        await Application.Current.Dispatcher.InvokeAsync(() =>
+                        {
+                            loadedImage = LoadBitmapFromBytes(imageBytes);
+                        });
+                    }
+                }
+
+                if (loadedImage != null)
+                {
+                    await Application.Current.Dispatcher.InvokeAsync(() => DisplayImage = loadedImage);
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"이미지 로드 중 오류: {ex.Message}");
+            }
+        }
+
+        // ---------------------------------------------------------------------
+        // [2] 데이터 로드 (DB -> ViewModel)
+        // ---------------------------------------------------------------------
+        public void LoadData(Info info)
+        {
+            _currentInfo = info;
+
+            // JSON 파싱
+            var p = info.GetParams<BrightnessParams>();
+            Console.WriteLine("로드된 파라미터: " + info.Parameters?.ToString(Formatting.None));
+
+            if (p == null)
+            {
+                // JArray나 다른 형식이면 호환성 처리
+                if (info.Parameters != null && info.Parameters.Type == JTokenType.Array)
+                {
+                    var list = info.Parameters.ToObject<List<BrightnessItem>>() ?? new List<BrightnessItem>();
+                    p = new BrightnessParams { RoiList = list };
+                }
+                else
+                {
+                    p = new BrightnessParams();
+                }
+            }
+            else if (p.RoiList == null)
+            {
+                p.RoiList = new List<BrightnessItem>();
+            }
+
+            Rois.Clear();
+            if (p.RoiList != null && p.RoiList.Count > 0)
+            {
+                foreach (var brightness in p.RoiList)
+                {
+                    if (brightness.Roi == null) brightness.Roi = new RoiData();
+
+                    // ID/Name 없으면 자동 부여
+                    if (string.IsNullOrWhiteSpace(brightness.Roi.Id)) brightness.Roi.Id = GetNextRoiId();
+                    if (string.IsNullOrWhiteSpace(brightness.Roi.Name)) brightness.Roi.Name = GetNextRoiName();
+
+                    Rois.Add(brightness);
+                }
+            }
+
+            if (Rois.Count > 0) SelectedRoi = Rois[0];
+
+            // 이미지 로드 시작
+            Task.Run(async () => await LoadReferenceImage());
+        }
+
+        // ---------------------------------------------------------------------
+        // [3] ROI 관리 (추가/삭제/ID생성)
+        // ---------------------------------------------------------------------
+
+        // [New] 마우스 드래그로 ROI 추가 (View에서 호출)
+        public void AddNewRoiFromDrag(int x, int y, int w, int h)
+        {
+            if (w <= 0 || h <= 0) return;
+
+            var newRoi = new BrightnessItem
+            {
+                Roi = new RoiData
+                {
+                    Id = GetNextRoiId(),
+                    Name = GetNextRoiName(),
+                    X = x,
+                    Y = y,
+                    W = w,
+                    H = h
+                },
+                RgbMin = 0.0,
+                RgbMax = 60.0
+            };
+
+            Rois.Add(newRoi);
+            SelectedRoi = newRoi;
+            Console.WriteLine($"[ViewModel] ROI Added: {x},{y} {w}x{h}");
+        }
+
+        [RelayCommand]
+        private void AddRoi()
+        {
+            // 버튼으로 추가 시 기본 위치(0,0)에 생성
+            AddNewRoiFromDrag(50, 50, 200, 200);
+        }
+
+        [RelayCommand]
+        private void RemoveRoi()
+        {
+            if (SelectedRoi != null)
+            {
+                Rois.Remove(SelectedRoi);
+                SelectedRoi = Rois.FirstOrDefault();
+            }
+        }
+
+        private string GetNextRoiId()
+        {
+            int max = 0;
+            foreach (var item in Rois)
+            {
+                var id = item?.Roi?.Id;
+                if (string.IsNullOrEmpty(id)) continue;
+
+                // 숫자 추출 (rgb_01 -> 1)
+                var digits = new string(id.Where(char.IsDigit).ToArray());
+                if (int.TryParse(digits, out int n))
+                {
+                    if (n > max) max = n;
+                }
+            }
+            return $"rgb_{max + 1:00}";
+        }
+
+        private string GetNextRoiName()
+        {
+            // ID와 동일한 로직으로 카운팅
+            int max = 0;
+            foreach (var item in Rois)
+            {
+                var name = item?.Roi?.Name;
+                if (string.IsNullOrEmpty(name)) continue;
+
+                var digits = new string(name.Where(char.IsDigit).ToArray());
+                if (int.TryParse(digits, out int n))
+                {
+                    if (n > max) max = n;
+                }
+            }
+            return $"RGB ROI {max + 1}";
+        }
+
+        // ---------------------------------------------------------------------
+        // [4] 저장 및 닫기
+        // ---------------------------------------------------------------------
+        [RelayCommand]
+        private async Task Save(Window window)
+        {
+            if (_currentInfo == null) return;
+
+            JObject existingParams = _currentInfo.Parameters as JObject ?? new JObject();
+
+            // 1. 현재 ROI 리스트 저장
+            var brightnessParams = new BrightnessParams
+            {
+                RoiList = Rois.ToList()
+            };
+
+            var newJson = JObject.FromObject(brightnessParams);
+
+            // 2. 기존 데이터와 병합 (이미지 경로 등 유지)
+            existingParams.Merge(newJson, new JsonMergeSettings
+            {
+                MergeArrayHandling = MergeArrayHandling.Replace
+            });
+
+            _currentInfo.Parameters = existingParams;
+
+            // Console.WriteLine("저장할 JSON: " + _currentInfo.Parameters);
+
+            // DB 업데이트 호출
+            var updatedInfo = await _infoService.UpdateInfoAsync(_currentInfo);
+            if (updatedInfo == null)
+            {
+                MessageBox.Show("저장 중 오류가 발생했습니다.", "오류", MessageBoxButton.OK, MessageBoxImage.Error);
+                return;
+            }
+
+            MessageBox.Show("설정이 저장되었습니다.");
+            WeakReferenceMessenger.Default.Send(new CloseWindowMessage(true));
+        }
+
+        [RelayCommand]
+        private void Close(Window window)
+        {
+            WeakReferenceMessenger.Default.Send(new CloseWindowMessage(false));
+        }
+
+        // ---------------------------------------------------------------------
+        // [5] 테스트 실행 (Vision Engine 연동)
+        // ---------------------------------------------------------------------
+        [RelayCommand]
+        private async Task Test()
+        {
+            if (DisplayImage == null)
+            {
+                MessageBox.Show("이미지가 없습니다.");
+                return;
+            }
+
+            if (Rois.Count == 0)
+            {
+                MessageBox.Show("검사할 ROI 영역이 없습니다.");
+                return;
+            }
+
+            // TODO: 실제 VisionService 호출
+            // var result = await _visionService.RunBrightnessCheck(DisplayImage, Rois.ToList());
+
+            // [임시] 테스트 시뮬레이션
+            await Task.Delay(500); // 검사하는 척 대기
+            foreach (var roi in Rois)
+            {
+                // 랜덤하게 OK/NG 표시 (나중에 UI에 바인딩할 결과 속성 필요)
+                Console.WriteLine($"[Test] ROI {roi.Roi.Id} 검사 완료 -> RGB: {(roi.RgbMin + roi.RgbMax) / 2:F1} (OK)");
+            }
+
+            MessageBox.Show("테스트 검사가 완료되었습니다.\n(결과는 콘솔 출력 확인)");
+        }
+
+        // ---------------------------------------------------------------------
+        // [Helpers] 이미지 로드 유틸
+        // ---------------------------------------------------------------------
+        private BitmapImage LoadBitmapFromPath(string path)
+        {
+            try
+            {
+                var bmp = new BitmapImage();
+                bmp.BeginInit();
+                bmp.UriSource = new Uri(path, UriKind.Absolute);
+                bmp.CacheOption = BitmapCacheOption.OnLoad;
+                bmp.EndInit();
+                bmp.Freeze();
+                return bmp;
+            }
+            catch { return null; }
+        }
+
+        private BitmapImage LoadBitmapFromBytes(byte[] bytes)
+        {
+            try
+            {
+                using (var ms = new MemoryStream(bytes))
+                {
+                    var bmp = new BitmapImage();
+                    bmp.BeginInit();
+                    bmp.StreamSource = ms;
+                    bmp.CacheOption = BitmapCacheOption.OnLoad;
+                    bmp.EndInit();
+                    bmp.Freeze();
+                    return bmp;
+                }
+            }
+            catch { return null; }
+        }
+    }
+}
