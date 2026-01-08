@@ -8,6 +8,7 @@ using Vision_Client.Models;
 
 namespace Vision_Client.Models
 {
+    // 검사 파라미터 형식 모음
     // 관심영역(ROI) 데이터 형식
     public partial class RoiData : ObservableObject
     {

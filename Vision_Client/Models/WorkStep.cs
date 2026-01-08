@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 
 namespace Vision_Client.Models
 {
+    // 작업 단계 정보
     public class WorkStep
     {
         public int StepNumber { get; set; }

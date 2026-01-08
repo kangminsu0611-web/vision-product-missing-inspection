@@ -2,6 +2,7 @@ using System;
 
 namespace Vision_Client.Models
 {
+    // 관심 영역(ROI) 설정 정보
     public class ROISetting
     {
         public int? RoiId { get; set; }

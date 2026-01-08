@@ -10,6 +10,8 @@ using Vision_Client.Models;
 
 namespace Vision_Client.Services
 {
+    // ========     코드 리팩토링 필요!!     ========
+
     public class InspectionService
     {
         private readonly string _apiBaseUrl = Constants.ApiBaseUrl;

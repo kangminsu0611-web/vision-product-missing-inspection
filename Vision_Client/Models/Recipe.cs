@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 
 namespace Vision_Client.Models
 {
+    // 레시피 정보
     public class Recipe : IModel
     {
         [JsonProperty("recipe_id")]

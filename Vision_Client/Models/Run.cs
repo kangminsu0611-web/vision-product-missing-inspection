@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 
 namespace Vision_Client.Models
 {
+    // 검사 실행 정보
     public class Run
     {
         [JsonProperty("run_id")]

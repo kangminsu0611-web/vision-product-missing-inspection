@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 
 namespace Vision_Client.Models
 {
+    // 검사 결과 정보
     public class Result
     {
         [JsonProperty("single_inspect_id")]

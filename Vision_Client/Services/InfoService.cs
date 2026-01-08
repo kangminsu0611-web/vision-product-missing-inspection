@@ -15,6 +15,7 @@ namespace Vision_Client.Services
         private readonly string _apiUrl = $"{Constants.ApiBaseUrl}/infos";
         private static readonly HttpClient _client = new HttpClient();
 
+        // 레시피 Id로 검사 정보 리스트 조회
         public async Task<List<Info>> GetInfosByRecipeIdAsync(int recipeId)
         {
             string url = $"{Constants.ApiBaseUrl}/recipes/{recipeId}/infos/";
@@ -79,6 +80,7 @@ namespace Vision_Client.Services
             }
         }
 
+        // 서버에 검사 삭제 요청
         public async Task<bool> DeleteInfoAsync(int id)
         {
             try

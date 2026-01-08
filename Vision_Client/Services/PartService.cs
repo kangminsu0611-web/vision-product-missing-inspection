@@ -10,6 +10,9 @@ using Vision_Client.Models;
 
 namespace Vision_Client.Services
 {
+    /// <summary>
+    /// 부품(Part) 관련 서비스 CRUD
+    /// </summary> 
     public class PartService
     {
         private readonly string _apiUrl = $"{Constants.ApiBaseUrl}/parts";

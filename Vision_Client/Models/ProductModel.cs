@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 
 namespace Vision_Client.Models
 {
+    // 제품 모델 정보
     public class ProductModel : IModel
     {
         [JsonProperty("model_id")]
