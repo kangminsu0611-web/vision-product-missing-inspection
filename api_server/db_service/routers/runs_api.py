@@ -132,6 +132,8 @@ async def run_inspection(run: schemas.InspectionRunCreate, db: Session = Depends
                 execution_logs.append(log_msg)
                 result_image_data = None
 
+        # 현재 결과 이미지는 서버 X 클라이언트에서 저장함 (Windows 경로 직접 접근 가능하며 ) -  ResultImageSaveService.cs에서 확인
+
         # 8. 응답 생성
         response_data = {
             "run_id": db_run.run_id,

@@ -71,9 +71,7 @@ namespace Vision_Client.Models
     // 결과 저장용 파라미터 형식
     public class SaveParams
     {
-        // 최소 구조 - 나중에 기능 추가 예정
         public string SavePath { get; set; } = "";
-        public string FileFormat { get; set; } = "JSON";
     }
 
     // 검사 실행용 파라미터 형식

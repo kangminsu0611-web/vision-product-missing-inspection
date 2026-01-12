@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using System;
@@ -100,6 +100,10 @@ namespace Vision_Client.ViewModels
                     MessageBox.Show("삭제되었습니다.");
                     await Search(); // 성공하면 새로고침
                     ClearInput();   // 입력창 비우기
+                }
+                else
+                {
+                    MessageBox.Show("삭제에 실패했습니다.", "오류", MessageBoxButton.OK, MessageBoxImage.Error);
                 }
             }
         }

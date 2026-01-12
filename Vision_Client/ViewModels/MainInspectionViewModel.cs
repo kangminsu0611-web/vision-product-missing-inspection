@@ -424,8 +424,13 @@ namespace Vision_Client.ViewModels
                 // 8. 통계 데이터 갱신 (검사 실행 후 통계 업데이트)
                 await LoadStatisticsAsync();
 
-                // 8. Save 항목이 있으면 결과 이미지 저장 (나중에 구현)
-                // TODO: Recipe의 Info 목록에서 Save 타입이 있는지 확인하고 저장
+                // 9. Save 항목이 있으면 결과 이미지를 클라이언트에 저장
+                var resultImageSaveService = new ResultImageSaveService();
+                await resultImageSaveService.SaveResultImageIfNeededAsync(
+                    CurrentRecipe.Id,
+                    CurrentModel?.Name ?? "UnknownModel",
+                    runResult,
+                    testImageLocalPath);
             }
             catch (Exception ex)
             {
@@ -499,6 +504,5 @@ namespace Vision_Client.ViewModels
                 TotalCount = 0;
             }
         }
-
     }
 }

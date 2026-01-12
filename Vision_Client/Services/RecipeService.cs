@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Input;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
@@ -76,18 +76,42 @@ namespace Vision_Client.Services
             }
         }
 
-        public async Task<bool> DeleteRecipeAsync(int id)
+        public async Task<(bool success, string? errorMessage)> DeleteRecipeAsync(int id)
         {
             try
             {
                 HttpResponseMessage response = await _client.DeleteAsync($"{_apiUrl}/{id}");
-                response.EnsureSuccessStatusCode();
-                return true;
+                
+                if (!response.IsSuccessStatusCode)
+                {
+                    var errorContent = await response.Content.ReadAsStringAsync();
+                    // FastAPI 에러 응답에서 detail 메시지 추출 시도
+                    string errorMessage = errorContent;
+                    try
+                    {
+                        var errorJson = JsonConvert.DeserializeObject<dynamic>(errorContent);
+                        if (errorJson?.detail != null)
+                        {
+                            errorMessage = errorJson.detail.ToString();
+                        }
+                    }
+                    catch
+                    {
+                        // JSON 파싱 실패 시 원본 메시지 사용
+                    }
+                    return (false, errorMessage);
+                }
+                
+                return (true, null);
+            }
+            catch (HttpRequestException ex)
+            {
+                return (false, $"서버 연결 오류: {ex.Message}");
             }
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"에러 발생: {ex.Message}");
-                return false;
+                return (false, $"삭제 중 오류 발생: {ex.Message}");
             }
         }
 

@@ -27,8 +27,17 @@ class SaveImageRequest(BaseModel):
 
 
 @router.post("/upload-image")
-async def upload_image(file: UploadFile = File(...)):
-    """이미지 파일을 업로드하고 서버 경로를 반환"""
+async def upload_image(
+    file: UploadFile = File(...),
+    is_reference: bool = Query(False, description="기준 이미지 여부"),
+    model_name: Optional[str] = Query(None, description="모델명 (기준 이미지인 경우 필수)"),
+    recipe_name: Optional[str] = Query(None, description="레시피명 (기준 이미지인 경우 필수)")
+):
+    """이미지 파일을 업로드하고 서버 경로를 반환
+    
+    - 테스트 이미지: /app/images/{filename}
+    - 기준 이미지: /app/images/{모델명}_{레시피명}/{filename}
+    """
     try:
         allowed_extensions = {".jpg", ".jpeg", ".png", ".bmp", ".tiff"}
         file_ext = os.path.splitext(file.filename)[1].lower()
@@ -39,13 +48,31 @@ async def upload_image(file: UploadFile = File(...)):
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         unique_id = str(uuid.uuid4())[:8]
         filename = f"{timestamp}_{unique_id}{file_ext}"
-        file_path = os.path.join(IMAGES_DIR, filename)
+        
+        # 기준 이미지인 경우 레시피별 폴더에 저장
+        if is_reference:
+            if not model_name or not recipe_name:
+                raise HTTPException(status_code=400, detail="기준 이미지 업로드 시 모델명과 레시피명이 필요합니다.")
+            
+            # 폴더명 생성: {모델명}_{레시피명} (특수문자 제거)
+            folder_name = f"{model_name}_{recipe_name}"
+            # 파일명에 사용할 수 없는 문자 제거
+            import re
+            folder_name = re.sub(r'[<>:"/\\|?*]', '_', folder_name)
+            
+            reference_dir = os.path.join(IMAGES_DIR, folder_name)
+            os.makedirs(reference_dir, exist_ok=True)
+            
+            file_path = os.path.join(reference_dir, filename)
+            server_path = f"/app/images/{folder_name}/{filename}"
+        else:
+            # 테스트 이미지는 기존처럼 /app/images/에 저장
+            file_path = os.path.join(IMAGES_DIR, filename)
+            server_path = f"/app/images/{filename}"
 
         with open(file_path, "wb") as f:
             content = await file.read()
             f.write(content)
-
-        server_path = f"/app/images/{filename}"
 
         return JSONResponse(content={
             "success": True,
@@ -81,8 +108,30 @@ async def upload_image_base64(image_data: ImageData):
 
 
 @router.get("/image")
-async def get_reference_image(filename: str = Query(..., description="불러올 이미지 파일명")):
-    file_path = os.path.join(IMAGES_DIR, filename)
+async def get_reference_image(
+    filename: str = Query(..., description="불러올 이미지 파일명"),
+    model_name: Optional[str] = Query(None, description="모델명 (기준 이미지인 경우)"),
+    recipe_name: Optional[str] = Query(None, description="레시피명 (기준 이미지인 경우)")
+):
+    """이미지 파일 조회
+    
+    - 기준 이미지: /app/images/{모델명}_{레시피명}/{filename} 우선 검색
+    - 없으면: /app/images/{filename} 검색
+    """
+    file_path = None
+    
+    # 기준 이미지인 경우 레시피별 폴더에서 먼저 검색
+    if model_name and recipe_name:
+        import re
+        folder_name = re.sub(r'[<>:"/\\|?*]', '_', f"{model_name}_{recipe_name}")
+        reference_path = os.path.join(IMAGES_DIR, folder_name, filename)
+        if os.path.exists(reference_path):
+            file_path = reference_path
+    
+    # 기준 이미지 폴더에서 찾지 못했거나 파라미터가 없는 경우 기본 경로에서 검색
+    if not file_path:
+        file_path = os.path.join(IMAGES_DIR, filename)
+    
     if not os.path.exists(file_path):
         raise HTTPException(status_code=404, detail="해당 이미지를 찾을 수 없습니다.")
     return FileResponse(file_path)
@@ -109,9 +158,28 @@ async def save_result_image(request: SaveImageRequest):
         raise HTTPException(status_code=500, detail=f"결과 이미지 저장 중 오류 발생: {str(e)}")
 
 
-@router.get("/images/{filename}")
+@router.get("/images/{filename:path}")
 async def get_image(filename: str):
+    """이미지 파일 조회 (경로 포함 가능)
+    
+    - /images/{filename} - 기본 이미지
+    - /images/{모델명}_{레시피명}/{filename} - 기준 이미지
+    """
+    # 경로 구분자 정규화
+    filename = filename.replace('\\', '/')
+    
+    # 상위 디렉토리 접근 방지
+    if '..' in filename:
+        raise HTTPException(status_code=400, detail="잘못된 경로입니다.")
+    
     file_path = os.path.join(IMAGES_DIR, filename)
+    
+    # 경로가 IMAGES_DIR 밖으로 나가는지 확인
+    file_path = os.path.normpath(file_path)
+    images_dir = os.path.normpath(IMAGES_DIR)
+    if not file_path.startswith(images_dir):
+        raise HTTPException(status_code=400, detail="잘못된 경로입니다.")
+    
     if not os.path.exists(file_path):
         raise HTTPException(status_code=404, detail="이미지를 찾을 수 없습니다.")
     return FileResponse(file_path, media_type="image/jpeg")

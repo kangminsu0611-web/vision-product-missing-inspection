@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Win32;
 using Newtonsoft.Json;
@@ -21,6 +21,7 @@ namespace Vision_Client.ViewModels.InspectionSettings
     public partial class PatternInspectionViewModel : ObservableObject
     {
         private Info _currentInfo; // 원본 정보 (저장할 때 씀)
+        private List<Info> _workList; // WorkEditViewModel의 WorkList (로컬 메모리)
         private readonly InfoService _infoService = new InfoService();
         private readonly ImageUploadService _imageUploadService = new ImageUploadService();
 
@@ -100,9 +101,20 @@ namespace Vision_Client.ViewModels.InspectionSettings
 
             try
             {
-                // 1. 같은 레시피의 'image'(기준 이미지 설정) 단계 찾기
-                var allSteps = await _infoService.GetInfosByRecipeIdAsync(_currentInfo.RecipeId);
-                var refImageStep = allSteps.FirstOrDefault(x => x.InspectionType == "image");
+                Info refImageStep = null;
+
+                // 1. 우선순위: WorkList(로컬 메모리)에서 찾기
+                if (_workList != null && _workList.Count > 0)
+                {
+                    refImageStep = _workList.FirstOrDefault(x => x.InspectionType == "image");
+                }
+
+                // 2. WorkList에 없으면 DB에서 가져오기
+                if (refImageStep == null)
+                {
+                    var allSteps = await _infoService.GetInfosByRecipeIdAsync(_currentInfo.RecipeId);
+                    refImageStep = allSteps.FirstOrDefault(x => x.InspectionType == "image");
+                }
 
                 if (refImageStep != null && refImageStep.Parameters is JObject obj)
                 {
@@ -173,9 +185,10 @@ namespace Vision_Client.ViewModels.InspectionSettings
         // ---------------------------------------------------------------------
         // [2] 데이터 로드 (DB -> ViewModel)
         // ---------------------------------------------------------------------
-        public void LoadData(Info info)
+        public void LoadData(Info info, List<Info> workList = null)
         {
             _currentInfo = info;
+            _workList = workList; // WorkEditViewModel의 WorkList 전달
 
             // JSON 파싱
             var p = info.GetParams<PatternParams>();

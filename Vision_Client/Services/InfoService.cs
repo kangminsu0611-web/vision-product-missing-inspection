@@ -60,23 +60,31 @@ namespace Vision_Client.Services
         }
 
         // 서버에 업데이트 요청, 서버가 업데이트된 객체를 반환하면 동기화
-        public async Task<Info?> UpdateInfoAsync(Info updateInfo)
+        public async Task<(Info? result, string? errorMessage)> UpdateInfoAsync(Info updateInfo)
         {
             try
             {
                 var jsonContent = JsonConvert.SerializeObject(updateInfo);
-                System.Diagnostics.Debug.WriteLine($"[Update 요청] {jsonContent}");
                 var content = new StringContent(jsonContent, Encoding.UTF8, "application/json");
                 HttpResponseMessage response = await _client.PutAsync($"{_apiUrl}/{updateInfo.Id}", content);
-                response.EnsureSuccessStatusCode();
+                
+                if (!response.IsSuccessStatusCode)
+                {
+                    var errorContent = await response.Content.ReadAsStringAsync();
+                    return (null, $"서버 오류 ({(int)response.StatusCode}): {errorContent}");
+                }
+                
                 var respJson = await response.Content.ReadAsStringAsync();
-                System.Diagnostics.Debug.WriteLine($"[Update 응답] {respJson}");
-                return JsonConvert.DeserializeObject<Info>(respJson) ?? updateInfo;
+                var result = JsonConvert.DeserializeObject<Info>(respJson) ?? updateInfo;
+                return (result, null);
+            }
+            catch (HttpRequestException ex)
+            {
+                return (null, $"서버 연결 오류: {ex.Message}");
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"UpdateInfoAsync 에러: {ex.Message}");
-                return null;
+                return (null, $"저장 중 오류 발생: {ex.Message}");
             }
         }
 
@@ -86,37 +94,41 @@ namespace Vision_Client.Services
             try
             {
                 HttpResponseMessage response = await _client.DeleteAsync($"{_apiUrl}/{id}");
-                response.EnsureSuccessStatusCode();
-                return true;
+                return response.IsSuccessStatusCode;
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"DeleteInfoAsync 에러: {ex.Message}");
+                System.Diagnostics.Debug.WriteLine($"DeleteInfoAsync 오류: {ex.Message}");
                 return false;
             }
         }
 
         // 전체 저장: 삭제 -> 생성 -> 수정 순으로 처리. 생성 시 서버가 반환한 Id를 로컬 객체에 반영.
-        public async Task<bool> SaveAllAsync(int recipeId, List<Info> infos, List<Info>? removedInfos = null)
+        // 반환값: (성공 여부, 삭제 실패 목록)
+        public async Task<(bool success, List<Info> failedDeletes)> SaveAllAsync(int recipeId, List<Info> infos, List<Info>? removedInfos = null)
         {
+            List<Info> failedDeletes = new List<Info>();
+            
             try
             {
                 // 삭제 처리 (서버에 존재하던 항목만)
-                if (removedInfos != null)
+                if (removedInfos != null && removedInfos.Count > 0)
                 {
                     foreach (var r in removedInfos.Where(x => x.Id > 0))
                     {
-                        await DeleteInfoAsync(r.Id);
+                        bool deleteSuccess = await DeleteInfoAsync(r.Id);
+                        if (!deleteSuccess)
+                        {
+                            failedDeletes.Add(r);
+                        }
                     }
                 }
 
                 // 생성 및 수정 처리
                 foreach (var info in infos)
                 {
-                    Console.WriteLine($"저장 처리 중인 Info: Id={info.Id}, Name={info.Name}");
                     if (info.Id <= 0)
                     {
-                        Console.WriteLine($"생성 요청 Info: Name={info.Name}");
                         var created = await CreateInfoAsync(info);
                         if (created != null)
                         {
@@ -127,8 +139,7 @@ namespace Vision_Client.Services
                     }
                     else
                     {
-                        Console.WriteLine($"업데이트 요청 Info: Id={info.Id}, Name={info.Name}");
-                        var updated = await UpdateInfoAsync(info);
+                        var (updated, errorMessage) = await UpdateInfoAsync(info);
                         if (updated != null)
                         {
                             info.InspectionIndex = updated.InspectionIndex;
@@ -136,12 +147,12 @@ namespace Vision_Client.Services
                     }
                 }
 
-                return true;
+                return (true, failedDeletes);
             }
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"SaveAllAsync 에러: {ex.Message}");
-                return false;
+                return (false, failedDeletes);
             }
         }
     }

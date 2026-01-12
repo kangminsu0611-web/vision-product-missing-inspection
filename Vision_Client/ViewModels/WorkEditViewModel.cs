@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using System;
@@ -45,8 +45,6 @@ namespace Vision_Client.ViewModels
         [ObservableProperty]
         private int _currentInspectionId;
 
-        // 삭제 추적
-        private readonly List<Info> _removedInfos = new();
 
         private ProductModel _currentModel;
         private Recipe _currentRecipe;
@@ -207,16 +205,42 @@ namespace Vision_Client.ViewModels
             return sameCam.Max(x => x.InspectionIndex) + 1;
         }
 
+        // 삭제 추적 (Save 항목 외)
+        private readonly List<Info> _removedInfos = new();
+
         [RelayCommand]
-        private void RemoveStep(Info info)
+        private async Task RemoveStep(Info info)
         {
             if (info == null || !WorkList.Contains(info)) return;
 
-            if (info.Id > 0)
+            // 삭제 확인
+            var result = MessageBox.Show(
+                $"'{info.Name ?? info.InspectionType}' 항목을 삭제하시겠습니까?",
+                "삭제 확인",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Question);
+
+            if (result != MessageBoxResult.Yes)
             {
-                _removedInfos.Add(info);
+                return;
             }
 
+            // 서버에 저장된 항목(Id > 0)만 즉시 DB에서 삭제
+            if (info.Id > 0)
+            {
+                bool deleteSuccess = await _infoService.DeleteInfoAsync(info.Id);
+                if (!deleteSuccess)
+                {
+                    MessageBox.Show(
+                        $"항목 삭제에 실패했습니다.\n\n항목: {info.Name ?? info.InspectionType}",
+                        "오류",
+                        MessageBoxButton.OK,
+                        MessageBoxImage.Error);
+                    return;
+                }
+            }
+
+            // 리스트에서 제거
             WorkList.Remove(info);
 
             ReorderIndexesPerCamera();
@@ -225,11 +249,13 @@ namespace Vision_Client.ViewModels
 
         private void ReorderIndexesPerCamera()
         {
+            // UI에 표시된 순서대로 InspectionIndex 재정렬
             var grouped = WorkList.GroupBy(i => i.CameraId);
             foreach (var grp in grouped)
             {
                 int idx = 1;
-                foreach (var info in grp.OrderBy(i => i.InspectionIndex).ThenBy(i => i.Id))
+                // WorkList의 순서를 유지하면서 같은 카메라 그룹 내에서만 재정렬
+                foreach (var info in WorkList.Where(i => i.CameraId == grp.Key))
                 {
                     info.InspectionIndex = idx++;
                 }
@@ -246,7 +272,7 @@ namespace Vision_Client.ViewModels
                 try
                 {
                     var vm = new PatternInspectionViewModel();
-                    vm.LoadData(info);
+                    vm.LoadData(info, WorkList.ToList()); // WorkList 전달
                     Console.WriteLine("[Debug] PatternInspectionViewModel 데이터 로드 완료.");
                     var window = new PatternInspection();
                     window.DataContext = vm;
@@ -279,7 +305,7 @@ namespace Vision_Client.ViewModels
                 try
                 {
                     var vm = new BrightnessInspectionViewModel();
-                    vm.LoadData(info);
+                    vm.LoadData(info, WorkList.ToList()); // WorkList 전달
                     Console.WriteLine("[Debug] BrightnessInspectionViewModel 데이터 로드 완료.");
                     var window = new BrightnessInspection();
                     window.DataContext = vm;
@@ -308,16 +334,32 @@ namespace Vision_Client.ViewModels
                 }
             }
             else if (info.InspectionType == "Save")
+            // Save 설정 창 열기
             {
-                // 결과 저장 설정 창은 나중에 구현 예정
-                MessageBox.Show("결과 저장 설정 기능은 준비 중입니다.\n예상으론 아마 이미지 경로를 선택하게 만들 것 같습니다.");
+                try
+                {
+                    var vm = new SaveInspectionViewModel();
+                    vm.LoadData(info);
+                    Console.WriteLine("[Debug] SaveInspectionViewModel 데이터 로드 완료.");
+                    var window = new SaveInspection();
+                    window.DataContext = vm;
+
+                    bool? result = window.ShowDialog();
+
+                    Console.WriteLine($"[Debug] SaveInspection 창 닫힘. 결과: {result}");
+                    
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show($"결과 출력 설정 열기 실패: {ex.Message}");
+                }
             }
             else if (info.InspectionType == "image")
             {
                 try
                 {
                     var vm = new ReferenceImageViewModel();
-                    vm.LoadData(info);
+                    vm.LoadData(info, CurrentModelName, CurrentRecipeName);
 
                     var window = new ReferenceImageWindow();
                     window.DataContext = vm;
@@ -354,14 +396,30 @@ namespace Vision_Client.ViewModels
 
             try
             {
-                var success = await _infoService.SaveAllAsync(_currentRecipe.Id, WorkList.ToList(), _removedInfos);
+                // 저장 전에 모든 항목의 InspectionIndex를 올바르게 재정렬
+                ReorderIndexesPerCamera();
+
+                // Save 항목도 포함하여 모든 항목의 InspectionIndex를 업데이트
+                // Save 항목은 이미 DB에 저장되어 있지만, InspectionIndex가 업데이트되지 않았을 수 있음
+                var allInfosToSave = WorkList.ToList();
+                var (success, failedDeletes) = await _infoService.SaveAllAsync(_currentRecipe.Id, allInfosToSave, new List<Info>());
                 if (success)
                 {
                     // 저장 후 서버에서 재조회하여 정확한 Id/Index 반영
                     await LoadDataAsync(_currentModel, _currentRecipe);
-                    _removedInfos.Clear();
-                    MessageBox.Show("저장이 완료되었습니다.");
-                    window?.Close();
+                    
+                    // 삭제 실패한 항목이 있으면 알림 (현재는 발생하지 않지만 예외 처리용)
+                    if (failedDeletes.Count > 0)
+                    {
+                        string failedNames = string.Join(", ", failedDeletes.Select(f => f.Name ?? f.InspectionType));
+                        MessageBox.Show($"일부 항목 삭제에 실패했습니다:\n{failedNames}\n\n다시 시도해주세요.", 
+                            "경고", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    }
+                    else
+                    {
+                        MessageBox.Show("저장이 완료되었습니다.");
+                        window?.Close();
+                    }
                 }
                 else
                 {

@@ -31,3 +31,4 @@ services:
       - ./common:/app/common
       - ./api_server/db_service:/app
       - ./Data/images:/app/images
+      - ./Data:/app/Data  # 결과 이미지 저장을 위한 Data 폴더 전체 마운트

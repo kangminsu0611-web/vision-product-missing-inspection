@@ -57,10 +57,44 @@ namespace Vision_Client.Services
         }
 
         /// <summary>
-        /// 이미지 파일을 서버에 업로드하고 서버가 반환하는 정보(파일 경로, 파일명 등)를 포함한 응답을 반환
-        /// - 로컬 파일 경로가 존재하는지 검사
-        /// - Multipart/form-data 형식으로 파일 바이트를 전송
-        /// - 서버의 성공 응답(HTTP 2xx)을 확인하고, 응답 본문을 파싱하여 UploadResponse 객체로 반환
+        /// 기준 이미지를 레시피별 폴더에 업로드하고 서버 경로를 반환
+        /// </summary>
+        public async Task<UploadResponse?> UploadReferenceImageAsync(string imagePath, string modelName, string recipeName)
+        {
+            try
+            {
+                if (!File.Exists(imagePath))
+                {
+                    throw new FileNotFoundException($"이미지 파일을 찾을 수 없습니다: {imagePath}");
+                }
+
+                using (var content = new MultipartFormDataContent())
+                {
+                    var fileContent = new ByteArrayContent(await File.ReadAllBytesAsync(imagePath));
+                    fileContent.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("image/jpeg");
+
+                    var fileName = Path.GetFileName(imagePath);
+                    content.Add(fileContent, "file", fileName);
+                    
+                    // 모델명과 레시피명을 쿼리 파라미터로 전달
+                    var url = $"{_apiUrl}?is_reference=true&model_name={Uri.EscapeDataString(modelName)}&recipe_name={Uri.EscapeDataString(recipeName)}";
+
+                    var response = await _client.PostAsync(url, content);
+                    response.EnsureSuccessStatusCode();
+
+                    var responseContent = await response.Content.ReadAsStringAsync();
+                    return JsonConvert.DeserializeObject<UploadResponse>(responseContent);
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"기준 이미지 업로드 오류: {ex.Message}");
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// 테스트 이미지를 서버에 업로드하고 서버 경로를 반환
         /// </summary>
         public async Task<UploadResponse?> UploadImageAsync(string imagePath)
         {
@@ -124,14 +158,10 @@ namespace Vision_Client.Services
         }
 
         /// <summary>
-        /// 서버에서 이미지를 다운로드
-        /// - 매개변수 serverPath는 전체 URL(예: https://.../img.jpg) 또는 서버 내부 경로(예: /app/images/xxx.jpg)를 허용
-        /// - 전체 URL인 경우에는 해당 URL에서 직접 다운로드를 시도
-        /// - 내부 경로 형태이거나 직접 URL로 접근이 불가능한 경우에는 파일 이름을 추출하여
-        ///   ApiBaseUrl에서 제공하는 이미지 전송 엔드포인트(/image?filename={filename})로 요청을 시도
-        /// - 반환값은 이미지의 바이트 배열이며, 실패 시 null을 반환
+        /// 서버에서 이미지 다운로드
+        /// Accepts either a full URL or a server path (e.g. /app/images/xxx.jpg or /app/images/{모델명}_{레시피명}/xxx.jpg).
         /// </summary>
-        public async Task<byte[]?> DownloadImageAsync(string serverPath)
+        public async Task<byte[]?> DownloadImageAsync(string serverPath, string modelName = "", string recipeName = "")
         {
             try
             {
@@ -141,30 +171,53 @@ namespace Vision_Client.Services
                     return null;
                 }
 
-                // serverPath가 전체 URL처럼 보이면 우선 해당 URL로 바로 시도
-                string[] tryUrls;
+                // If serverPath looks like a full URL, try it directly
                 if (Uri.IsWellFormedUriString(serverPath, UriKind.Absolute))
                 {
-                    tryUrls = new[] { serverPath };
+                    var response = await _client.GetAsync(serverPath);
+                    if (response.IsSuccessStatusCode)
+                    {
+                        return await response.Content.ReadAsByteArrayAsync();
+                    }
                     return null;
                 }
                 else
                 {
-                    // 파일 이름을 추출하여 API의 파일 제공 엔드포인트로 요청
-                    // 경우에 따라 serverPath가 이미 "/images/.." 형태일 수 있으므로 직접 구성하는 로직을 추가할 수도 있음
-                    var filename = Path.GetFileName(serverPath);
-                    var url = $"{Constants.ApiBaseUrl}/image?filename={filename}";
+                    // 서버 경로 파싱: /app/images/{모델명}_{레시피명}/filename 또는 /app/images/filename
+                    string url;
+                    
+                    if (serverPath.Contains("/images/") && serverPath.Split(new[] { "/images/" }, StringSplitOptions.None).Length > 1)
+                    {
+                        // 경로에 /images/가 포함된 경우, 그 뒤의 경로를 사용
+                        var pathAfterImages = serverPath.Split(new[] { "/images/" }, StringSplitOptions.None)[1];
+                        // /app/images/ 제거하고 /images/로 시작하는 경로로 변환
+                        url = $"{Constants.ApiBaseUrl}/images/{pathAfterImages}";
+                    }
+                    else
+                    {
+                        // 기본 경로인 경우 filename만 추출
+                        var filename = Path.GetFileName(serverPath);
+                        
+                        // 기준 이미지인 경우 모델명과 레시피명으로 경로 구성 시도
+                        if (!string.IsNullOrWhiteSpace(modelName) && !string.IsNullOrWhiteSpace(recipeName))
+                        {
+                            var folderName = $"{modelName}_{recipeName}";
+                            url = $"{Constants.ApiBaseUrl}/images/{folderName}/{filename}";
+                        }
+                        else
+                        {
+                            // 기존 방식: /image?filename=xxx
+                            url = $"{Constants.ApiBaseUrl}/image?filename={filename}";
+                            if (!string.IsNullOrWhiteSpace(modelName) && !string.IsNullOrWhiteSpace(recipeName))
+                            {
+                                url += $"&model_name={Uri.EscapeDataString(modelName)}&recipe_name={Uri.EscapeDataString(recipeName)}";
+                            }
+                        }
+                    }
 
                     Debug.WriteLine($"이미지 다운로드 요청: {url}");
 
                     var response = await _client.GetAsync(url);
-                    //// serverPath에 이미 "/images/"와 같은 공개 경로가 포함되어 있다면
-                    //// ApiBaseUrl과 결합하여 절대 URL을 만들어 시도할 수 있음
-                    //// 예: serverPath가 "/images/abc.jpg"이면 Constants.ApiBaseUrl.TrimEnd('/') + serverPath 로 시도
-                    //string maybeDirect = serverPath.StartsWith("/") ? Constants.ApiBaseUrl.TrimEnd('/') + serverPath : serverPath;
-
-                    //tryUrls = new[] { maybeDirect, url };
-
                     if (!response.IsSuccessStatusCode)
                     {
                         Debug.WriteLine($"다운로드 실패: {response.StatusCode}");

@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 from typing import List, Optional
 
-import crud, database
+import crud, database, tables
 from common import schemas
 
 ''' 레시피 테이블에 접근하여 데이터 처리하는 API 목록 '''
@@ -93,8 +93,18 @@ def delete_recipe(recipe_id: int, model_id: Optional[int] = None, db: Session = 
             raise HTTPException(status_code=404, detail="해당 레시피가 존재하지 않습니다.")
 
     try:
-        deleted = crud.delete_recipe(db, recipe_id=recipe_id)
-        return deleted
+        # 검사 정보 삭제 후 레시피 삭제 (트랜잭션으로 묶기)
+        inspection_infos = crud.get_inspection_infos_by_recipe(db, recipe_id=recipe_id)
+        for info in inspection_infos:
+            db.delete(info)
+        
+        # 레시피 삭제
+        db.delete(db_recipe)
+        
+        # 한 번에 commit
+        db.commit()
+        
+        return db_recipe
     except IntegrityError:
         db.rollback()
         raise HTTPException(

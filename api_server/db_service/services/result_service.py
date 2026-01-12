@@ -50,21 +50,23 @@ def process_and_save_results(db, db_run: tables.InspectionRuns, recipe: tables.R
                 if not db_result.result:
                     final_result_is_ok = False
 
-                crud.increase_summary_count(
-                    db=db,
-                    model_id=recipe.model_id,
-                    hour=target_hour,
-                    is_ok=db_result.result
-                )
-
                 saved_results.append(db_result)
             except Exception:
                 final_result_is_ok = False
                 traceback.print_exc()
                 continue
 
+    # Run의 overall_result 설정
     db_run.overall_result = final_result_is_ok
     db.commit()
     db.refresh(db_run)
+
+    # Run 하나당 통계 1번만 증가
+    crud.increase_summary_count(
+        db=db,
+        model_id=recipe.model_id,
+        hour=target_hour,
+        is_ok=final_result_is_ok
+    )
 
     return ("OK" if final_result_is_ok else "NG"), saved_results

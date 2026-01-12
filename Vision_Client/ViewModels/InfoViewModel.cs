@@ -98,7 +98,7 @@ namespace Vision_Client.ViewModels
 
             item.ParameterList = new List<ParameterItem>(SelectedItem.ParameterList);
 
-            var result = await _infoService.UpdateInfoAsync(item);
+            var (result, errorMessage) = await _infoService.UpdateInfoAsync(item);
             return result != null;
         }
 

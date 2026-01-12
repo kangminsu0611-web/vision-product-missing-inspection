@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using Newtonsoft.Json.Linq;
@@ -56,12 +56,7 @@ namespace Vision_Client.ViewModels
         protected override void OnItemSelected(Recipe item)
         {
             base.OnItemSelected(item);
-
-            if (item != null)
-            {
-                WeakReferenceMessenger.Default.Send(new RecipeSelectedMessage(item, _currentModel));
-                WeakReferenceMessenger.Default.Send(new RecipeSelectedMessage(item, _currentModel));
-            }
+            // "선택 적용" 버튼을 눌러 메인 화면에 반영
         }
 
         [RelayCommand]
@@ -107,8 +102,8 @@ namespace Vision_Client.ViewModels
                 return;
             }
 
-            // 메인 화면이나 시스템 설정에 "이 레시피 쓸 거야!" 라고 알림
-            WeakReferenceMessenger.Default.Send(new RecipeAppliedMessage(this.SelectedItem, _currentModel));
+            // "선택 적용" 버튼 클릭 시 메인 화면에 레시피 적용
+            WeakReferenceMessenger.Default.Send(new RecipeSelectedMessage(this.SelectedItem, _currentModel));
 
             window?.Close();
         }
@@ -139,7 +134,12 @@ namespace Vision_Client.ViewModels
 
         protected override async Task<bool> DeleteToApi(int id)
         {
-            return await _recipeService.DeleteRecipeAsync(id);
+            var (success, errorMessage) = await _recipeService.DeleteRecipeAsync(id);
+            if (!success && !string.IsNullOrWhiteSpace(errorMessage))
+            {
+                MessageBox.Show(errorMessage, "삭제 실패", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+            return success;
         }
 
     }
