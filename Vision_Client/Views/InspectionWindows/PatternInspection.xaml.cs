@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -11,9 +11,9 @@ using CommunityToolkit.Mvvm.Messaging;
 using Vision_Client.Common.Messages;
 using Vision_Client.Helpers; // [중요] 헬퍼 추가
 
-namespace Vision_Client.Views.Windows.InspectionWindows
+namespace Vision_Client.Views.InspectionWindows
 {
-    public partial class BrightnessInspection : Window
+    public partial class PatternInspection : Window
     {
         // [상태 변수]
         private bool _isDrawingNew = false; // 새 영역 그리는 중
@@ -23,16 +23,16 @@ namespace Vision_Client.Views.Windows.InspectionWindows
         private Point _moveStartMousePoint; // 이동 시작 마우스 위치 (화면좌표)
         private Point _moveStartRoiPos;     // 이동 시작 시 ROI 원래 위치 (이미지좌표)
 
-        private BrightnessInspectionViewModel _viewModel;
+        private PatternInspectionViewModel _viewModel;
 
-        public BrightnessInspection()
+        public PatternInspection()
         {
             InitializeComponent();
 
             // 1. ViewModel 연결
             this.DataContextChanged += (s, e) =>
             {
-                if (this.DataContext is BrightnessInspectionViewModel vm)
+                if (this.DataContext is PatternInspectionViewModel vm)
                     _viewModel = vm;
             };
 
@@ -50,13 +50,13 @@ namespace Vision_Client.Views.Windows.InspectionWindows
                 }
             });
             
-            this.Loaded += BrightnessInspection_Loaded;
+            this.Loaded += PatternInspection_Loaded;
         }
 
-        private void BrightnessInspection_Loaded(object sender, RoutedEventArgs e)
+        private void PatternInspection_Loaded(object sender, RoutedEventArgs e)
         {
             // 로드 시 뷰모델 확보
-            if (this.DataContext is BrightnessInspectionViewModel vm)
+            if (this.DataContext is PatternInspectionViewModel vm)
             {
                 _viewModel = vm;
                 // (옵션) 이미지가 없으면 테스트용 이미지를 만들어서 넣어줌 (개발 편의용)
@@ -158,8 +158,8 @@ namespace Vision_Client.Views.Windows.InspectionWindows
         {
             var element = sender as FrameworkElement;
             
-            // 클릭된 요소가 BrightnessItem 데이터를 가지고 있는지 확인
-            if (element?.DataContext is BrightnessItem item && _viewModel != null)
+            // 클릭된 요소가 PatternItem 데이터를 가지고 있는지 확인
+            if (element?.DataContext is PatternItem item && _viewModel != null)
             {
                 _viewModel.SelectedRoi = item; // 선택된 아이템 갱신
 
@@ -177,7 +177,7 @@ namespace Vision_Client.Views.Windows.InspectionWindows
             if (!_isMovingRoi) return;
 
             var element = sender as FrameworkElement;
-            var item = element?.DataContext as BrightnessItem;
+            var item = element?.DataContext as PatternItem;
             if (item == null) return;
 
             // 1. 렌더링 정보 가져오기
@@ -222,7 +222,7 @@ namespace Vision_Client.Views.Windows.InspectionWindows
         private void ResizeThumb_DragDelta(object sender, DragDeltaEventArgs e)
         {
             var thumb = sender as Thumb;
-            var item = thumb?.DataContext as BrightnessItem;
+            var item = thumb?.DataContext as PatternItem;
             if (item == null) return;
 
             var info = TransformRoiHelper.GetRenderInfo(MainImage, ImageContainer.ActualWidth, ImageContainer.ActualHeight);
@@ -261,7 +261,7 @@ namespace Vision_Client.Views.Windows.InspectionWindows
         }
 
         // [테스트용] 이미지가 없을 때 회색 박스 그려주는 함수
-        private void CreateTestImage(BrightnessInspectionViewModel vm)
+        private void CreateTestImage(PatternInspectionViewModel vm)
         {
             int w = 800, h = 600;
             var dv = new DrawingVisual();
@@ -284,6 +284,16 @@ namespace Vision_Client.Views.Windows.InspectionWindows
         // 1. Window_SizeChanged 이벤트 핸들러 추가
         private void Window_SizeChanged(object sender, SizeChangedEventArgs e)
         {
+            //// 창 크기가 변할 때, 강제로 바인딩을 갱신시켜 ROI 위치를 재계산하게 함
+            //if (_viewModel != null)
+            //{
+            //    // 꼼수: ItemsSource를 잠시 null로 했다가 복구하면 강제로 다시 그림
+            //    // (가장 확실하고 단순한 방법)
+            //    var temp = _viewModel.Rois;
+            //    _viewModel.Rois = null;
+            //    _viewModel.Rois = temp;
+            //}
+
             RefreshRois();
         }
 
@@ -309,4 +319,3 @@ namespace Vision_Client.Views.Windows.InspectionWindows
 
     }
 }
-

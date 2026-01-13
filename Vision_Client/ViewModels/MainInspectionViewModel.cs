@@ -1,26 +1,86 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
+using Microsoft.Win32;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Media.Imaging;       // BitmapSource 사용
 using System.Windows.Threading;
-using Microsoft.Win32;
-using System.IO;
 using Vision_Client.Common.Messages;
+using Vision_Client.Models;
+using Vision_Client.Services;
+using Vision_Client.ViewModels;
 using Vision_Client.Views;
 using Vision_Client.Views.Windows;
-using Vision_Client.ViewModels;
-using Vision_Client.Services;
-using Vision_Client.Models;
+using VisionSystem.Models.Frame;
+using VisionSystem.Services.Interfaces;
 
 namespace Vision_Client.ViewModels
 {
     public partial class MainInspectionViewModel : ObservableObject
     {
+        // 로그 헬퍼 메서드 (콘솔 + Output 창 둘 다 출력)
+        private static void Log(string message)
+        {
+            Console.WriteLine(message);
+            System.Diagnostics.Debug.WriteLine(message);
+        }
+
+        /// <summary>
+        /// BitmapSource를 JPEG 바이트 배열로 변환
+        /// </summary>
+        /// <param name="bitmapSource">변환할 BitmapSource</param>
+        /// <param name="quality">JPEG 품질 (1~100, 기본값 95)</param>
+        /// <returns>JPEG 바이트 배열</returns>
+        private static byte[] ConvertBitmapSourceToJpegBytes(BitmapSource bitmapSource, int quality = 95)
+        {
+            if (bitmapSource == null)
+                throw new ArgumentNullException(nameof(bitmapSource));
+
+            using (var memoryStream = new MemoryStream())
+            {
+                // JpegBitmapEncoder로 인코딩
+                var encoder = new JpegBitmapEncoder();
+                encoder.QualityLevel = quality; // 품질 설정 (1~100)
+                encoder.Frames.Add(BitmapFrame.Create(bitmapSource));
+                encoder.Save(memoryStream);
+
+                return memoryStream.ToArray();
+            }
+        }
+
+        /// <summary>
+        /// BitmapSource를 임시 파일로 저장하고 경로 반환
+        /// </summary>
+        /// <param name="bitmapSource">저장할 BitmapSource</param>
+        /// <returns>임시 파일 경로</returns>
+        private static string SaveBitmapSourceToTempFile(BitmapSource bitmapSource)
+        {
+            if (bitmapSource == null)
+                throw new ArgumentNullException(nameof(bitmapSource));
+
+            // 임시 파일 경로 생성
+            string tempPath = Path.Combine(
+                Path.GetTempPath(),
+                $"inspection_{DateTime.Now:yyyyMMdd_HHmmss}_{Guid.NewGuid():N}.jpg"
+            );
+
+            // JPEG로 저장
+            using (var fileStream = new FileStream(tempPath, FileMode.Create))
+            {
+                var encoder = new JpegBitmapEncoder();
+                encoder.QualityLevel = 95;
+                encoder.Frames.Add(BitmapFrame.Create(bitmapSource));
+                encoder.Save(fileStream);
+            }
+
+            return tempPath;
+        }
         [ObservableProperty]
         private ProductModel _currentModel; // 현재 선택된 모델 정보
         [ObservableProperty]
@@ -51,6 +111,40 @@ namespace Vision_Client.ViewModels
         [ObservableProperty]
         private System.Windows.Media.Imaging.BitmapImage? _resultImage; // 검사 결과 이미지
 
+
+        // 카메라 서비스 객체
+        private ICameraService _cameraService;
+        [ObservableProperty]
+        private BitmapSource? _liveImageSource;     // 스트리밍용 이미지
+        [ObservableProperty]
+        private BitmapSource? _snapShotImage;       // 캡처용 이미지
+        private bool _isStreaming = false;          // 스트리밍 표시 여부
+        public bool IsStreaming
+        {
+            get => _isStreaming;
+            set
+            {
+                if (SetProperty(ref _isStreaming, value))
+                {
+                    OnPropertyChanged(nameof(StreamButtonText));
+                    OnPropertyChanged(nameof(ShowLive));
+                    OnPropertyChanged(nameof(ShowSnapshot));
+                    OnPropertyChanged(nameof(ShowNoSignal));
+                }
+            }
+        }
+        public string StreamButtonText => IsStreaming ? "송출 중지" : "영상 송출";
+        private bool _isCaptureRequested = false;
+
+
+        // UI visibility helpers
+        public bool ShowLive => IsStreaming && LiveImageSource != null;
+        public bool ShowSnapshot => !IsStreaming && SnapShotImage != null && ResultImage == null;
+        public bool ShowTestImage => TestImageDisplay != null && ResultImage == null;
+        public bool ShowResultImage => ResultImage != null;
+        public bool ShowNoSignal => !ShowLive && !ShowSnapshot && !ShowTestImage && !ShowResultImage;
+
+
         [ObservableProperty]
         private string _finalInspectionResult = "OK"; // 최종 검사 결과 (OK/NG)
 
@@ -69,10 +163,15 @@ namespace Vision_Client.ViewModels
         [ObservableProperty]
         private int _totalCount = 0; // TOTAL 카운트 (OK + NG)
 
+
+
         private DispatcherTimer? _timer;
 
-        public MainInspectionViewModel()
+        public MainInspectionViewModel(ICameraService? cameraService = null)
         {
+            // 카메라 서비스 주입 (없으면 기본 구현 사용)
+            _cameraService = cameraService ?? new VisionSystem.Services.Implementations.BaslerCameraService();
+
             // 초기 시간 설정
             UpdateDateTime();
             
@@ -81,6 +180,21 @@ namespace Vision_Client.ViewModels
             _timer.Interval = TimeSpan.FromSeconds(1);
             _timer.Tick += (s, e) => UpdateDateTime();
             _timer.Start();
+
+            // 카메라 초기화 및 연결
+            try
+            {
+                // 연결 시도 (빈 문자열이면 첫 번째 카메라 연결)
+                if (_cameraService.Connect(""))
+                {
+                    // 카메라가 사진을 보낼 때 실행될 함수 연결
+                    _cameraService.FrameCaptured += OnCameraFrameReceived;
+                }
+            }
+            catch (Exception ex)
+            {
+                Log($"카메라 연결 실패: {ex.Message}");
+            }
 
             // 레시피 선택 메시지 수신 등록
             WeakReferenceMessenger.Default.Register<MainInspectionViewModel, RecipeSelectedMessage>(this, (r, m) =>
@@ -173,6 +287,63 @@ namespace Vision_Client.ViewModels
             }
         }
 
+        // 카메라로부터 이미지가 들어오면 실행되는 함수
+        private void OnCameraFrameReceived(object? sender, VisionFrame frame)
+        {
+            Log($"\n>>> [OnCameraFrameReceived] 이벤트 수신: IsStreaming={IsStreaming}, _isCaptureRequested={_isCaptureRequested}");
+
+            // UI 스레드에서 이미지 갱신 (이게 없으면 에러 남)
+            Application.Current.Dispatcher.Invoke(() =>
+            {
+                Log("[OnCameraFrameReceived] Dispatcher 진입 (UI 스레드)");
+
+                // 캡처 요청이 있으면 스냅샷으로 저장하고 스트리밍을 숨김
+                if (_isCaptureRequested)
+                {
+                    Log("[OnCameraFrameReceived] ★ 캡처 모드: SnapShotImage에 할당");
+                    try
+                    {
+                        SnapShotImage = frame.DisplayImage;
+                        Log($"[OnCameraFrameReceived] SnapShotImage 설정됨 (ShowSnapshot={ShowSnapshot})");
+                        
+                        // 캡처 후에는 스트리밍을 숨기고 스냅샷만 보이도록 설정
+                        IsStreaming = false;
+                        Log($"[OnCameraFrameReceived] IsStreaming = false (ShowLive={ShowLive}, ShowSnapshot={ShowSnapshot})");
+                    }
+                    finally
+                    {
+                        _isCaptureRequested = false;
+                        Log("[OnCameraFrameReceived] _isCaptureRequested 플래그 해제\n");
+                    }
+
+                    return;
+                }
+
+                // 스트리밍 모드일 때만 LiveImageSource 업데이트
+                if (IsStreaming)
+                {
+                    Log("[OnCameraFrameReceived] ★ 스트리밍 모드: LiveImageSource에 할당");
+                    LiveImageSource = frame.DisplayImage;
+                    Log($"[OnCameraFrameReceived] LiveImageSource 갱신됨 (ShowLive={ShowLive})\n");
+                }
+                else
+                {
+                    Log("[OnCameraFrameReceived] 스트리밍 모드 아님 - 프레임 무시\n");
+                }
+            });
+        }
+
+        // 프로그램 종료 시 카메라 끄기 (꼭 필요함)
+        public void Cleanup()
+        {
+            if (_cameraService != null)
+            {
+                _cameraService.StopLive();
+                _cameraService.Disconnect();
+            }
+        }
+
+
         // [API 테스트 버튼 명령]
         [RelayCommand]
         private void OpenApiTestWindow()
@@ -238,15 +409,67 @@ namespace Vision_Client.ViewModels
 
         // [사진 촬영 버튼 명령 - 수동 모드에서 테스트 이미지 선택]
         [RelayCommand]
-        private void CapturePhoto()
+        private async Task CapturePhoto()
         {
+            Log("\n========================================");
+            Log("=== [CapturePhoto] 사진 촬영 버튼 클릭 ===");
+            Log("========================================");
+            
             if (!IsManualMode)
             {
+                Log("[CapturePhoto] 수동 모드 아님 - 취소");
                 MessageBox.Show("수동 모드에서만 사용할 수 있습니다.", "알림",
                     MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
 
+            // 이전 결과 이미지 초기화 (새로운 촬영이므로)
+            ResultImage = null;
+            TestImageDisplay = null;
+            Log("[CapturePhoto] 이전 결과 이미지 초기화");
+
+            // A. 카메라가 연결되어 있으면 카메라로 촬영
+            if (_cameraService != null && _cameraService.IsConnected)
+            {
+                Log("[CapturePhoto] 카메라 연결 확인됨");
+                
+                try
+                {
+                    // 라이브 상태라면 우선 중지하여 단일 캡처 모드로 전환
+                    if (IsStreaming)
+                    {
+                        Log("[CapturePhoto] 현재 스트리밍 중 - StopLive 호출");
+                        _cameraService.StopLive();
+                        IsStreaming = false;
+                        Log("[CapturePhoto] IsStreaming = false 설정 완료");
+                    }
+                    else
+                    {
+                        Log("[CapturePhoto] 스트리밍 중지 상태");
+                    }
+
+                    _isCaptureRequested = true;
+                    Log("[CapturePhoto] _isCaptureRequested = true 설정");
+                    Log("[CapturePhoto] TriggerOnceAsync 호출 중...");
+                    
+                    await _cameraService.TriggerOnceAsync();
+                    
+                    Log("[CapturePhoto] TriggerOnceAsync 완료");
+                    Log("========================================");
+                    Log("=== [CapturePhoto] 사진 촬영 완료 ===");
+                    Log("========================================\n");
+                }
+                catch (Exception ex)
+                {
+                    Log($"[CapturePhoto] 오류: {ex.Message}");
+                }
+
+                // 참고: TriggerOnceAsync를 호출하면 잠시 후 OnCameraFrameReceived가 실행되어 화면이 갱신됩니다.
+                return;
+            }
+
+            Log("[CapturePhoto] 카메라 미연결 - 파일 다이얼로그 표시");
+            
             // 파일 다이얼로그로 테스트 이미지 선택
             var testDialog = new OpenFileDialog
             {
@@ -258,6 +481,7 @@ namespace Vision_Client.ViewModels
             if (testDialog.ShowDialog() == true)
             {
                 TestImagePath = testDialog.FileName;
+                Log($"[CapturePhoto] 파일 선택됨: {TestImagePath}");
                 
                 // 선택한 이미지를 카메라 영역에 표시
                 try
@@ -269,13 +493,96 @@ namespace Vision_Client.ViewModels
                     bitmap.EndInit();
                     bitmap.Freeze();
                     TestImageDisplay = bitmap;
+                    Log("[CapturePhoto] TestImageDisplay 설정됨");
                 }
                 catch (Exception ex)
                 {
+                    Log($"[CapturePhoto] 이미지 로드 오류: {ex.Message}");
                     MessageBox.Show($"이미지를 로드할 수 없습니다: {ex.Message}", "오류",
                         MessageBoxButton.OK, MessageBoxImage.Error);
                 }
             }
+        }
+
+        // [영상 송출 버튼 명령]
+        [RelayCommand]
+        private async Task StreamCamera()
+        {
+            Log("\n========================================");
+            Log("=== [StreamCamera] 영상 송출 버튼 클릭 ===");
+            Log("========================================");
+            
+            if (!IsManualMode)
+            {
+                Log("[StreamCamera] 수동 모드 아님 - 취소");
+                MessageBox.Show("수동 모드에서만 사용할 수 있습니다.", "알림",
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            if (_cameraService != null && _cameraService.IsConnected)
+            {
+                Log($"[StreamCamera] 현재 IsStreaming={IsStreaming}");
+
+                // 이전 결과 이미지 초기화 (새로운 촬영이므로)
+                ResultImage = null;
+                TestImageDisplay = null;
+                Log("[CapturePhoto] 이전 결과 이미지 초기화");
+
+                // 토글: 스트리밍이 켜져있으면 끄고, 꺼져있으면 켬
+                if (!IsStreaming)
+                {
+                    Log("[StreamCamera] ★ 스트리밍 시작 모드");
+                    try
+                    {
+                        _cameraService.StartLive();
+                        IsStreaming = true;
+                        Log($"[StreamCamera] IsStreaming = true (ShowLive={ShowLive}, ShowSnapshot={ShowSnapshot})");
+                        Log("========================================");
+                        Log("=== [StreamCamera] 스트리밍 시작 완료 ===");
+                        Log("========================================\n");
+                    }
+                    catch (Exception ex)
+                    {
+                        Log($"[StreamCamera] StartLive 오류: {ex.Message}");
+                    }
+                }
+                else
+                {
+                    Log("[StreamCamera] ★ 스트리밍 중지 모드");
+                    try
+                    {
+                        _cameraService.StopLive();
+                        IsStreaming = false;
+                        Log($"[StreamCamera] IsStreaming = false");
+                        
+                        // 스트리밍을 중지하면 현재 LiveImageSource를 스냅샷으로 보관하여 메인에 표시
+                        if (LiveImageSource != null)
+                        {
+                            SnapShotImage = LiveImageSource;
+                            Log($"[StreamCamera] 마지막 프레임을 SnapShotImage로 복사 (ShowSnapshot={ShowSnapshot})");
+                        }
+                        else
+                        {
+                            Log("[StreamCamera] LiveImageSource가 null - 복사 안 함");
+                        }
+                        
+                        Log("========================================");
+                        Log("=== [StreamCamera] 스트리밍 중지 완료 ===");
+                        Log("========================================\n");
+                    }
+                    catch (Exception ex)
+                    {
+                        Log($"[StreamCamera] StopLive 오류: {ex.Message}");
+                    }
+                }
+
+                return;
+            }
+
+            Log("[StreamCamera] 카메라 미연결");
+            MessageBox.Show("카메라가 연결되어 있지 않습니다.", "알림",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
         }
 
         // [검사 실행 버튼 명령 - Recipe 기반 검사 실행]
@@ -330,14 +637,37 @@ namespace Vision_Client.ViewModels
                 
                 if (IsManualMode)
                 {
-                    // 수동 모드: 이미 선택된 테스트 이미지 사용
-                    if (string.IsNullOrEmpty(TestImagePath))
+                    // 수동 모드: 카메라 촬영 이미지 우선 사용
+                    if (SnapShotImage != null)
                     {
-                        MessageBox.Show("먼저 [사진 촬영] 버튼으로 테스트 이미지를 선택해주세요.", "알림",
+                        Log("[ExecuteInspection] SnapShotImage 사용 (카메라 촬영 이미지)");
+                        
+                        // BitmapSource를 임시 파일로 저장
+                        try
+                        {
+                            testImageLocalPath = SaveBitmapSourceToTempFile(SnapShotImage);
+                            Log($"[ExecuteInspection] 임시 파일 생성: {testImageLocalPath}");
+                        }
+                        catch (Exception ex)
+                        {
+                            Log($"[ExecuteInspection] 임시 파일 생성 오류: {ex.Message}");
+                            MessageBox.Show($"이미지 저장 오류: {ex.Message}", "오류",
+                                MessageBoxButton.OK, MessageBoxImage.Error);
+                            return;
+                        }
+                    }
+                    else if (!string.IsNullOrEmpty(TestImagePath))
+                    {
+                        // SnapShotImage가 없으면 파일 경로 사용 (기존 방식)
+                        Log("[ExecuteInspection] TestImagePath 사용 (파일 경로)");
+                        testImageLocalPath = TestImagePath;
+                    }
+                    else
+                    {
+                        MessageBox.Show("먼저 [사진 촬영] 버튼으로 이미지를 촬영하거나 선택해주세요.", "알림",
                             MessageBoxButton.OK, MessageBoxImage.Warning);
                         return;
                     }
-                    testImageLocalPath = TestImagePath;
                 }
                 else if (IsAutoMode)
                 {
@@ -417,7 +747,7 @@ namespace Vision_Client.ViewModels
                     }
                     catch (Exception ex)
                     {
-                        System.Diagnostics.Debug.WriteLine($"결과 이미지 표시 오류: {ex.Message}");
+                        Log($"결과 이미지 표시 오류: {ex.Message}");
                     }
                 }
 
@@ -431,6 +761,20 @@ namespace Vision_Client.ViewModels
                     CurrentModel?.Name ?? "UnknownModel",
                     runResult,
                     testImageLocalPath);
+
+                // 10. 임시 파일 정리 (SnapShotImage에서 생성한 경우)
+                if (testImageLocalPath.StartsWith(Path.GetTempPath()))
+                {
+                    try
+                    {
+                        File.Delete(testImageLocalPath);
+                        Log($"[ExecuteInspection] 임시 파일 삭제: {testImageLocalPath}");
+                    }
+                    catch (Exception ex)
+                    {
+                        Log($"[ExecuteInspection] 임시 파일 삭제 오류: {ex.Message}");
+                    }
+                }
             }
             catch (Exception ex)
             {
@@ -497,12 +841,50 @@ namespace Vision_Client.ViewModels
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"통계 로드 오류: {ex.Message}");
+                Log($"통계 로드 오류: {ex.Message}");
                 // 오류 발생 시 카운트 초기화
                 OkCount = 0;
                 NgCount = 0;
                 TotalCount = 0;
             }
+        }
+
+        // Partial methods called by source-generated ObservableProperty setters
+        partial void OnLiveImageSourceChanged(BitmapSource? value)
+        {
+            Log($"[Property] LiveImageSource 변경됨: {(value != null ? "이미지 있음" : "null")}");
+            OnPropertyChanged(nameof(ShowLive));
+            OnPropertyChanged(nameof(ShowNoSignal));
+            Log($"[Property] ShowLive={ShowLive}, ShowNoSignal={ShowNoSignal}");
+        }
+
+        partial void OnSnapShotImageChanged(BitmapSource? value)
+        {
+            Log($"[Property] SnapShotImage 변경됨: {(value != null ? "이미지 있음" : "null")}");
+            OnPropertyChanged(nameof(ShowSnapshot));
+            OnPropertyChanged(nameof(ShowNoSignal));
+            Log($"[Property] ShowSnapshot={ShowSnapshot}, ShowNoSignal={ShowNoSignal}");
+        }
+
+        partial void OnTestImageDisplayChanged(System.Windows.Media.Imaging.BitmapImage? value)
+        {
+            Log($"[Property] TestImageDisplay 변경됨: {(value != null ? "이미지 있음" : "null")}");
+            OnPropertyChanged(nameof(ShowTestImage));
+            OnPropertyChanged(nameof(ShowNoSignal));
+            Log($"[Property] ShowTestImage={ShowTestImage}, ShowNoSignal={ShowNoSignal}");
+        }
+
+        partial void OnResultImageChanged(System.Windows.Media.Imaging.BitmapImage? value)
+        {
+            Log($"[Property] ResultImage 변경됨: {(value != null ? "이미지 있음" : "null")}");
+            
+            // ResultImage 변경 시 다른 이미지들의 Visibility도 영향받음
+            OnPropertyChanged(nameof(ShowResultImage));
+            OnPropertyChanged(nameof(ShowSnapshot));
+            OnPropertyChanged(nameof(ShowTestImage));
+            OnPropertyChanged(nameof(ShowNoSignal));
+            
+            Log($"[Property] ShowResultImage={ShowResultImage}, ShowSnapshot={ShowSnapshot}, ShowTestImage={ShowTestImage}, ShowNoSignal={ShowNoSignal}");
         }
     }
 }

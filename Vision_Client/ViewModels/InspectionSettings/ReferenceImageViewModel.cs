@@ -9,12 +9,14 @@ using System.Windows;
 using System.Windows.Media.Imaging;
 using Vision_Client.Models;
 using Vision_Client.Services;
+using VisionSystem.Services.Interfaces;
 
 namespace Vision_Client.ViewModels.InspectionSettings
 {
     /// <summary>
     /// 기준 이미지 설정용 뷰모델
     /// - 로컬 이미지 선택
+    /// - 카메라 촬영 (새로 추가)
     /// - 서버 업로드
     /// - Info.Parameters 에 서버 경로 저장
     /// </summary>
@@ -26,6 +28,8 @@ namespace Vision_Client.ViewModels.InspectionSettings
 
         private readonly ImageUploadService _imageUploadService = new ImageUploadService();
         private readonly InfoService _infoService = new InfoService();
+        private readonly ICameraService _cameraService;
+
         [ObservableProperty]
         private string _localImagePath = string.Empty;
 
@@ -34,6 +38,12 @@ namespace Vision_Client.ViewModels.InspectionSettings
 
         [ObservableProperty]
         private BitmapImage _previewImage;
+
+        public ReferenceImageViewModel(ICameraService? cameraService = null)
+        {
+            // 카메라 서비스 주입 (MainInspectionViewModel과 공유)
+            _cameraService = cameraService ?? new VisionSystem.Services.Implementations.BaslerCameraService();
+        }
 
         public async void LoadData(Info info, string modelName = "", string recipeName = "")
         {
@@ -57,7 +67,7 @@ namespace Vision_Client.ViewModels.InspectionSettings
                     var imageBytes = await _imageUploadService.DownloadImageAsync(ServerImagePath, _modelName, _recipeName);
                     if (imageBytes != null)
                     {
-                        LoadPreviewFromBytes(imageBytes); // 바이트 배열로 이미지 띄우는 메서드 필요
+                        LoadPreviewFromBytes(imageBytes);
                     }
                 }
             }
@@ -102,6 +112,129 @@ namespace Vision_Client.ViewModels.InspectionSettings
         }
 
         [RelayCommand]
+        private async Task CaptureImage()
+        {
+            if (_cameraService == null || !_cameraService.IsConnected)
+            {
+                MessageBox.Show("카메라가 연결되어 있지 않습니다.\n파일 선택 기능을 사용해주세요.", "알림",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            try
+            {
+                // 임시 파일 경로 생성
+                string tempFolder = Path.Combine(Path.GetTempPath(), "VisionInspection");
+                Directory.CreateDirectory(tempFolder);
+
+                string tempFilePath = Path.Combine(tempFolder, $"reference_{DateTime.Now:yyyyMMdd_HHmmss}.jpg");
+
+                // 카메라 이벤트 구독 (한 번만)
+                BitmapSource? capturedImage = null;
+                EventHandler<VisionSystem.Models.Frame.VisionFrame> handler = null;
+
+                var tcs = new TaskCompletionSource<BitmapSource>();
+
+                handler = (sender, frame) =>
+                {
+                    try
+                    {
+                        // UI 스레드에서 실행
+                        Application.Current.Dispatcher.Invoke(() =>
+                        {
+                            capturedImage = frame.DisplayImage;
+                            tcs.TrySetResult(capturedImage);
+                        });
+                    }
+                    catch (Exception ex)
+                    {
+                        tcs.TrySetException(ex);
+                    }
+                    finally
+                    {
+                        // 이벤트 구독 해제
+                        if (handler != null)
+                        {
+                            _cameraService.FrameCaptured -= handler;
+                        }
+                    }
+                };
+
+                _cameraService.FrameCaptured += handler;
+
+                // 단일 촬영 요청
+                await _cameraService.TriggerOnceAsync();
+
+                // 프레임 수신 대기 (최대 10초)
+                var completedTask = await Task.WhenAny(tcs.Task, Task.Delay(10000));
+
+                if (completedTask != tcs.Task)
+                {
+                    _cameraService.FrameCaptured -= handler;
+                    MessageBox.Show("사진 촬영 타임아웃이 발생했습니다.", "오류",
+                        MessageBoxButton.OK, MessageBoxImage.Error);
+                    return;
+                }
+
+                capturedImage = await tcs.Task;
+
+                if (capturedImage == null)
+                {
+                    MessageBox.Show("이미지 촬영에 실패했습니다.", "오류",
+                        MessageBoxButton.OK, MessageBoxImage.Error);
+                    return;
+                }
+
+                // BitmapSource를 JPEG 파일로 저장
+                SaveBitmapSourceToFile(capturedImage, tempFilePath);
+
+                // 로컬 경로 설정 및 미리보기 업데이트
+                LocalImagePath = tempFilePath;
+                PreviewImage = ConvertBitmapSourceToBitmapImage(capturedImage);
+
+                MessageBox.Show("사진이 성공적으로 촬영되었습니다.", "완료",
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"사진 촬영 중 오류가 발생했습니다:\n{ex.Message}", "오류",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        private void SaveBitmapSourceToFile(BitmapSource source, string filePath)
+        {
+            using (var fileStream = new FileStream(filePath, FileMode.Create))
+            {
+                var encoder = new JpegBitmapEncoder();
+                encoder.QualityLevel = 95;
+                encoder.Frames.Add(BitmapFrame.Create(source));
+                encoder.Save(fileStream);
+            }
+        }
+
+        private BitmapImage ConvertBitmapSourceToBitmapImage(BitmapSource source)
+        {
+            using (var memoryStream = new MemoryStream())
+            {
+                var encoder = new JpegBitmapEncoder();
+                encoder.QualityLevel = 95;
+                encoder.Frames.Add(BitmapFrame.Create(source));
+                encoder.Save(memoryStream);
+                memoryStream.Position = 0;
+
+                var bitmap = new BitmapImage();
+                bitmap.BeginInit();
+                bitmap.CacheOption = BitmapCacheOption.OnLoad;
+                bitmap.StreamSource = memoryStream;
+                bitmap.EndInit();
+                bitmap.Freeze();
+
+                return bitmap;
+            }
+        }
+
+        [RelayCommand]
         private async Task Save(Window window)
         {
             if (_currentInfo == null)
@@ -124,9 +257,7 @@ namespace Vision_Client.ViewModels.InspectionSettings
 
             try
             {
-                // 기존 기준 이미지가 있으면 삭제 (선택적 - 서버에서 자동으로 덮어쓰기)
                 // 서버에 업로드 (레시피별 폴더에 저장)
-                // 기존 이미지 수정 시에도 같은 폴더에 저장됨
                 var uploadResult = await _imageUploadService.UploadReferenceImageAsync(LocalImagePath, _modelName, _recipeName);
                 if (uploadResult == null || !uploadResult.Success || string.IsNullOrWhiteSpace(uploadResult.FilePath))
                 {

@@ -10,19 +10,37 @@ using System.Windows;
 using Vision_Client.Models;
 using Vision_Client.Services;
 using Vision_Client.Views;
+using VisionSystem.Services.Interfaces;
+using VisionSystem.Services.Implementations;
 
 namespace Vision_Client.ViewModels
 {
     public partial class MainViewModel : ObservableObject
     {
+        // 카메라 서비스 싱글톤 (전체 앱에서 공유)
+        private static ICameraService? _sharedCameraService;
+        
+        public static ICameraService SharedCameraService
+        {
+            get
+            {
+                if (_sharedCameraService == null)
+                {
+                    _sharedCameraService = new BaslerCameraService();
+                }
+                return _sharedCameraService;
+            }
+        }
 
-        public MainInspectionViewModel MainInspectionVM { get; } = new MainInspectionViewModel();
+        public MainInspectionViewModel MainInspectionVM { get; }
 
         [ObservableProperty]
         private object _currentView;
 
         public MainViewModel()
         {
+            // 카메라 서비스를 공유하여 MainInspectionViewModel 생성
+            MainInspectionVM = new MainInspectionViewModel(SharedCameraService);
             CurrentView = MainInspectionVM;
         }
 

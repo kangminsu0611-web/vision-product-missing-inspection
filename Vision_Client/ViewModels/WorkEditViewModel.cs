@@ -16,7 +16,7 @@ using System.Windows.Data;
 using Vision_Client.Models;
 using Vision_Client.Services;
 using Vision_Client.ViewModels.InspectionSettings;
-using Vision_Client.Views.Windows.InspectionWindows;
+using Vision_Client.Views.InspectionWindows;
 
 namespace Vision_Client.ViewModels
 {
@@ -282,21 +282,18 @@ namespace Vision_Client.ViewModels
                     Console.WriteLine($"[Debug] PatternInspection 창 닫힘. 결과: {result}");
                     if (result == true)
                     {
-                        // [수정] WorkListView가 null인지 확인 후 실행
                         if (WorkListView != null)
                         {
                             WorkListView?.Refresh();
                         }
                         else
                         {
-                            // 디버깅용 로그 (나중에 원인을 찾기 위해)
                             System.Diagnostics.Debug.WriteLine("[Warn] WorkListView가 null이라 새로고침을 못했습니다.");
                         }
                     }
                 }
                 catch (Exception ex)
                 {
-                    // MessageBox.Show($"패턴 검사 설정 열기 실패: {ex.Message}");
                     System.Diagnostics.Debug.WriteLine($"[Warn] 화면 갱신 중 무시된 에러: {ex.Message}");
                 }
             }
@@ -315,26 +312,22 @@ namespace Vision_Client.ViewModels
                     Console.WriteLine($"[Debug] BrightnessInspection 창 닫힘. 결과: {result}");
                     if (result == true)
                     {
-                        // [수정] WorkListView가 null인지 확인 후 실행
                         if (WorkListView != null)
                         {
                             WorkListView?.Refresh();
                         }
                         else
                         {
-                            // 디버깅용 로그 (나중에 원인을 찾기 위해)
                             System.Diagnostics.Debug.WriteLine("[Warn] WorkListView가 null이라 새로고침을 못했습니다.");
                         }
                     }
                 }
                 catch (Exception ex)
                 {
-                    // MessageBox.Show($"명암 검사 설정 열기 실패: {ex.Message}");
                     System.Diagnostics.Debug.WriteLine($"[Warn] 화면 갱신 중 무시된 에러: {ex.Message}");
                 }
             }
             else if (info.InspectionType == "Save")
-            // Save 설정 창 열기
             {
                 try
                 {
@@ -358,7 +351,8 @@ namespace Vision_Client.ViewModels
             {
                 try
                 {
-                    var vm = new ReferenceImageViewModel();
+                    // 카메라 서비스를 MainViewModel의 SharedCameraService에서 가져와서 전달
+                    var vm = new ReferenceImageViewModel(MainViewModel.SharedCameraService);
                     vm.LoadData(info, CurrentModelName, CurrentRecipeName);
 
                     var window = new ReferenceImageWindow();
@@ -378,8 +372,6 @@ namespace Vision_Client.ViewModels
             }
             else if (info.InspectionType == "test")
             {
-                // test 항목은 설정할 파라미터가 없으므로 설정 창 없음
-                // Recipe의 Pattern 및 Brightness 설정을 사용하여 검사 실행
                 MessageBox.Show("검사 실행 항목은 별도 설정이 필요하지 않습니다.\nRecipe의 Pattern 및 Brightness 설정을 사용합니다.", 
                     "알림", MessageBoxButton.OK, MessageBoxImage.Information);
             }

@@ -6,6 +6,10 @@
              mc:Ignorable="d" 
              d:DesignHeight="720" d:DesignWidth="1280">
 
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
+    </UserControl.Resources>
+
     <Grid Background="#1E1E1E">
         <Grid.RowDefinitions>
             <RowDefinition/>
@@ -182,7 +186,7 @@
 
                                 <Button Content="조명 설정" Style="{StaticResource IconButtonStyle}"/>
                                 <Button Content="카메라 설정" Style="{StaticResource IconButtonStyle}"/>
-                                <Button Content="API 테스트" Command="{Binding OpenApiTestWindowCommand}" Style="{StaticResource IconButtonStyle}" Margin="0"/>
+                                <Button Content="{Binding StreamButtonText}" Command="{Binding StreamCameraCommand}" Style="{StaticResource IconButtonStyle}" Margin="0"/>
                             </StackPanel>
                         </StackPanel>
 
@@ -192,6 +196,7 @@
                         <StackPanel Grid.Column="8" Orientation="Vertical">
                             <TextBlock Text="시스템 설정" Foreground="Gray" FontSize="14" FontWeight="Bold" Margin="0,0,0,5"/>
                             <StackPanel Orientation="Horizontal">
+                                
                                 <Button Content="I/O 모니터링" Style="{StaticResource IconButtonStyle}">
                                     <Button.Tag>
                                         <Viewbox Width="24" Height="24">
@@ -199,6 +204,7 @@
                                         </Viewbox>
                                     </Button.Tag>
                                 </Button>
+                                
                                 <Button Content="환경 설정" Style="{StaticResource IconButtonStyle}" Margin="0">
                                     <Button.Tag>
                                         <Viewbox Width="24" Height="24">
@@ -206,6 +212,9 @@
                                         </Viewbox>
                                     </Button.Tag>
                                 </Button>
+
+                                <Button Content="API 테스트" Command="{Binding OpenApiTestWindowCommand}" Style="{StaticResource IconButtonStyle}" Margin="5,0,0,0"/>
+                                
                             </StackPanel>
                         </StackPanel>
 
@@ -251,14 +260,15 @@
 
                                 <Grid Grid.Row="0" Background="#111">
                                     <TextBlock x:Name="NoSignalText" Text="No Signal" Foreground="#444" FontSize="20" FontWeight="Bold" 
-                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                                               Visibility="{Binding ShowNoSignal, Converter={StaticResource BoolToVis}}" />
 
-                                    <Image Stretch="Uniform"/>
-
+                                    <Image Source="{Binding LiveImageSource}" Stretch="Uniform" Visibility="{Binding ShowLive, Converter={StaticResource BoolToVis}}" />
+                                    <Image Source="{Binding SnapShotImage}" Stretch="Uniform" Visibility="{Binding ShowSnapshot, Converter={StaticResource BoolToVis}}" />
                                     <!-- 테스트 이미지 표시 (수동 모드에서 사진 촬영으로 선택한 이미지) -->
-                                    <Image Source="{Binding TestImageDisplay}" Stretch="Uniform"/>
+                                    <Image Source="{Binding TestImageDisplay}" Stretch="Uniform" Visibility="{Binding ShowTestImage, Converter={StaticResource BoolToVis}}" />
 
-                                    <Image x:Name="ResultImageControl" Source="{Binding ResultImage}" Stretch="Uniform"/>
+                                    <Image x:Name="ResultImageControl" Source="{Binding ResultImage}" Stretch="Uniform" Visibility="{Binding ShowResultImage, Converter={StaticResource BoolToVis}}" />
 
                                     <Canvas x:Name="OverlayCanvas1"/>
 
