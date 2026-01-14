@@ -26,12 +26,18 @@ namespace Vision_Client.Services
 
             [JsonProperty("test_image_path")]
             public string? TestImagePath { get; set; }
+
+            [JsonProperty("test_only")]
+            public bool TestOnly { get; set; } = false;
         }
 
         /// <summary>
         /// 검사 실행
         /// </summary>
-        public async Task<Run?> RunInspectionAsync(int recipeId, string? testImagePath = null)
+        /// <param name="recipeId">레시피 ID</param>
+        /// <param name="testImagePath">테스트 이미지 경로 (선택)</param>
+        /// <param name="testOnly">테스트 전용 모드 (true면 DB 저장/통계 업데이트 스킵)</param>
+        public async Task<Run?> RunInspectionAsync(int recipeId, string? testImagePath = null, bool testOnly = false)
         {
             try
             {
@@ -40,7 +46,8 @@ namespace Vision_Client.Services
                 var request = new RunCreateRequest
                 {
                     RecipeId = recipeId,
-                    TestImagePath = testImagePath
+                    TestImagePath = testImagePath,
+                    TestOnly = testOnly
                 };
 
                 var jsonContent = JsonConvert.SerializeObject(request);
@@ -51,7 +58,7 @@ namespace Vision_Client.Services
                 requestMsg.Headers.Add("X-Correlation-ID", correlationId);
                 requestMsg.Headers.Add("X-Sequence-Index", seqIndex.ToString());
                 Console.WriteLine("=================================================! 검사 실행 !==================================================");
-                Console.WriteLine($"[RunService] [cid={correlationId}] [seq={seqIndex}] 요청 전송: POST {_apiUrl} recipeId={recipeId}");
+                Console.WriteLine($"[RunService] [cid={correlationId}] [seq={seqIndex}] 요청 전송: POST {_apiUrl} recipeId={recipeId} testOnly={testOnly}");
                 var sw = Stopwatch.StartNew();
                 var response = await _httpClient.SendAsync(requestMsg);
 

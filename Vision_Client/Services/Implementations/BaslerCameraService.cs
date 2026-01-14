@@ -69,7 +69,7 @@ namespace VisionSystem.Services.Implementations
                     _camera.Parameters[PLCamera.Width].SetValue(maxWidth);
                     _camera.Parameters[PLCamera.Height].SetValue(maxHeight);
                     
-                    // 오프셋 0으로 설정 (전체 센서 영역 사용)
+                    // 오프셋 0으로 설정 (전체 센서 영역 사용
                     _camera.Parameters[PLCamera.OffsetX].SetValue(0);
                     _camera.Parameters[PLCamera.OffsetY].SetValue(0);
                     

@@ -64,11 +64,145 @@
 
             <Border Grid.Row="1" Background="Black" BorderBrush="{StaticResource BorderColor}" BorderThickness="0,0,1,1">
                 <Grid>
-                    <Image Stretch="Uniform"/>
+                    <!-- 기준 이미지 표시 (ResultImage, TestImage가 모두 null일 때만) -->
+                    <Image Source="{Binding ReferenceImage}" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <Image.Style>
+                            <Style TargetType="Image">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <!-- ResultImage, TestImage 모두 null이고 ReferenceImage가 있을 때만 표시 -->
+                                    <MultiDataTrigger>
+                                        <MultiDataTrigger.Conditions>
+                                            <Condition Binding="{Binding ResultImage, Converter={StaticResource NullToBooleanConverter}}" Value="True"/>
+                                            <Condition Binding="{Binding TestImage, Converter={StaticResource NullToBooleanConverter}}" Value="True"/>
+                                            <Condition Binding="{Binding ReferenceImage, Converter={StaticResource NullToBooleanConverter}}" Value="False"/>
+                                        </MultiDataTrigger.Conditions>
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </MultiDataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Image.Style>
+                    </Image>
+
+                    <!-- 테스트 이미지 표시 (ResultImage가 null이고 TestImage가 있을 때) -->
+                    <Image Source="{Binding TestImage}" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <Image.Style>
+                            <Style TargetType="Image">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <!-- ResultImage가 null이고 TestImage가 있을 때 표시 -->
+                                    <MultiDataTrigger>
+                                        <MultiDataTrigger.Conditions>
+                                            <Condition Binding="{Binding ResultImage, Converter={StaticResource NullToBooleanConverter}}" Value="True"/>
+                                            <Condition Binding="{Binding TestImage, Converter={StaticResource NullToBooleanConverter}}" Value="False"/>
+                                        </MultiDataTrigger.Conditions>
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </MultiDataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Image.Style>
+                    </Image>
+                    
+                    <!-- 결과 이미지 표시 (우선순위 최상위) -->
+                    <Image Source="{Binding ResultImage}" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <Image.Style>
+                            <Style TargetType="Image">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <!-- ResultImage가 있으면 무조건 표시 -->
+                                    <DataTrigger Binding="{Binding ResultImage, Converter={StaticResource NullToBooleanConverter}}" Value="False">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Image.Style>
+                    </Image>
+                    
+                    <!-- 안내 문구 (모두 없을 때만) -->
+                    <TextBlock Text="기준 이미지가 설정되지 않았습니다." 
+                               Foreground="Gray" FontSize="16" 
+                               HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <!-- 모두 null일 때만 표시 -->
+                                    <MultiDataTrigger>
+                                        <MultiDataTrigger.Conditions>
+                                            <Condition Binding="{Binding ReferenceImage, Converter={StaticResource NullToBooleanConverter}}" Value="True"/>
+                                            <Condition Binding="{Binding ResultImage, Converter={StaticResource NullToBooleanConverter}}" Value="True"/>
+                                            <Condition Binding="{Binding TestImage, Converter={StaticResource NullToBooleanConverter}}" Value="True"/>
+                                        </MultiDataTrigger.Conditions>
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </MultiDataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    
+                    <!-- 결과 표시 라벨 (이미지가 있을 때만) -->
                     <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="20" Background="#99000000" CornerRadius="15" Padding="15,8">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <!-- ReferenceImage, TestImage, ResultImage 중 하나라도 있으면 표시 -->
+                                    <DataTrigger Binding="{Binding ReferenceImage, Converter={StaticResource NullToBooleanConverter}}" Value="False">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding TestImage, Converter={StaticResource NullToBooleanConverter}}" Value="False">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding ResultImage, Converter={StaticResource NullToBooleanConverter}}" Value="False">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
                         <StackPanel Orientation="Horizontal">
-                            <Ellipse Width="10" Height="10" Fill="#FF5252" Margin="0,0,8,0"/>
-                            <TextBlock Text="LIVE: 1920x1080 @ 60fps" FontWeight="Bold"/>
+                            <Ellipse Width="10" Height="10" Margin="0,0,8,0">
+                                <Ellipse.Style>
+                                    <Style TargetType="Ellipse">
+                                        <Setter Property="Fill" Value="#00E676"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding TestResult}" Value="NG">
+                                                <Setter Property="Fill" Value="#FF5252"/>
+                                            </DataTrigger>
+                                            <!-- 테스트 이미지 로드 시 파란색 -->
+                                            <MultiDataTrigger>
+                                                <MultiDataTrigger.Conditions>
+                                                    <Condition Binding="{Binding HasTestImage}" Value="True"/>
+                                                    <Condition Binding="{Binding TestResult}" Value=""/>
+                                                </MultiDataTrigger.Conditions>
+                                                <Setter Property="Fill" Value="#2196F3"/>
+                                            </MultiDataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Ellipse.Style>
+                            </Ellipse>
+                            <TextBlock FontWeight="Bold">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Text" Value="기준 이미지"/>
+                                        <Style.Triggers>
+                                            <!-- 테스트 이미지가 로드되었고 결과가 없을 때 -->
+                                            <MultiDataTrigger>
+                                                <MultiDataTrigger.Conditions>
+                                                    <Condition Binding="{Binding HasTestImage}" Value="True"/>
+                                                    <Condition Binding="{Binding TestResult}" Value=""/>
+                                                </MultiDataTrigger.Conditions>
+                                                <Setter Property="Text" Value="테스트 이미지 준비됨"/>
+                                            </MultiDataTrigger>
+                                            <DataTrigger Binding="{Binding TestResult}" Value="OK">
+                                                <Setter Property="Text" Value="테스트 결과: OK"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding TestResult}" Value="NG">
+                                                <Setter Property="Text" Value="테스트 결과: NG"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
                         </StackPanel>
                     </Border>
                 </Grid>
@@ -77,26 +211,108 @@
             <Border Grid.Row="2" Background="{StaticResource BgMedium}" Padding="15" BorderBrush="{StaticResource BorderColor}" BorderThickness="0,0,1,0">
                 <StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,15">
-                        <Button Style="{StaticResource AccentButtonStyle}" Margin="0,0,20,0" Width="130" Height="28">
+                        <Button Margin="0,0,10,0" Width="130" Height="28" Command="{Binding RunFullTestCommand}">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource AccentButtonStyle}">
+                                    <Setter Property="IsEnabled" Value="True"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsTesting}" Value="True">
+                                            <Setter Property="IsEnabled" Value="False"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
                             <StackPanel Orientation="Horizontal">
                                 <Viewbox Width="14" Height="14" Margin="0,-3,8,0">
                                     <Path Fill="White" Data="{StaticResource Icon_Play}"/>
                                 </Viewbox>
-                                <TextBlock Text="전체 테스트"/>
+                                <TextBlock>
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Text" Value="전체 테스트"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsTesting}" Value="True">
+                                                    <Setter Property="Text" Value="실행 중..."/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
                             </StackPanel>
                         </Button>
 
-                        <TextBlock Text="테스트 완료 (OK)" VerticalAlignment="Center" Foreground="#00E676" FontWeight="Bold" FontSize="16"/>
+                        <!-- 테스트 이미지 불러오기 버튼 -->
+                        <Button Margin="0,0,10,0" Width="110" Height="28" Command="{Binding LoadTestImageCommand}"
+                                Style="{StaticResource NormalButtonStyle}" ToolTip="파일에서 테스트 이미지 불러오기">
+                            <StackPanel Orientation="Horizontal">
+                                <Viewbox Width="14" Height="14" Margin="0,-3,6,0">
+                                    <Path Fill="White" Data="{StaticResource Icon_Save}"/>
+                                </Viewbox>
+                                <TextBlock Text="이미지 불러오기"/>
+                            </StackPanel>
+                        </Button>
+
+                        <!-- 카메라 촬영 버튼 -->
+                        <Button Margin="0,0,20,0" Width="100" Height="28" Command="{Binding CaptureTestImageCommand}"
+                                Style="{StaticResource NormalButtonStyle}" ToolTip="카메라로 테스트 이미지 촬영">
+                            <StackPanel Orientation="Horizontal">
+                                <Viewbox Width="14" Height="14" Margin="0,-3,6,0">
+                                    <Path Fill="White" Data="{StaticResource Icon_Camera}"/>
+                                </Viewbox>
+                                <TextBlock Text="카메라 촬영"/>
+                            </StackPanel>
+                        </Button>
+
+                        <!-- 테스트 이미지 상태 표시 -->
+                        <Border Background="#333" CornerRadius="4" Padding="8,4" VerticalAlignment="Center" Margin="0,0,20,0">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding HasTestImage}" Value="True">
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse Width="8" Height="8" Fill="#00E676" Margin="0,0,6,0"/>
+                                <TextBlock Text="{Binding TestImageName}" Foreground="{StaticResource TextGray}" FontSize="12"/>
+                            </StackPanel>
+                        </Border>
+
+                        <TextBlock VerticalAlignment="Center" FontWeight="Bold" FontSize="16">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Text" Value="대기 중"/>
+                                    <Setter Property="Foreground" Value="Gray"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsTesting}" Value="True">
+                                            <Setter Property="Text" Value="테스트 실행 중..."/>
+                                            <Setter Property="Foreground" Value="Orange"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding TestResult}" Value="OK">
+                                            <Setter Property="Text" Value="테스트 완료 (OK)"/>
+                                            <Setter Property="Foreground" Value="#00E676"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding TestResult}" Value="NG">
+                                            <Setter Property="Text" Value="테스트 완료 (NG)"/>
+                                            <Setter Property="Foreground" Value="#FF5252"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
                     </StackPanel>
 
                     <ScrollViewer Style="{StaticResource CustomScrollViewer}" Height="150" Background="{StaticResource BgDark}" BorderBrush="{StaticResource BorderColor}" BorderThickness="1">
-                        <StackPanel>
-                            <TextBlock Text="[11:05:51] Starting Test (Selected Step)..." Foreground="{StaticResource TextGray}" FontFamily="Consolas" Margin="0,0,0,3"/>
-                            <TextBlock Text="[11:05:52] Test Completed. Result: OK (Score: 98.5%)" Foreground="{StaticResource TextPrimary}" FontFamily="Consolas" Margin="0,0,0,3"/>
-                            <TextBlock Text="[11:05:54] Starting Test (Full Sequence)..." Foreground="{StaticResource TextGray}" FontFamily="Consolas" Margin="0,5,0,3"/>
-                            <TextBlock Text="[11:05:55] Test Completed. Result: OK (Score: 98.5%)" Foreground="{StaticResource TextPrimary}" FontFamily="Consolas" Margin="0,0,0,3"/>
-                            <TextBlock Text="[11:05:58] Added tool: 결과 출력" Foreground="{StaticResource TextGray}" FontFamily="Consolas" Margin="0,5,0,3"/>
-                        </StackPanel>
+                        <ItemsControl ItemsSource="{Binding TestLogs}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding}" Foreground="{StaticResource TextPrimary}" FontFamily="Consolas" Margin="0,0,0,3"/>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
                     </ScrollViewer>
                 </StackPanel>
             </Border>
@@ -134,20 +350,16 @@
                                             <TextBlock Text=":::" VerticalAlignment="Center" Margin="0,0,15,0" Foreground="Gray" FontSize="16"/>
 
                                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                                <!-- 상단: 인덱스 + 타입 -->
                                                 <StackPanel Orientation="Horizontal">
                                                     <TextBlock Text="{Binding InspectionIndex}" FontWeight="Bold" FontSize="14" Margin="0,0,6,0" Foreground="{StaticResource AccentGreen}"/>
                                                     <TextBlock Text="." FontWeight="Bold" FontSize="14" Margin="0,0,6,0" Foreground="{StaticResource AccentGreen}"/>
                                                     <TextBlock Text="{Binding InspectionType}" FontWeight="Bold" FontSize="14" Foreground="{StaticResource AccentGreen}"/>
                                                 </StackPanel>
 
-                                                <!-- 아래: 검사 이름(가독성 위해 아래로) -->
                                                 <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13" Margin="0,4,0,0"/>
 
                                                 <TextBlock Text="여기는 설명란. 근데 굳이 필요한가?" Foreground="Gray" FontSize="12" Margin="0,6,0,0"/>
-                                                <!-- 기존 ID/CAM 표시(원하면 유지) -->
                                                 <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                                                    <!-- Id가 0이면 '새 검사' 텍스트, 아니면 Id 숫자 보임 -->
                                                     <TextBlock x:Name="IdText" Foreground="{StaticResource TextGray}" FontSize="11" Margin="0,0,12,0">
                                                         <TextBlock.Style>
                                                             <Style TargetType="TextBlock">
