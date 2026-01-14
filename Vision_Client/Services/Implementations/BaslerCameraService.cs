@@ -65,7 +65,7 @@ namespace VisionSystem.Services.Implementations
                     
                     Log($"[Connect] 카메라 최대 해상도: {maxWidth}x{maxHeight}");
                     
-                    // 최대 해상도로 설정
+                    // 최대 해상도로 설정 (전체 센서 사용)
                     _camera.Parameters[PLCamera.Width].SetValue(maxWidth);
                     _camera.Parameters[PLCamera.Height].SetValue(maxHeight);
                     

@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Win32;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -111,6 +112,8 @@ namespace Vision_Client.ViewModels
         [ObservableProperty]
         private System.Windows.Media.Imaging.BitmapImage? _resultImage; // 검사 결과 이미지
 
+        [ObservableProperty]
+        private int _processTime = 0; // 처리 시간 (ms)
 
         // 카메라 서비스 객체
         private ICameraService _cameraService;
@@ -332,17 +335,6 @@ namespace Vision_Client.ViewModels
                 }
             });
         }
-
-        // 프로그램 종료 시 카메라 끄기 (꼭 필요함)
-        public void Cleanup()
-        {
-            if (_cameraService != null)
-            {
-                _cameraService.StopLive();
-                _cameraService.Disconnect();
-            }
-        }
-
 
         // [API 테스트 버튼 명령]
         [RelayCommand]
@@ -589,6 +581,8 @@ namespace Vision_Client.ViewModels
         [RelayCommand]
         private async Task ExecuteInspection()
         {
+            var sw = Stopwatch.StartNew();  // 시작
+
             try
             {
                 // 1. 모델/레시피 확인
@@ -744,12 +738,18 @@ namespace Vision_Client.ViewModels
                             bitmap.Freeze();
                         }
                         ResultImage = bitmap;
+
                     }
                     catch (Exception ex)
                     {
                         Log($"결과 이미지 표시 오류: {ex.Message}");
                     }
                 }
+
+                // ⭐ Stopwatch 중지 및 ProcessTime 업데이트
+                sw.Stop();
+                ProcessTime = (int)sw.ElapsedMilliseconds;
+                Log($"[ExecuteInspection] 검사 완료: {ProcessTime}ms");
 
                 // 8. 통계 데이터 갱신 (검사 실행 후 통계 업데이트)
                 await LoadStatisticsAsync();
@@ -778,6 +778,8 @@ namespace Vision_Client.ViewModels
             }
             catch (Exception ex)
             {
+                sw.Stop();
+                ProcessTime = (int)sw.ElapsedMilliseconds;
                 MessageBox.Show($"검사 실행 중 오류가 발생했습니다: {ex.Message}", "오류",
                     MessageBoxButton.OK, MessageBoxImage.Error);
             }
