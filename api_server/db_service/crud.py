@@ -322,8 +322,8 @@ def get_inspection_runs_by_date(db: Session, start_date: datetime, end_date: dat
         .offset(skip).limit(limit).all()
 
 def create_inspection_run(db: Session, run: schemas.InspectionRunCreate):
-    # test_image_path는 DB에 저장하지 않으므로 제외
-    run_data = run.model_dump(exclude={'test_image_path'})
+    # test_image_path, test_only는 DB에 저장하지 않으므로 제외
+    run_data = run.model_dump(exclude={'test_image_path', 'test_only'})
     db_run = tables.InspectionRuns(**run_data)
     db.add(db_run)
     db.commit()

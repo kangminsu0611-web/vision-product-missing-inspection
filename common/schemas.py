@@ -92,6 +92,7 @@ class InspectionInfo(InspectionInfoBase):
 class InspectionRunCreate(BaseModel):
     recipe_id : int
     test_image_path : Optional[str] = None  # 테스트 이미지 경로 (선택사항)
+    test_only : bool = False  # 테스트 전용 모드 (True면 DB 저장/통계 업데이트 스킵)
 
 class InspectionRun(BaseModel):
     run_id : int

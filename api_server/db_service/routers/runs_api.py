@@ -46,11 +46,12 @@ async def run_inspection(run: schemas.InspectionRunCreate, db: Session = Depends
     try:
         correlation_id = request.headers.get("X-Correlation-ID", "unknown") if request else "unknown"
         seq_index = int(request.headers.get("X-Sequence-Index", "0")) + 1 if request else 3
+        test_only = run.test_only  # 테스트 전용 모드 여부
         
         # 실행 로그 수집 리스트
         execution_logs = []
         
-        log_msg = f"[seq={seq_index}] runs_api 진입: run.recipe_id={run.recipe_id}"
+        log_msg = f"[seq={seq_index}] runs_api 진입: run.recipe_id={run.recipe_id} test_only={test_only}"
         print(f"[runs_api] [cid={correlation_id}] {log_msg}")
         execution_logs.append(log_msg)
         
@@ -59,11 +60,17 @@ async def run_inspection(run: schemas.InspectionRunCreate, db: Session = Depends
         if not db_recipe:
             raise HTTPException(status_code=404, detail="해당 레시피를 찾을 수 없습니다.")
 
-        # 검사 실행 정보 생성
-        db_run = crud.create_inspection_run(db, run=run)
-        log_msg = f"[seq={seq_index}] Run 생성됨: run_id={db_run.run_id}"
-        print(f"[runs_api] [cid={correlation_id}] {log_msg}")
-        execution_logs.append(log_msg)
+        # 검사 실행 정보 생성 (test_only가 아닐 때만 DB에 저장)
+        db_run = None
+        if not test_only:
+            db_run = crud.create_inspection_run(db, run=run)
+            log_msg = f"[seq={seq_index}] Run 생성됨: run_id={db_run.run_id}"
+            print(f"[runs_api] [cid={correlation_id}] {log_msg}")
+            execution_logs.append(log_msg)
+        else:
+            log_msg = f"[seq={seq_index}] 테스트 모드 - Run 생성 스킵"
+            print(f"[runs_api] [cid={correlation_id}] {log_msg}")
+            execution_logs.append(log_msg)
 
         # 저장된 레시피의 모든 검사 정보를 가져옴
         inspection_infos = crud.get_inspection_infos_by_recipe(db, recipe_id=run.recipe_id) 
@@ -91,16 +98,34 @@ async def run_inspection(run: schemas.InspectionRunCreate, db: Session = Depends
         print(f"[runs_api] [cid={correlation_id}] {log_msg}")
         execution_logs.append(log_msg)
 
-        # 모든 결과 DB 저장/통계 업데이트를 서비스로 위임
-        from services import result_service
-        log_msg = f"[seq={seq_index}] 결과 저장 처리 시작"
-        print(f"[runs_api] [cid={correlation_id}] {log_msg}")
-        execution_logs.append(log_msg)
-        final_result_str, saved_results = result_service.process_and_save_results(db, db_run, db_recipe, results_from_checkers, correlation_id=correlation_id, seq_index=seq_index)
+        # 모든 결과 DB 저장/통계 업데이트를 서비스로 위임 (test_only가 아닐 때만)
+        final_result_str = "OK"
+        saved_results = []
         
-        log_msg = f"[seq={seq_index}] 결과 저장 처리 완료: final_result={final_result_str}"
-        print(f"[runs_api] [cid={correlation_id}] {log_msg}")
-        execution_logs.append(log_msg)
+        if not test_only:
+            from services import result_service
+            log_msg = f"[seq={seq_index}] 결과 저장 처리 시작"
+            print(f"[runs_api] [cid={correlation_id}] {log_msg}")
+            execution_logs.append(log_msg)
+            final_result_str, saved_results = result_service.process_and_save_results(db, db_run, db_recipe, results_from_checkers, correlation_id=correlation_id, seq_index=seq_index)
+            
+            log_msg = f"[seq={seq_index}] 결과 저장 처리 완료: final_result={final_result_str}"
+            print(f"[runs_api] [cid={correlation_id}] {log_msg}")
+            execution_logs.append(log_msg)
+        else:
+            # test_only 모드: 결과만 계산하고 DB 저장/통계 업데이트는 스킵
+            log_msg = f"[seq={seq_index}] 테스트 모드 - 결과 저장/통계 업데이트 스킵"
+            print(f"[runs_api] [cid={correlation_id}] {log_msg}")
+            execution_logs.append(log_msg)
+            
+            # 검사 결과에서 final_result 계산
+            all_results_ok = True
+            for result_list in results_from_checkers:
+                for result_data in result_list:
+                    if result_data.get("final_result", "NG") != "OK":
+                        all_results_ok = False
+                        break
+            final_result_str = "OK" if all_results_ok else "NG"
         
         # 결과 이미지 생성 (이미지 서비스로 위임)
         result_image_data = None
@@ -135,14 +160,25 @@ async def run_inspection(run: schemas.InspectionRunCreate, db: Session = Depends
         # 현재 결과 이미지는 서버 X 클라이언트에서 저장함 (Windows 경로 직접 접근 가능하며 ) -  ResultImageSaveService.cs에서 확인
 
         # 8. 응답 생성
-        response_data = {
-            "run_id": db_run.run_id,
-            "recipe_id": db_run.recipe_id,
-            "overall_result": db_run.overall_result,
-            "inspection_time": db_run.inspection_time,
-            "result_image_data": result_image_data,
-            "execution_logs": execution_logs
-        }
+        if test_only:
+            # 테스트 모드: 임시 응답 데이터 생성
+            response_data = {
+                "run_id": 0,  # 테스트 모드에서는 run_id가 없음
+                "recipe_id": run.recipe_id,
+                "overall_result": final_result_str == "OK",
+                "inspection_time": datetime.now(),
+                "result_image_data": result_image_data,
+                "execution_logs": execution_logs
+            }
+        else:
+            response_data = {
+                "run_id": db_run.run_id,
+                "recipe_id": db_run.recipe_id,
+                "overall_result": db_run.overall_result,
+                "inspection_time": db_run.inspection_time,
+                "result_image_data": result_image_data,
+                "execution_logs": execution_logs
+            }
         
         log_msg = f"[seq={seq_index}] === 요청 완료 ==="
         print(f"[runs_api] [cid={correlation_id}] {log_msg}")
