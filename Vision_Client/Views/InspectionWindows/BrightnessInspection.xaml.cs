@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -10,6 +11,8 @@ using Vision_Client.Models;
 using CommunityToolkit.Mvvm.Messaging;
 using Vision_Client.Common.Messages;
 using Vision_Client.Helpers; // [중요] 헬퍼 추가
+using Microsoft.Win32;
+using Vision_Client.Views.InspectionWindows;
 
 namespace Vision_Client.Views.InspectionWindows
 {
@@ -306,6 +309,44 @@ namespace Vision_Client.Views.InspectionWindows
             }
         }
 
+        // 결과 뷰 모드에서 사용할 버튼 이벤트 핸들러 (공통 헬퍼 클래스 사용)
+        private void CaptureCameraButton_Click(object sender, RoutedEventArgs e)
+        {
+            TestExecutionViewHelper.HandleCaptureCamera(_viewModel);
+        }
+
+        private void OpenFolderButton_Click(object sender, RoutedEventArgs e)
+        {
+            TestExecutionViewHelper.HandleOpenFolder(_viewModel);
+        }
+
+        // 검사 실행 버튼 이벤트 핸들러
+        private async void RunInspectionButton_Click(object sender, RoutedEventArgs e)
+        {
+            await TestExecutionViewHelper.HandleRunInspection(_viewModel);
+        }
+
+        // 이미지 네비게이션 버튼 이벤트 핸들러 (결과 뷰 모드일 때는 결과 이미지, 아니면 원본 이미지)
+        private void PreviousImageButton_Click(object sender, RoutedEventArgs e)
+        {
+            TestExecutionViewHelper.HandlePreviousImage(_viewModel);
+        }
+
+        private void NextImageButton_Click(object sender, RoutedEventArgs e)
+        {
+            TestExecutionViewHelper.HandleNextImage(_viewModel);
+        }
+
+        // 이미지 삭제 버튼 이벤트 핸들러
+        private void DeleteSelectedImageButton_Click(object sender, RoutedEventArgs e)
+        {
+            TestExecutionViewHelper.HandleDeleteSelectedImage(_viewModel);
+        }
+
+        private void DeleteAllImagesButton_Click(object sender, RoutedEventArgs e)
+        {
+            TestExecutionViewHelper.HandleDeleteAllImages(_viewModel);
+        }
 
     }
 }

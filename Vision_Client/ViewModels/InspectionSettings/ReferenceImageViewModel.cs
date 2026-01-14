@@ -26,6 +26,7 @@ namespace Vision_Client.ViewModels.InspectionSettings
         private string _modelName = "";
         private string _recipeName = "";
 
+
         private readonly ImageUploadService _imageUploadService = new ImageUploadService();
         private readonly InfoService _infoService = new InfoService();
         private readonly ICameraService _cameraService;
@@ -255,9 +256,17 @@ namespace Vision_Client.ViewModels.InspectionSettings
                 return;
             }
 
+            if (string.IsNullOrWhiteSpace(_modelName) || string.IsNullOrWhiteSpace(_recipeName))
+            {
+                MessageBox.Show("모델명과 레시피명이 필요합니다.");
+                return;
+            }
+
             try
             {
+                // 기존 기준 이미지가 있으면 삭제 (선택적 - 서버에서 자동으로 덮어쓰기)
                 // 서버에 업로드 (레시피별 폴더에 저장)
+                // 기존 이미지 수정 시에도 같은 폴더에 저장됨
                 var uploadResult = await _imageUploadService.UploadReferenceImageAsync(LocalImagePath, _modelName, _recipeName);
                 if (uploadResult == null || !uploadResult.Success || string.IsNullOrWhiteSpace(uploadResult.FilePath))
                 {

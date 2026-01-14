@@ -335,7 +335,14 @@ class BrightnessInspectionWindow(ctk.CTkToplevel):
 				
 				patch = img_bgr[y:y+h, x:x+w]
 				b, g, r = cv2.split(patch)
-				mean_rgb = float(np.mean((r + g + b) / 3.0))
+				
+				# 휘도(Luminance) 계산: ITU-R BT.601 표준 가중 평균 사용
+				# 인간의 눈이 인지하는 밝기를 더 정확하게 반영
+				# 가중치: R=0.299, G=0.587, B=0.114 (초록이 밝기 인지에 가장 큰 영향)
+				mean_r = float(np.mean(r))
+				mean_g = float(np.mean(g))
+				mean_b = float(np.mean(b))
+				mean_rgb = 0.299 * mean_r + 0.587 * mean_g + 0.114 * mean_b
 				
 				rgb_min = roi.get('rgb_min', 0)
 				rgb_max = roi.get('rgb_max', 60)

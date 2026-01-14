@@ -23,6 +23,7 @@ using System.Net.Http;
 using Newtonsoft.Json;
 using Vision_Client.Common;
 using Microsoft.Win32;
+using Vision_Client.Views.Windows.InspectionWindows;
 
 namespace Vision_Client.ViewModels
 {
@@ -462,7 +463,103 @@ namespace Vision_Client.ViewModels
                     System.Diagnostics.Debug.WriteLine($"[Warn] 화면 갱신 중 무시된 에러: {ex.Message}");
                 }
             }
+            else if (info.InspectionType == "Brightness")
+            {
+                try
+                {
+                    var vm = new BrightnessInspectionViewModel();
+                    vm.LoadData(info, WorkList.ToList()); // WorkList 전달
+                    Console.WriteLine("[Debug] BrightnessInspectionViewModel 데이터 로드 완료.");
+                    var window = new BrightnessInspection();
+                    window.DataContext = vm;
+
+                    bool? result = window.ShowDialog();
+
+                    Console.WriteLine($"[Debug] BrightnessInspection 창 닫힘. 결과: {result}");
+                    if (result == true)
+                    {
+                        if (WorkListView != null)
+                        {
+                            WorkListView?.Refresh();
+                        }
+                        else
+                        {
+                            System.Diagnostics.Debug.WriteLine("[Warn] WorkListView가 null이라 새로고침을 못했습니다.");
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Debug.WriteLine($"[Warn] 화면 갱신 중 무시된 에러: {ex.Message}");
+                }
+            }
+            else if (info.InspectionType == "Brightness")
+            {
+                try
+                {
+                    var vm = new BrightnessInspectionViewModel();
+                    vm.LoadData(info, WorkList.ToList()); // WorkList 전달
+                    Console.WriteLine("[Debug] BrightnessInspectionViewModel 데이터 로드 완료.");
+                    var window = new BrightnessInspection();
+                    window.DataContext = vm;
+
+                    bool? result = window.ShowDialog();
+
+                    Console.WriteLine($"[Debug] BrightnessInspection 창 닫힘. 결과: {result}");
+                    if (result == true)
+                    {
+                        if (WorkListView != null)
+                        {
+                            WorkListView?.Refresh();
+                        }
+                        else
+                        {
+                            // 디버깅용 로그 (나중에 원인을 찾기 위해)
+                            System.Diagnostics.Debug.WriteLine("[Warn] WorkListView가 null이라 새로고침을 못했습니다.");
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    // MessageBox.Show($"패턴 검사 설정 열기 실패: {ex.Message}");
+                    System.Diagnostics.Debug.WriteLine($"[Warn] 화면 갱신 중 무시된 에러: {ex.Message}");
+                }
+            }
+            else if (info.InspectionType == "Brightness")
+            {
+                try
+                {
+                    var vm = new BrightnessInspectionViewModel();
+                    vm.LoadData(info, WorkList.ToList()); // WorkList 전달
+                    Console.WriteLine("[Debug] BrightnessInspectionViewModel 데이터 로드 완료.");
+                    var window = new BrightnessInspection();
+                    window.DataContext = vm;
+
+                    bool? result = window.ShowDialog();
+
+                    Console.WriteLine($"[Debug] BrightnessInspection 창 닫힘. 결과: {result}");
+                    if (result == true)
+                    {
+                        // [수정] WorkListView가 null인지 확인 후 실행
+                        if (WorkListView != null)
+                        {
+                            WorkListView?.Refresh();
+                        }
+                        else
+                        {
+                            // 디버깅용 로그 (나중에 원인을 찾기 위해)
+                            System.Diagnostics.Debug.WriteLine("[Warn] WorkListView가 null이라 새로고침을 못했습니다.");
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    // MessageBox.Show($"명암 검사 설정 열기 실패: {ex.Message}");
+                    System.Diagnostics.Debug.WriteLine($"[Warn] 화면 갱신 중 무시된 에러: {ex.Message}");
+                }
+            }
             else if (info.InspectionType == "Save")
+            // Save 설정 창 열기
             {
                 try
                 {

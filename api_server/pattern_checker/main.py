@@ -135,6 +135,8 @@ def _determine_result(score: float, roi_setting: ROISetting) -> str:
         return 'OK' if score >= th else 'NG'
 
 
+from result_image_generator import generate_result_image
+
 @app.post("/inspect", response_model=PatternInspectionResponse)
 async def inspect_pattern(request: PatternInspectionRequest, http_request: Request = None):
     """패턴 검사 실행"""
@@ -193,11 +195,23 @@ async def inspect_pattern(request: PatternInspectionRequest, http_request: Reque
         
         # 최종 판정 (모든 ROI가 OK면 최종 OK)
         final_result = 'OK' if all(r.result == 'OK' for r in roi_results) else 'NG'
-        print(f"[pattern_checker] [cid={correlation_id}] 결과 준비: inspection_id={request.inspection_id} final_result={final_result} roi_count={len(roi_results)}")
+        # 테스트 실행을 위한 결과 이미지 생성
+        result_image_path = None
+        try:
+            result_image_path = generate_result_image(
+                test_image_path=request.test_image_path,
+                roi_results=roi_results,
+                final_result=final_result
+            )
+        except Exception as e:
+            print(f"[pattern_checker] [cid={correlation_id}] 결과 이미지 생성 실패: {e}")
+        
+        print(f"[pattern_checker] [cid={correlation_id}] 결과 준비: inspection_id={request.inspection_id} final_result={final_result} roi_count={len(roi_results)} result_image={result_image_path}")
         return PatternInspectionResponse(
             inspection_id=request.inspection_id,
             roi_results=roi_results,
-            final_result=final_result
+            final_result=final_result,
+            result_image_path=result_image_path
         )
         
     except HTTPException:

@@ -11,41 +11,225 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Media.Imaging;
+using System.Windows.Media;
 using Vision_Client.Models;
 using Vision_Client.Services;
 using CommunityToolkit.Mvvm.Messaging;
 using Vision_Client.Common.Messages;
+using Vision_Client.Common;
 
 namespace Vision_Client.ViewModels.InspectionSettings
 {
     public partial class BrightnessInspectionViewModel : ObservableObject
     {
-        private Info _currentInfo; // 원본 정보 (저장할 때 씀)
-        private List<Info> _workList; // WorkEditViewModel의 WorkList (로컬 메모리)
+        private Info? _currentInfo; // 원본 정보 (저장할 때 씀)
+        private List<Info>? _workList; // WorkEditViewModel의 WorkList (로컬 메모리)
         private readonly InfoService _infoService = new InfoService();
-        private readonly ImageUploadService _imageUploadService = new ImageUploadService();
+        private readonly InspectionService _inspectionService = new InspectionService();
+        private readonly ImageUploadService _imageUploadService = new ImageUploadService(); // LoadReferenceImage에서 사용
+        
+        // 테스트 실행 관련 Helper
+        private readonly TestExecutionHelper _testExecutionHelper = new TestExecutionHelper();
 
         // [화면 바인딩용 속성들]
         [ObservableProperty]
-        private BitmapSource _displayImage;
+        private BitmapSource? _displayImage;
 
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(TotalRoisCount))]
         private ObservableCollection<BrightnessItem> _rois = new();
 
-        [ObservableProperty] private BrightnessItem _selectedRoi;
+        [ObservableProperty] private BrightnessItem? _selectedRoi;
 
         public string TotalRoisCount => $"Total: {Rois.Count}";
+
+        // 테스트 실행 관련 속성들 (Helper 위임)
+        public bool IsResultViewMode
+        {
+            get => _testExecutionHelper.IsResultViewMode;
+            set => _testExecutionHelper.IsResultViewMode = value;
+        }
+
+        public ObservableCollection<TestExecutionHelper.ImageItem> ImageList => _testExecutionHelper.ImageList;
+        public TestExecutionHelper.ImageItem? SelectedImageItem
+        {
+            get => _testExecutionHelper.SelectedImageItem;
+            set => _testExecutionHelper.SelectedImageItem = value;
+        }
+
+        public BitmapSource? CurrentDisplayImage
+        {
+            get => _testExecutionHelper.CurrentDisplayImage;
+            set => _testExecutionHelper.CurrentDisplayImage = value;
+        }
+
+        public bool IsInspectionRunning
+        {
+            get => _testExecutionHelper.IsInspectionRunning;
+            set => _testExecutionHelper.IsInspectionRunning = value;
+        }
+
+        public ObservableCollection<BitmapSource> ResultImages => _testExecutionHelper.ResultImages;
+        public int CurrentResultImageIndex
+        {
+            get => _testExecutionHelper.CurrentResultImageIndex;
+            set => _testExecutionHelper.CurrentResultImageIndex = value;
+        }
+
+        [RelayCommand]
+        private void BackToSettings()
+        {
+            _testExecutionHelper.BackToSettingsCommand.Execute(null);
+        }
+
+        [RelayCommand]
+        private void PreviousResultImage()
+        {
+            _testExecutionHelper.PreviousResultImageCommand.Execute(null);
+        }
+
+        [RelayCommand]
+        private void NextResultImage()
+        {
+            _testExecutionHelper.NextResultImageCommand.Execute(null);
+        }
+
+        /// <summary>
+        /// 테스트 실행 - 명암 검사 실행
+        /// </summary>
+        [RelayCommand]
+        private async Task RunInspectionAsync()
+        {
+            if (IsInspectionRunning)
+            {
+                return;
+            }
+
+            // 이미지 목록 확인
+            var validImages = _testExecutionHelper.GetValidImages();
+            if (validImages.Count == 0)
+            {
+                MessageBox.Show("검사할 이미지가 없습니다. 이미지를 추가해주세요.", "알림", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            // ROI 확인
+            if (Rois == null || Rois.Count == 0)
+            {
+                MessageBox.Show("검사할 ROI 영역이 설정되지왔습니다.", "알림", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            try
+            {
+                IsInspectionRunning = true;
+
+                // ROI 설정값을 ROISetting 리스트로 변환
+                var roiSettings = new List<ROISetting>();
+                foreach (var brightnessItem in Rois)
+                {
+                    if (brightnessItem.Roi == null) continue;
+
+                    var roiSetting = new ROISetting
+                    {
+                        Name = brightnessItem.Roi.Name ?? $"ROI_{roiSettings.Count + 1}",
+                        X = brightnessItem.Roi.X,
+                        Y = brightnessItem.Roi.Y,
+                        Width = brightnessItem.Roi.W,
+                        Height = brightnessItem.Roi.H,
+                        InspectionType = "Brightness",
+                        RgbMin = brightnessItem.RgbMin,
+                        RgbMax = brightnessItem.RgbMax,
+                        IsSelected = true
+                    };
+                    roiSettings.Add(roiSetting);
+                }
+
+                // 결과 이미지 목록 초기화
+                _testExecutionHelper.ClearResultImages();
+
+                // 모든 이미지 검사
+                int successCount = 0;
+                int failCount = 0;
+                
+                foreach (var imageItem in validImages)
+                {
+                    // 로컬 이미지 경로를 서버 경로로 변환
+                    if (string.IsNullOrEmpty(imageItem.FilePath) || string.IsNullOrEmpty(imageItem.FileName))
+                    {
+                        failCount++;
+                        continue;
+                    }
+                    
+                    string? testImagePath = await _testExecutionHelper.ConvertToServerPathAsync(imageItem.FilePath, imageItem.FileName);
+                    if (testImagePath == null)
+                    {
+                        failCount++;
+                        continue;
+                    }
+
+                    // 명암 검사 실행
+                    var response = await _inspectionService.RunBrightnessInspectionAsync(
+                        testImagePath: testImagePath,
+                        roiSettings: roiSettings,
+                        inspectionId: _currentInfo?.Id ?? 1
+                    );
+
+                    if (response != null)
+                    {
+                        if (response.FinalResult == "OK")
+                            successCount++;
+                        else
+                            failCount++;
+                        
+                        // 결과 이미지가 있으면 로드하여 결과 이미지 목록에 추가
+                        if (!string.IsNullOrEmpty(response.ResultImagePath))
+                        {
+                            var resultBitmap = await _testExecutionHelper.LoadResultImageAsync(response.ResultImagePath);
+                            if (resultBitmap != null)
+                            {
+                                ResultImages.Add(resultBitmap);
+                            }
+                        }
+                    }
+                    else
+                    {
+                        failCount++;
+                    }
+                }
+                
+                // 첫 번째 결과 이미지 표시
+                _testExecutionHelper.ShowFirstResultImage();
+                
+                // 검사 완료 메시지
+                MessageBox.Show($"검사 완료\n총 {validImages.Count}개 이미지 검사\n성공: {successCount}개\n실패: {failCount}개\n결과 이미지: {ResultImages.Count}개", 
+                    "검사 완료", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"검사 실행 실패: {ex.Message}", "오류", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+            finally
+            {
+                IsInspectionRunning = false;
+            }
+        }
+
+        // ImageItem은 TestExecutionHelper에 정의됨
 
         // ROI 아이템을 감싸는 뷰모델 (필요 시 확장)
         public class RoiItemViewModel : ObservableObject
         {
-            public RoiData Roi { get; set; }
+            public RoiData? Roi { get; set; }
         }
 
         public BrightnessInspectionViewModel()
         {
-            // 디자인 타임 데이터 (옵션)
+            // Helper의 PropertyChanged 이벤트를 ViewModel에 전파
+            _testExecutionHelper.PropertyChanged += (s, e) =>
+            {
+                OnPropertyChanged(e.PropertyName);
+            };
         }
 
         // ---------------------------------------------------------------------
@@ -91,12 +275,12 @@ namespace Vision_Client.ViewModels.InspectionSettings
                 return;
             }
 
-            string serverPath = null;
-            string localPath = null;
+            string? serverPath = null;
+            string? localPath = null;
 
             try
             {
-                Info refImageStep = null;
+                Info? refImageStep = null;
 
                 // 1. 우선순위: WorkList(로컬 메모리)에서 찾기
                 if (_workList != null && _workList.Count > 0)
@@ -143,7 +327,7 @@ namespace Vision_Client.ViewModels.InspectionSettings
 
             try
             {
-                BitmapSource loadedImage = null;
+                BitmapSource? loadedImage = null;
 
                 // Priority 1: Local File
                 if (!string.IsNullOrWhiteSpace(localPath) && File.Exists(localPath))
@@ -180,7 +364,7 @@ namespace Vision_Client.ViewModels.InspectionSettings
         // ---------------------------------------------------------------------
         // [2] 데이터 로드 (DB -> ViewModel)
         // ---------------------------------------------------------------------
-        public void LoadData(Info info, List<Info> workList = null)
+        public void LoadData(Info info, List<Info>? workList = null)
         {
             _currentInfo = info;
             _workList = workList; // WorkEditViewModel의 WorkList 전달
@@ -270,7 +454,7 @@ namespace Vision_Client.ViewModels.InspectionSettings
             if (SelectedRoi != null)
             {
                 Rois.Remove(SelectedRoi);
-                SelectedRoi = Rois.FirstOrDefault();
+                SelectedRoi = Rois.FirstOrDefault()!; // null이면 빈 컬렉션이므로 안전
             }
         }
 
@@ -314,9 +498,9 @@ namespace Vision_Client.ViewModels.InspectionSettings
         // [4] 저장 및 닫기
         // ---------------------------------------------------------------------
         [RelayCommand]
-        private async Task Save(Window window)
+        private Task Save(Window window)
         {
-            if (_currentInfo == null) return;
+            if (_currentInfo == null) return Task.CompletedTask;
 
             JObject existingParams = _currentInfo.Parameters as JObject ?? new JObject();
 
@@ -338,6 +522,7 @@ namespace Vision_Client.ViewModels.InspectionSettings
 
             // Console.WriteLine("저장할 JSON: " + _currentInfo.Parameters);
             WeakReferenceMessenger.Default.Send(new CloseWindowMessage(true));
+            return Task.CompletedTask;
         }
 
         [RelayCommand]
@@ -352,36 +537,17 @@ namespace Vision_Client.ViewModels.InspectionSettings
         [RelayCommand]
         private async Task Test()
         {
-            if (DisplayImage == null)
+            // 결과 뷰 모드로 전환 (별도 창 대신 기존 창 내에서 전환)
+            await Application.Current.Dispatcher.InvokeAsync(() =>
             {
-                MessageBox.Show("이미지가 없습니다.");
-                return;
-            }
-
-            if (Rois.Count == 0)
-            {
-                MessageBox.Show("검사할 ROI 영역이 없습니다.");
-                return;
-            }
-
-            // TODO: 실제 VisionService 호출
-            // var result = await _visionService.RunBrightnessCheck(DisplayImage, Rois.ToList());
-
-            // [임시] 테스트 시뮬레이션
-            await Task.Delay(500); // 검사하는 척 대기
-            foreach (var roi in Rois)
-            {
-                // 랜덤하게 OK/NG 표시 (나중에 UI에 바인딩할 결과 속성 필요)
-                Console.WriteLine($"[Test] ROI {roi.Roi.Id} 검사 완료 -> RGB: {(roi.RgbMin + roi.RgbMax) / 2:F1} (OK)");
-            }
-
-            MessageBox.Show("테스트 검사가 완료되었습니다.\n(결과는 콘솔 출력 확인)");
+                _testExecutionHelper.EnterTestMode();
+            });
         }
 
         // ---------------------------------------------------------------------
         // [Helpers] 이미지 로드 유틸
         // ---------------------------------------------------------------------
-        private BitmapImage LoadBitmapFromPath(string path)
+        private BitmapImage? LoadBitmapFromPath(string path)
         {
             try
             {
@@ -396,7 +562,7 @@ namespace Vision_Client.ViewModels.InspectionSettings
             catch { return null; }
         }
 
-        private BitmapImage LoadBitmapFromBytes(byte[] bytes)
+        private BitmapImage? LoadBitmapFromBytes(byte[] bytes)
         {
             try
             {

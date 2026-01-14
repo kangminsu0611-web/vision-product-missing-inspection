@@ -83,7 +83,11 @@ def run_brightness_for_roi(image_bgr: np.ndarray, roi: ROISetting) -> Optional[R
         mean_r = float(np.mean(r))
         mean_g = float(np.mean(g))
         mean_b = float(np.mean(b))
-        mean_rgb = (mean_r + mean_g + mean_b) / 3.0
+        
+        # 휘도(Luminance) 계산: ITU-R BT.601 표준 가중 평균 사용
+        # 인간의 눈이 인지하는 밝기를 더 정확하게 반영
+        # 가중치: R=0.299, G=0.587, B=0.114 (초록이 밝기 인지에 가장 큰 영향)
+        mean_rgb = 0.299 * mean_r + 0.587 * mean_g + 0.114 * mean_b
         
         # ROI별 RGB 범위 판정
         rgb_min = roi.rgb_min
@@ -103,6 +107,9 @@ def run_brightness_for_roi(image_bgr: np.ndarray, roi: ROISetting) -> Optional[R
     except Exception as e:
         print(f"Brightness 검사 오류: {e}")
         return None
+
+
+from result_image_generator import generate_result_image
 
 
 @app.post("/inspect", response_model=BrightnessInspectionResponse)
@@ -128,10 +135,22 @@ async def inspect_brightness(request: BrightnessInspectionRequest):
         # 최종 판정 (모든 ROI가 OK면 최종 OK)
         final_result = 'OK' if all(r.result == 'OK' for r in roi_results) else 'NG'
         
+        # 테스트 실행을 위한 결과 이미지 생성
+        result_image_path = None
+        try:
+            result_image_path = generate_result_image(
+                test_image_path=request.test_image_path,
+                roi_results=roi_results,
+                final_result=final_result
+            )
+        except Exception as e:
+            print(f"[brightness_checker] 결과 이미지 생성 실패: {e}")
+        
         return BrightnessInspectionResponse(
             inspection_id=request.inspection_id,
             roi_results=roi_results,
-            final_result=final_result
+            final_result=final_result,
+            result_image_path=result_image_path
         )
         
     except HTTPException:

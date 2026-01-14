@@ -3,7 +3,7 @@ using Vision_Client.ViewModels.InspectionSettings;
 using CommunityToolkit.Mvvm.Messaging;
 using Vision_Client.Common.Messages;
 
-namespace Vision_Client.Views.InspectionWindows
+namespace Vision_Client.Views.Windows.InspectionWindows
 {
     public partial class SaveInspection : Window
     {

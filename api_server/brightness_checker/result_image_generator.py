@@ -1,0 +1,75 @@
+"""테스트 실행을 위한 결과 이미지 생성 모듈"""
+from typing import List, Optional, Dict, Any
+import cv2
+import numpy as np
+import os
+import uuid
+from datetime import datetime
+
+
+def load_image_from_path(image_path: str, color: bool = True) -> Optional[np.ndarray]:
+    """파일 경로에서 이미지 로드 (한글 경로 지원)"""
+    try:
+        flags = cv2.IMREAD_COLOR if color else cv2.IMREAD_GRAYSCALE
+        img = cv2.imread(image_path, flags)
+        
+        if img is None:
+            # 한글 경로 처리
+            img_array = np.fromfile(image_path, np.uint8)
+            img = cv2.imdecode(img_array, flags)
+        
+        return img
+    except Exception as e:
+        print(f"이미지 로드 오류: {image_path}, {e}")
+        return None
+
+
+def generate_result_image(test_image_path: str, roi_results: List[Any], final_result: str) -> Optional[str]:
+    """테스트 실행을 위한 결과 이미지 생성 (ROI 영역과 결과 표시)"""
+    try:
+        # 테스트 이미지 로드
+        test_image = load_image_from_path(test_image_path, color=True)
+        if test_image is None:
+            return None
+        
+        result_image = test_image.copy()
+        img_height, img_width = result_image.shape[:2]
+        
+        # ROI 결과 시각화
+        for roi_result in roi_results:
+            pos = roi_result.position
+            x = int(pos.get("x", 0))
+            y = int(pos.get("y", 0))
+            w = int(pos.get("width", 0))
+            h = int(pos.get("height", 0))
+            
+            # ROI 영역 그리기
+            color = (0, 255, 0) if roi_result.result == "OK" else (0, 0, 255)
+            cv2.rectangle(result_image, (x, y), (x + w, y + h), color, 2)
+            
+            # 결과 텍스트 표시
+            text = f"{roi_result.name}: {roi_result.result} (RGB={roi_result.mean_rgb:.0f})"
+            text_y = y - 10 if y > 20 else y + 30
+            cv2.putText(result_image, text, (x, text_y), cv2.FONT_HERSHEY_SIMPLEX, 0.6, color, 2)
+        
+        # 최종 결과 표시
+        final_color = (0, 255, 0) if final_result == "OK" else (0, 0, 255)
+        final_text = f"Final: {final_result}"
+        cv2.putText(result_image, final_text, (img_width - 200, img_height - 20), 
+                   cv2.FONT_HERSHEY_SIMPLEX, 1.0, final_color, 2)
+        
+        # 결과 이미지 저장
+        result_dir = "/app/images"
+        os.makedirs(result_dir, exist_ok=True)
+        
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        unique_id = str(uuid.uuid4())[:8]
+        result_filename = f"result_{timestamp}_{unique_id}.jpg"
+        result_path = os.path.join(result_dir, result_filename)
+        
+        cv2.imwrite(result_path, result_image)
+        
+        return result_path
+    except Exception as e:
+        print(f"결과 이미지 생성 오류: {e}")
+        return None
