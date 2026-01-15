@@ -12,6 +12,8 @@ Thumbs.db
 [Bb]in/
 [Oo]bj/
 
+# 결과 이미지 및 기준 이미지 파일
+Data/images/*
 
 ##### PYTHON #####
 # 가상환경 폴더
@@ -51,3 +53,8 @@ __pycache__/
 *.userosscache
 *.sln.docstates
 
+
+
+
+# 기타 md 파일
+CODE_REVIEW.md
