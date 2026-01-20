@@ -203,10 +203,12 @@ def build_roi_lists(inspection_infos, results_from_checkers):
                         w = position.get("width", 0)
                         h = position.get("height", 0)
                     else:
-                        x = original_roi.get("X", 0)
-                        y = original_roi.get("Y", 0)
-                        w = original_roi.get("W", 0)
-                        h = original_roi.get("H", 0)
+                        # 위치 보정이 적용된 좌표 사용 (position에 보정된 좌표가 있음)
+                        position = roi_result.get("position", {})
+                        x = position.get("x", original_roi.get("X", 0))
+                        y = position.get("y", original_roi.get("Y", 0))
+                        w = position.get("width", original_roi.get("W", 0))
+                        h = position.get("height", original_roi.get("H", 0))
 
                     roi_data_out = {
                         "roi_id": roi_result.get("roi_id"),

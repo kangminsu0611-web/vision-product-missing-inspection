@@ -7,6 +7,7 @@ router = APIRouter()
 SERVICE_REGISTRY = {
     "pattern": "http://pattern_checker:8000",
     "brightness": "http://brightness_checker:8000",
+    "alignment": "http://image_alignment:8000",
 }
 
 
@@ -36,3 +37,31 @@ async def run_brightness_inspection(request_data: dict):
             return response.json()
     except httpx.RequestError as e:
         raise HTTPException(status_code=503, detail=f"명암 검사 서비스 호출 실패: {str(e)}")
+
+
+@router.post("/inspections/alignment/align")
+async def run_alignment(request_data: dict):
+    """위치 보정 실행 (image_alignment로 프록시)"""
+    try:
+        service_url = f"{SERVICE_REGISTRY['alignment']}/align"
+
+        async with httpx.AsyncClient(timeout=60.0) as client:
+            response = await client.post(service_url, json=request_data)
+            response.raise_for_status()
+            return response.json()
+    except httpx.RequestError as e:
+        raise HTTPException(status_code=503, detail=f"위치 보정 서비스 호출 실패: {str(e)}")
+
+
+@router.post("/inspections/alignment/transform-rois-batch")
+async def transform_rois_batch(request_data: dict):
+    """ROI 좌표 변환 (image_alignment로 프록시)"""
+    try:
+        service_url = f"{SERVICE_REGISTRY['alignment']}/transform-rois-batch"
+
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            response = await client.post(service_url, json=request_data)
+            response.raise_for_status()
+            return response.json()
+    except httpx.RequestError as e:
+        raise HTTPException(status_code=503, detail=f"ROI 변환 서비스 호출 실패: {str(e)}")

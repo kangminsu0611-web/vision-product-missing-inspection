@@ -21,6 +21,7 @@ app = FastAPI()
 SERVICE_REGISTRY = {
     "pattern" : "http://pattern_checker:8000",
     "brightness" : "http://brightness_checker:8000",
+    "alignment" : "http://image_alignment:8000",
     "database": "http://db_service:8000"
 }
 

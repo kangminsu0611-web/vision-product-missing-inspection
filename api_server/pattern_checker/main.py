@@ -11,10 +11,15 @@ class ROISetting(BaseModel):
     """ROI 설정 정보"""
     roi_id: Optional[int] = None
     name: str
-    x: int
+    x: int  # 테스트 이미지용 좌표 (보정된 좌표)
     y: int
     width: int
     height: int
+    # 원본 좌표 (템플릿 이미지용) - 없으면 x, y 사용
+    orig_x: Optional[int] = None
+    orig_y: Optional[int] = None
+    orig_width: Optional[int] = None
+    orig_height: Optional[int] = None
     ok_min: Optional[float] = None
     ok_max: Optional[float] = None
     threshold: Optional[float] = None
@@ -165,19 +170,28 @@ async def inspect_pattern(request: PatternInspectionRequest, http_request: Reque
             if not roi_setting.is_selected:
                 continue
             
-            # 템플릿 추출
-            x, y, w, h = roi_setting.x, roi_setting.y, roi_setting.width, roi_setting.height
+            # 템플릿용 좌표 (원본 좌표 사용, 없으면 보정된 좌표)
+            tmpl_x = roi_setting.orig_x if roi_setting.orig_x is not None else roi_setting.x
+            tmpl_y = roi_setting.orig_y if roi_setting.orig_y is not None else roi_setting.y
+            tmpl_w = roi_setting.orig_width if roi_setting.orig_width is not None else roi_setting.width
+            tmpl_h = roi_setting.orig_height if roi_setting.orig_height is not None else roi_setting.height
             
-            if y + h > template_image.shape[0] or x + w > template_image.shape[1]:
+            # 테스트용 좌표 (보정된 좌표)
+            test_x, test_y, test_w, test_h = roi_setting.x, roi_setting.y, roi_setting.width, roi_setting.height
+            
+            # 템플릿 이미지에서 ROI 추출 (원본 좌표)
+            if tmpl_y + tmpl_h > template_image.shape[0] or tmpl_x + tmpl_w > template_image.shape[1]:
+                print(f"[pattern_checker] 템플릿 ROI 범위 초과: {roi_setting.name}")
                 continue
             
-            template_roi = template_image[y:y+h, x:x+w]
+            template_roi = template_image[tmpl_y:tmpl_y+tmpl_h, tmpl_x:tmpl_x+tmpl_w]
             
-            # 테스트 이미지에서 ROI 영역 추출
-            if y + h > test_image.shape[0] or x + w > test_image.shape[1]:
+            # 테스트 이미지에서 ROI 영역 추출 (보정된 좌표)
+            if test_y + test_h > test_image.shape[0] or test_x + test_w > test_image.shape[1]:
+                print(f"[pattern_checker] 테스트 ROI 범위 초과: {roi_setting.name}")
                 continue
             
-            test_roi = test_image[y:y+h, x:x+w]
+            test_roi = test_image[test_y:test_y+test_h, test_x:test_x+test_w]
             
             # 유사도 계산
             score = similarity_template_matching(template_roi, test_roi)
@@ -190,7 +204,8 @@ async def inspect_pattern(request: PatternInspectionRequest, http_request: Reque
                 name=roi_setting.name,
                 score=score,
                 result=result,
-                position={"x": x, "y": y, "width": w, "height": h}
+                # position은 테스트 이미지 기준 (보정된 좌표) - 결과 이미지에 그릴 때 사용
+                position={"x": test_x, "y": test_y, "width": test_w, "height": test_h}
             ))
         
         # 최종 판정 (모든 ROI가 OK면 최종 OK)

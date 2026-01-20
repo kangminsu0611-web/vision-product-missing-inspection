@@ -327,6 +327,9 @@ namespace Vision_Client.ViewModels
                 case "test":
                     newInfo.SetParams(new TestParams());
                     break;
+                case "image_alignment":
+                    newInfo.SetParams(new ImageAlignmentParams());
+                    break;
             }
 
             WorkList.Add(newInfo);
@@ -607,6 +610,35 @@ namespace Vision_Client.ViewModels
                 MessageBox.Show("검사 실행 항목은 별도 설정이 필요하지 않습니다.\nRecipe의 Pattern 및 Brightness 설정을 사용합니다.", 
                     "알림", MessageBoxButton.OK, MessageBoxImage.Information);
             }
+            else if (info.InspectionType == "image_alignment")
+            {
+                try
+                {
+                    var vm = new ImageAlignmentViewModel();
+                    vm.LoadData(info, WorkList.ToList());
+                    Console.WriteLine("[Debug] ImageAlignmentViewModel 데이터 로드 완료.");
+                    var window = new ImageAlignment(vm);
+
+                    bool? result = window.ShowDialog();
+
+                    Console.WriteLine($"[Debug] ImageAlignment 창 닫힘. 결과: {result}");
+                    if (result == true)
+                    {
+                        if (WorkListView != null)
+                        {
+                            WorkListView?.Refresh();
+                        }
+                        else
+                        {
+                            System.Diagnostics.Debug.WriteLine("[Warn] WorkListView가 null이라 새로고침을 못했습니다.");
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Debug.WriteLine($"[Warn] 화면 갱신 중 무시된 에러: {ex.Message}");
+                }
+            }
         }
 
         [RelayCommand]
@@ -681,6 +713,7 @@ namespace Vision_Client.ViewModels
                 "Measure" => "치수 측정",
                 "Pattern" => "패턴 매칭",
                 "Save" => "결과 출력",
+                "image_alignment" => "위치 보정",
                 _ => "알 수 없음"
             };
         }

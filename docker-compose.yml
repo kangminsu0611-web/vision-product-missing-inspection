@@ -23,6 +23,12 @@ services:
     volumes:
       - ./Data/images:/app/images
 
+  image_alignment:
+    build: ./api_server/image_alignment
+    container_name: image_alignment
+    volumes:
+      - ./Data/images:/app/images
+
   db_service:
     build: ./api_server/db_service
     container_name: db_service

@@ -506,6 +506,9 @@
 
                                     <Button Content="결과 출력" ToolTip="데이터 전송" Tag="{StaticResource Icon_Save}" Style="{StaticResource ToolCardStyle}" Height="60"
                                             Command="{Binding AddToolCommand}" CommandParameter="Save"/>
+
+                                    <Button Content="위치 보정" ToolTip="기준점 정렬" Tag="{StaticResource Icon_Pattern}" Style="{StaticResource ToolCardStyle}" Height="60"
+                                            Command="{Binding AddToolCommand}" CommandParameter="image_alignment"/>
                                 </UniformGrid>
                             </ScrollViewer>
                         </TabItem>
