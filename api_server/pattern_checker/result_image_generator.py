@@ -46,19 +46,24 @@ def generate_result_image(test_image_path: str, roi_results: List[Any], final_re
             w = int(pos.get("width", 0))
             h = int(pos.get("height", 0))
             
-            # ROI 영역 그리기
+            # 색상 결정
             color = (0, 255, 0) if roi_result.result == "OK" else (0, 0, 255)
+            
+            # 직사각형 박스 그리기
             cv2.rectangle(result_image, (x, y), (x + w, y + h), color, 2)
             
             # 결과 텍스트 표시
             text = f"{roi_result.name}: {roi_result.result} ({roi_result.score:.2f})"
-            text_y = y - 10 if y > 20 else y + 30
-            cv2.putText(result_image, text, (x, text_y), cv2.FONT_HERSHEY_SIMPLEX, 0.6, color, 2)
+            text_x = x
+            text_y = y - 10 if y > 20 else y + h + 20
+            if text_y < 20:
+                text_y = 30
+            cv2.putText(result_image, text, (text_x, text_y), cv2.FONT_HERSHEY_SIMPLEX, 0.6, color, 2)
         
         # 최종 결과 표시
         final_color = (0, 255, 0) if final_result == "OK" else (0, 0, 255)
-        final_text = f"Final: {final_result}"
-        cv2.putText(result_image, final_text, (img_width - 200, img_height - 20), 
+        final_text = f"Final Result: {final_result}"
+        cv2.putText(result_image, final_text, (img_width - 300, img_height - 30), 
                    cv2.FONT_HERSHEY_SIMPLEX, 1.0, final_color, 2)
         
         # 결과 이미지 저장

@@ -19,6 +19,8 @@ class AlignmentResult:
     rotation_deg: float         # 회전 각도 (도)
     confidence: float           # 신뢰도 (0.0 ~ 1.0)
     found_points: List[Dict]    # 찾은 기준점들의 위치
+    center_x: float = 0.0       # 회전 중심 X (템플릿 기준점 위치)
+    center_y: float = 0.0       # 회전 중심 Y (템플릿 기준점 위치)
     transformation_matrix: Optional[np.ndarray] = None  # 변환 행렬
 
 

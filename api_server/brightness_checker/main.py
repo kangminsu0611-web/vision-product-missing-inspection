@@ -11,10 +11,10 @@ class ROISetting(BaseModel):
     """ROI 설정 정보"""
     roi_id: Optional[int] = None
     name: str
-    x: int
-    y: int
-    width: int
-    height: int
+    x: float
+    y: float
+    width: float
+    height: float
     rgb_min: float = 0.0
     rgb_max: float = 60.0
     is_selected: bool = True
@@ -67,14 +67,24 @@ def load_image_from_path(image_path: str, color: bool = True) -> Optional[np.nda
 def run_brightness_for_roi(image_bgr: np.ndarray, roi: ROISetting) -> Optional[ROIResult]:
     """ROI별 Brightness 검사"""
     try:
-        x, y, w, h = roi.x, roi.y, roi.width, roi.height
-        h_img, w_img = image_bgr.shape[:2]
+        x = int(roi.x)
+        y = int(roi.y)
+        w = int(roi.width)
+        h = int(roi.height)
         
-        if y + h > h_img or x + w > w_img:
+        # 경계 체크
+        x1 = max(0, x)
+        y1 = max(0, y)
+        x2 = min(image_bgr.shape[1], x + w)
+        y2 = min(image_bgr.shape[0], y + h)
+        
+        if x2 <= x1 or y2 <= y1:
             return None
         
-        # ROI 자르기
-        patch = image_bgr[y:y+h, x:x+w]
+        # ROI 추출 (단순 슬라이싱)
+        patch = image_bgr[y1:y2, x1:x2]
+        if patch is None or patch.size == 0:
+            return None
         
         # RGB 채널 분리
         b, g, r = cv2.split(patch)

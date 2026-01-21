@@ -51,33 +51,18 @@ async def call_alignment_service(client: httpx.AsyncClient, alignment_info: tabl
         return None
 
 
-def apply_offset_to_roi_settings(roi_settings: list, dx: float, dy: float, rotation_deg: float = 0.0, center_x: float = 0.0, center_y: float = 0.0) -> list:
-    """ROI 좌표에 offset 적용 (회전 포함)"""
-    import math
+def apply_offset_to_roi_settings(roi_settings: list, dx: float, dy: float) -> list:
+    """
+    ROI 좌표에 offset 적용 (이동만)
     
+    - dx, dy: 이동 오프셋
+    """
     adjusted = []
     for roi in roi_settings:
         new_roi = roi.copy()
-        
-        if abs(rotation_deg) < 0.001:
-            # 회전 없으면 단순 이동
-            new_roi["x"] = roi["x"] + dx
-            new_roi["y"] = roi["y"] + dy
-        else:
-            # 회전 있으면 중심점 기준 회전 후 이동
-            rad = math.radians(rotation_deg)
-            cos_r = math.cos(rad)
-            sin_r = math.sin(rad)
-            
-            rx = roi["x"] - center_x
-            ry = roi["y"] - center_y
-            
-            new_x = rx * cos_r - ry * sin_r + center_x + dx
-            new_y = rx * sin_r + ry * cos_r + center_y + dy
-            
-            new_roi["x"] = new_x
-            new_roi["y"] = new_y
-        
+        # 단순 이동만 적용
+        new_roi["x"] = roi["x"] + dx
+        new_roi["y"] = roi["y"] + dy
         adjusted.append(new_roi)
     
     return adjusted
@@ -118,15 +103,12 @@ async def call_checker_service(client: httpx.AsyncClient, service_url: str, item
                         "is_selected": True
                     })
         
-        # 위치 보정 offset 적용 (x, y만 변경, orig_x, orig_y는 유지)
+        # 위치 보정 offset 적용 (x, y만 변경)
         if alignment_offset:
             roi_settings = apply_offset_to_roi_settings(
                 roi_settings,
                 alignment_offset.get("dx", 0),
-                alignment_offset.get("dy", 0),
-                alignment_offset.get("rotation_deg", 0),
-                alignment_offset.get("center_x", 0),
-                alignment_offset.get("center_y", 0)
+                alignment_offset.get("dy", 0)
             )
             print(f"[call_checker] [cid={correlation_id}] ROI에 위치 보정 적용: dx={alignment_offset.get('dx')}, dy={alignment_offset.get('dy')}")
 
@@ -135,7 +117,7 @@ async def call_checker_service(client: httpx.AsyncClient, service_url: str, item
             "template_image_path": template_image_path or "",
             "test_image_path": test_image_path or "",
             "roi_settings": roi_settings,
-            "parameters": None
+            "parameters": None,
         }
     else:
         roi_settings = []
@@ -162,10 +144,7 @@ async def call_checker_service(client: httpx.AsyncClient, service_url: str, item
             roi_settings = apply_offset_to_roi_settings(
                 roi_settings,
                 alignment_offset.get("dx", 0),
-                alignment_offset.get("dy", 0),
-                alignment_offset.get("rotation_deg", 0),
-                alignment_offset.get("center_x", 0),
-                alignment_offset.get("center_y", 0)
+                alignment_offset.get("dy", 0)
             )
             print(f"[call_checker] [cid={correlation_id}] ROI에 위치 보정 적용: dx={alignment_offset.get('dx')}, dy={alignment_offset.get('dy')}")
 
@@ -173,7 +152,7 @@ async def call_checker_service(client: httpx.AsyncClient, service_url: str, item
             "inspection_id": items[0].inspection_id if items else 0,
             "test_image_path": test_image_path or "",
             "roi_settings": roi_settings,
-            "parameters": None
+            "parameters": None,
         }
 
     try:

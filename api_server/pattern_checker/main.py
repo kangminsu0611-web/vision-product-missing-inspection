@@ -11,15 +11,15 @@ class ROISetting(BaseModel):
     """ROI 설정 정보"""
     roi_id: Optional[int] = None
     name: str
-    x: int  # 테스트 이미지용 좌표 (보정된 좌표)
-    y: int
-    width: int
-    height: int
+    x: float  # 테스트 이미지용 좌표 (보정된 좌표)
+    y: float
+    width: float
+    height: float
     # 원본 좌표 (템플릿 이미지용) - 없으면 x, y 사용
-    orig_x: Optional[int] = None
-    orig_y: Optional[int] = None
-    orig_width: Optional[int] = None
-    orig_height: Optional[int] = None
+    orig_x: Optional[float] = None
+    orig_y: Optional[float] = None
+    orig_width: Optional[float] = None
+    orig_height: Optional[float] = None
     ok_min: Optional[float] = None
     ok_max: Optional[float] = None
     threshold: Optional[float] = None
@@ -100,13 +100,11 @@ def similarity_template_matching(template: np.ndarray, test_roi: np.ndarray) -> 
         for method in methods:
             res = cv2.matchTemplate(test_roi, template, method)
             if method == cv2.TM_SQDIFF_NORMED:
-                # SQDIFF는 낮을수록 좋음
                 score = 1.0 - float(cv2.minMaxLoc(res)[0])
             else:
                 score = float(cv2.minMaxLoc(res)[1])
             scores.append(max(0.0, score))
         
-        # 평균 점수 반환
         return float(np.mean(scores))
         
     except Exception as e:
@@ -170,28 +168,47 @@ async def inspect_pattern(request: PatternInspectionRequest, http_request: Reque
             if not roi_setting.is_selected:
                 continue
             
-            # 템플릿용 좌표 (원본 좌표 사용, 없으면 보정된 좌표)
-            tmpl_x = roi_setting.orig_x if roi_setting.orig_x is not None else roi_setting.x
-            tmpl_y = roi_setting.orig_y if roi_setting.orig_y is not None else roi_setting.y
-            tmpl_w = roi_setting.orig_width if roi_setting.orig_width is not None else roi_setting.width
-            tmpl_h = roi_setting.orig_height if roi_setting.orig_height is not None else roi_setting.height
+            # 템플릿용 좌표 (원본 좌표 사용, 없으면 보정된 좌표) - int로 변환
+            tmpl_x = int(roi_setting.orig_x if roi_setting.orig_x is not None else roi_setting.x)
+            tmpl_y = int(roi_setting.orig_y if roi_setting.orig_y is not None else roi_setting.y)
+            tmpl_w = int(roi_setting.orig_width if roi_setting.orig_width is not None else roi_setting.width)
+            tmpl_h = int(roi_setting.orig_height if roi_setting.orig_height is not None else roi_setting.height)
             
-            # 테스트용 좌표 (보정된 좌표)
-            test_x, test_y, test_w, test_h = roi_setting.x, roi_setting.y, roi_setting.width, roi_setting.height
+            # 테스트용 좌표 (보정된 좌표) - int로 변환
+            test_x = int(roi_setting.x)
+            test_y = int(roi_setting.y)
+            test_w = int(roi_setting.width)
+            test_h = int(roi_setting.height)
             
-            # 템플릿 이미지에서 ROI 추출 (원본 좌표)
-            if tmpl_y + tmpl_h > template_image.shape[0] or tmpl_x + tmpl_w > template_image.shape[1]:
+            # 템플릿 이미지에서 ROI 추출 (경계 체크)
+            tmpl_x1 = max(0, tmpl_x)
+            tmpl_y1 = max(0, tmpl_y)
+            tmpl_x2 = min(template_image.shape[1], tmpl_x + tmpl_w)
+            tmpl_y2 = min(template_image.shape[0], tmpl_y + tmpl_h)
+            
+            if tmpl_x2 <= tmpl_x1 or tmpl_y2 <= tmpl_y1:
                 print(f"[pattern_checker] 템플릿 ROI 범위 초과: {roi_setting.name}")
                 continue
             
-            template_roi = template_image[tmpl_y:tmpl_y+tmpl_h, tmpl_x:tmpl_x+tmpl_w]
+            template_roi = template_image[tmpl_y1:tmpl_y2, tmpl_x1:tmpl_x2]
+            if template_roi is None or template_roi.size == 0:
+                print(f"[pattern_checker] 템플릿 ROI 추출 실패: {roi_setting.name}")
+                continue
             
-            # 테스트 이미지에서 ROI 영역 추출 (보정된 좌표)
-            if test_y + test_h > test_image.shape[0] or test_x + test_w > test_image.shape[1]:
+            # 테스트 이미지에서 ROI 영역 추출 (경계 체크)
+            test_x1 = max(0, test_x)
+            test_y1 = max(0, test_y)
+            test_x2 = min(test_image.shape[1], test_x + test_w)
+            test_y2 = min(test_image.shape[0], test_y + test_h)
+            
+            if test_x2 <= test_x1 or test_y2 <= test_y1:
                 print(f"[pattern_checker] 테스트 ROI 범위 초과: {roi_setting.name}")
                 continue
             
-            test_roi = test_image[test_y:test_y+test_h, test_x:test_x+test_w]
+            test_roi = test_image[test_y1:test_y2, test_x1:test_x2]
+            if test_roi is None or test_roi.size == 0:
+                print(f"[pattern_checker] 테스트 ROI 추출 실패: {roi_setting.name}")
+                continue
             
             # 유사도 계산
             score = similarity_template_matching(template_roi, test_roi)
