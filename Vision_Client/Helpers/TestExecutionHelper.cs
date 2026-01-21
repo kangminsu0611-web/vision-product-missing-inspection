@@ -11,7 +11,7 @@ using System.Windows.Media.Imaging;
 using Vision_Client.Common;
 using Vision_Client.Services;
 
-namespace Vision_Client.ViewModels.InspectionSettings
+namespace Vision_Client.Helpers
 {
     /// <summary>
     /// 테스트 실행 관련 공통 기능을 제공하는 Helper 클래스

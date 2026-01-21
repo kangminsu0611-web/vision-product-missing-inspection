@@ -14,6 +14,7 @@ using System.Windows.Media.Imaging;
 using System.Windows.Media;
 using Vision_Client.Models;
 using Vision_Client.Services;
+using Vision_Client.Helpers;
 using CommunityToolkit.Mvvm.Messaging;
 using Vision_Client.Common.Messages;
 using Vision_Client.Common;

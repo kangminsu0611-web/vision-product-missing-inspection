@@ -12,7 +12,6 @@ using CommunityToolkit.Mvvm.Messaging;
 using Vision_Client.Common.Messages;
 using Vision_Client.Helpers; // [중요] 헬퍼 추가
 using Microsoft.Win32;
-using Vision_Client.Views.InspectionWindows;
 
 namespace Vision_Client.Views.InspectionWindows
 {
@@ -310,9 +309,9 @@ namespace Vision_Client.Views.InspectionWindows
         }
 
         // 결과 뷰 모드에서 사용할 버튼 이벤트 핸들러 (공통 헬퍼 클래스 사용)
-        private void CaptureCameraButton_Click(object sender, RoutedEventArgs e)
+        private async void CaptureCameraButton_Click(object sender, RoutedEventArgs e)
         {
-            TestExecutionViewHelper.HandleCaptureCamera(_viewModel);
+            await TestExecutionViewHelper.HandleCaptureCameraAsync(_viewModel);
         }
 
         private void OpenFolderButton_Click(object sender, RoutedEventArgs e)

@@ -42,8 +42,8 @@ namespace Vision_Client.ViewModels.InspectionSettings
 
         public ReferenceImageViewModel(ICameraService? cameraService = null)
         {
-            // 카메라 서비스 주입 (MainInspectionViewModel과 공유)
-            _cameraService = cameraService ?? new VisionSystem.Services.Implementations.BaslerCameraService();
+            // 카메라 서비스 주입 - MainViewModel.SharedCameraService 사용
+            _cameraService = cameraService ?? MainViewModel.SharedCameraService;
         }
 
         public async void LoadData(Info info, string modelName = "", string recipeName = "")
