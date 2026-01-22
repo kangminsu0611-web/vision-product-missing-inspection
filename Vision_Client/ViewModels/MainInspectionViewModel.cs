@@ -20,6 +20,7 @@ using Vision_Client.Views;
 using Vision_Client.Views.Windows;
 using VisionSystem.Models.Frame;
 using VisionSystem.Services.Interfaces;
+using System.Collections.ObjectModel;
 
 namespace Vision_Client.ViewModels
 {
@@ -166,6 +167,9 @@ namespace Vision_Client.ViewModels
         [ObservableProperty]
         private int _totalCount = 0; // TOTAL 카운트 (OK + NG)
 
+        // 로그 컬렉션
+        public ObservableCollection<LogEntry> Logs => LogService.Instance.Logs;
+
 
 
         private DispatcherTimer? _timer;
@@ -184,18 +188,29 @@ namespace Vision_Client.ViewModels
             _timer.Tick += (s, e) => UpdateDateTime();
             _timer.Start();
 
+            // 로그 서비스 초기화 및 시작 로그
+            LogService.Instance.Info("시스템 초기화 중...");
+            LogService.Instance.Success("시스템이 성공적으로 시작되었습니다.");
+
             // 카메라 초기화 및 연결
             try
             {
+                LogService.Instance.Info("카메라 연결 시도 중...");
                 // 연결 시도 (빈 문자열이면 첫 번째 카메라 연결)
                 if (_cameraService.Connect(""))
                 {
                     // 카메라가 사진을 보낼 때 실행될 함수 연결
                     _cameraService.FrameCaptured += OnCameraFrameReceived;
+                    LogService.Instance.Success("카메라 연결 성공");
+                }
+                else
+                {
+                    LogService.Instance.Warning("카메라 연결 실패: 카메라를 찾을 수 없습니다.");
                 }
             }
             catch (Exception ex)
             {
+                LogService.Instance.Error($"카메라 연결 실패: {ex.Message}");
                 Log($"카메라 연결 실패: {ex.Message}");
             }
 
@@ -442,10 +457,12 @@ namespace Vision_Client.ViewModels
 
                     _isCaptureRequested = true;
                     Log("[CapturePhoto] _isCaptureRequested = true 설정");
+                    LogService.Instance.Info("카메라 촬영 중...");
                     Log("[CapturePhoto] TriggerOnceAsync 호출 중...");
                     
                     await _cameraService.TriggerOnceAsync();
                     
+                    LogService.Instance.Success("사진 촬영 완료");
                     Log("[CapturePhoto] TriggerOnceAsync 완료");
                     Log("========================================");
                     Log("=== [CapturePhoto] 사진 촬영 완료 ===");
@@ -453,6 +470,7 @@ namespace Vision_Client.ViewModels
                 }
                 catch (Exception ex)
                 {
+                    LogService.Instance.Error($"사진 촬영 오류: {ex.Message}");
                     Log($"[CapturePhoto] 오류: {ex.Message}");
                 }
 
@@ -460,6 +478,7 @@ namespace Vision_Client.ViewModels
                 return;
             }
 
+            LogService.Instance.Info("카메라 미연결 - 파일 선택 모드");
             Log("[CapturePhoto] 카메라 미연결 - 파일 다이얼로그 표시");
             
             // 파일 다이얼로그로 테스트 이미지 선택
@@ -473,6 +492,7 @@ namespace Vision_Client.ViewModels
             if (testDialog.ShowDialog() == true)
             {
                 TestImagePath = testDialog.FileName;
+                LogService.Instance.Info($"이미지 파일 선택: {System.IO.Path.GetFileName(TestImagePath)}");
                 Log($"[CapturePhoto] 파일 선택됨: {TestImagePath}");
                 
                 // 선택한 이미지를 카메라 영역에 표시
@@ -485,10 +505,12 @@ namespace Vision_Client.ViewModels
                     bitmap.EndInit();
                     bitmap.Freeze();
                     TestImageDisplay = bitmap;
+                    LogService.Instance.Success("이미지 로드 완료");
                     Log("[CapturePhoto] TestImageDisplay 설정됨");
                 }
                 catch (Exception ex)
                 {
+                    LogService.Instance.Error($"이미지 로드 오류: {ex.Message}");
                     Log($"[CapturePhoto] 이미지 로드 오류: {ex.Message}");
                     MessageBox.Show($"이미지를 로드할 수 없습니다: {ex.Message}", "오류",
                         MessageBoxButton.OK, MessageBoxImage.Error);
@@ -506,6 +528,7 @@ namespace Vision_Client.ViewModels
             
             if (!IsManualMode)
             {
+                LogService.Instance.Warning("수동 모드에서만 사용할 수 있습니다.");
                 Log("[StreamCamera] 수동 모드 아님 - 취소");
                 MessageBox.Show("수동 모드에서만 사용할 수 있습니다.", "알림",
                     MessageBoxButton.OK, MessageBoxImage.Information);
@@ -524,11 +547,13 @@ namespace Vision_Client.ViewModels
                 // 토글: 스트리밍이 켜져있으면 끄고, 꺼져있으면 켬
                 if (!IsStreaming)
                 {
+                    LogService.Instance.Info("카메라 스트리밍 시작 중...");
                     Log("[StreamCamera] ★ 스트리밍 시작 모드");
                     try
                     {
                         _cameraService.StartLive();
                         IsStreaming = true;
+                        LogService.Instance.Success("카메라 스트리밍 시작 완료");
                         Log($"[StreamCamera] IsStreaming = true (ShowLive={ShowLive}, ShowSnapshot={ShowSnapshot})");
                         Log("========================================");
                         Log("=== [StreamCamera] 스트리밍 시작 완료 ===");
@@ -536,22 +561,26 @@ namespace Vision_Client.ViewModels
                     }
                     catch (Exception ex)
                     {
+                        LogService.Instance.Error($"스트리밍 시작 오류: {ex.Message}");
                         Log($"[StreamCamera] StartLive 오류: {ex.Message}");
                     }
                 }
                 else
                 {
+                    LogService.Instance.Info("카메라 스트리밍 중지 중...");
                     Log("[StreamCamera] ★ 스트리밍 중지 모드");
                     try
                     {
                         _cameraService.StopLive();
                         IsStreaming = false;
+                        LogService.Instance.Success("카메라 스트리밍 중지 완료");
                         Log($"[StreamCamera] IsStreaming = false");
                         
                         // 스트리밍을 중지하면 현재 LiveImageSource를 스냅샷으로 보관하여 메인에 표시
                         if (LiveImageSource != null)
                         {
                             SnapShotImage = LiveImageSource;
+                            LogService.Instance.Info("마지막 프레임을 스냅샷으로 저장");
                             Log($"[StreamCamera] 마지막 프레임을 SnapShotImage로 복사 (ShowSnapshot={ShowSnapshot})");
                         }
                         else
@@ -565,6 +594,7 @@ namespace Vision_Client.ViewModels
                     }
                     catch (Exception ex)
                     {
+                        LogService.Instance.Error($"스트리밍 중지 오류: {ex.Message}");
                         Log($"[StreamCamera] StopLive 오류: {ex.Message}");
                     }
                 }
@@ -572,6 +602,7 @@ namespace Vision_Client.ViewModels
                 return;
             }
 
+            LogService.Instance.Warning("카메라가 연결되어 있지 않습니다.");
             Log("[StreamCamera] 카메라 미연결");
             MessageBox.Show("카메라가 연결되어 있지 않습니다.", "알림",
                 MessageBoxButton.OK, MessageBoxImage.Warning);
@@ -582,68 +613,87 @@ namespace Vision_Client.ViewModels
         private async Task ExecuteInspection()
         {
             var sw = Stopwatch.StartNew();  // 시작
+            LogService.Instance.Info("검사 실행을 시작합니다...");
 
             try
             {
                 // 1. 모델/레시피 확인
                 if (CurrentRecipe == null || CurrentModel == null)
                 {
+                    LogService.Instance.Warning("모델 또는 레시피가 선택되지 않았습니다.");
                     MessageBox.Show("먼저 [모델 변경] 메뉴에서 모델과 레시피를 선택하여 적용해주세요.", "알림",
                         MessageBoxButton.OK, MessageBoxImage.Warning);
                     return;
                 }
+                
+                LogService.Instance.Info($"검사 대상: 모델={CurrentModel.Name}, 레시피={CurrentRecipe.Name}");
 
                 // 2. Recipe의 Info 목록 조회
+                LogService.Instance.Info("레시피 검사 항목 조회 중...");
                 var infoService = new InfoService();
                 var recipeInfos = await infoService.GetInfosByRecipeIdAsync(CurrentRecipe.Id);
                 
                 if (recipeInfos == null || recipeInfos.Count == 0)
                 {
+                    LogService.Instance.Warning("레시피에 검사 항목이 없습니다.");
                     MessageBox.Show("선택한 레시피에 검사 항목이 없습니다.\n[모델 수정] 메뉴에서 검사 항목을 추가해주세요.", "알림",
                         MessageBoxButton.OK, MessageBoxImage.Warning);
                     return;
                 }
+                
+                LogService.Instance.Info($"검사 항목 {recipeInfos.Count}개 발견");
 
                 // 기준 이미지 항목 확인
                 var referenceImageInfo = recipeInfos.FirstOrDefault(i => i.InspectionType == "image");
                 if (referenceImageInfo == null)
                 {
+                    LogService.Instance.Warning("레시피에 기준 이미지 항목이 없습니다.");
                     MessageBox.Show("레시피에 기준 이미지 항목이 없습니다.\n[모델 수정] 메뉴에서 기준 이미지를 설정해주세요.", "알림",
                         MessageBoxButton.OK, MessageBoxImage.Warning);
                     return;
                 }
+                
+                LogService.Instance.Success("기준 이미지 확인 완료");
 
-                // Pattern/Brightness 항목 확인
-                var hasPatternOrBrightness = recipeInfos.Any(i => 
+                // Pattern/Brightness/Sliding 항목 확인
+                var hasInspectionItem = recipeInfos.Any(i => 
                     i.InspectionType == "Pattern" || 
                     i.InspectionType == "Brightness" || 
-                    i.InspectionType == "brightness");
+                    i.InspectionType == "brightness" ||
+                    i.InspectionType == "Sliding");
                 
-                if (!hasPatternOrBrightness)
+                if (!hasInspectionItem)
                 {
-                    MessageBox.Show("레시피에 Pattern 또는 Brightness 검사 항목이 없습니다.\n[모델 수정] 메뉴에서 검사 항목을 추가해주세요.", "알림",
+                    LogService.Instance.Warning("레시피에 검사 항목(Pattern, Brightness, Sliding)이 없습니다.");
+                    MessageBox.Show("레시피에 검사 항목(Pattern, Brightness, Sliding)이 없습니다.\n[모델 수정] 메뉴에서 검사 항목을 추가해주세요.", "알림",
                         MessageBoxButton.OK, MessageBoxImage.Warning);
                     return;
                 }
+                
+                LogService.Instance.Success("검사 항목 확인 완료");
 
                 // 3. 테스트 이미지 설정 (수동/자동 모드에 따라)
                 string testImageLocalPath = "";
                 
                 if (IsManualMode)
                 {
+                    LogService.Instance.Info("수동 모드: 테스트 이미지 준비 중...");
                     // 수동 모드: 카메라 촬영 이미지 우선 사용
                     if (SnapShotImage != null)
                     {
+                        LogService.Instance.Info("카메라 촬영 이미지 사용");
                         Log("[ExecuteInspection] SnapShotImage 사용 (카메라 촬영 이미지)");
                         
                         // BitmapSource를 임시 파일로 저장
                         try
                         {
                             testImageLocalPath = SaveBitmapSourceToTempFile(SnapShotImage);
+                            LogService.Instance.Success($"이미지 파일 생성 완료: {Path.GetFileName(testImageLocalPath)}");
                             Log($"[ExecuteInspection] 임시 파일 생성: {testImageLocalPath}");
                         }
                         catch (Exception ex)
                         {
+                            LogService.Instance.Error($"이미지 저장 오류: {ex.Message}");
                             Log($"[ExecuteInspection] 임시 파일 생성 오류: {ex.Message}");
                             MessageBox.Show($"이미지 저장 오류: {ex.Message}", "오류",
                                 MessageBoxButton.OK, MessageBoxImage.Error);
@@ -653,11 +703,13 @@ namespace Vision_Client.ViewModels
                     else if (!string.IsNullOrEmpty(TestImagePath))
                     {
                         // SnapShotImage가 없으면 파일 경로 사용 (기존 방식)
+                        LogService.Instance.Info($"파일 경로 사용: {Path.GetFileName(TestImagePath)}");
                         Log("[ExecuteInspection] TestImagePath 사용 (파일 경로)");
                         testImageLocalPath = TestImagePath;
                     }
                     else
                     {
+                        LogService.Instance.Warning("테스트 이미지가 없습니다.");
                         MessageBox.Show("먼저 [사진 촬영] 버튼으로 이미지를 촬영하거나 선택해주세요.", "알림",
                             MessageBoxButton.OK, MessageBoxImage.Warning);
                         return;
@@ -693,24 +745,29 @@ namespace Vision_Client.ViewModels
                 }
 
                 // 4. 테스트 이미지 서버 업로드
+                LogService.Instance.Info("테스트 이미지 서버 업로드 중...");
                 var imageUploadService = new ImageUploadService();
                 var testUploadResult = await imageUploadService.UploadImageAsync(testImageLocalPath);
                 
                 if (testUploadResult == null || !testUploadResult.Success)
                 {
+                    LogService.Instance.Error("테스트 이미지 업로드 실패");
                     MessageBox.Show("테스트 이미지 업로드에 실패했습니다.", "오류",
                         MessageBoxButton.OK, MessageBoxImage.Error);
                     return;
                 }
 
                 string testServerPath = testUploadResult.FilePath;
+                LogService.Instance.Success("이미지 업로드 완료");
 
                 // 5. 검사 실행 (POST /runs API 호출 - DB에 저장됨)
+                LogService.Instance.Info("검사 실행 중...");
                 var runService = new RunService();
                 var runResult = await runService.RunInspectionAsync(CurrentRecipe.Id, testServerPath);
 
                 if (runResult == null)
                 {
+                    LogService.Instance.Error("검사 실행 실패");
                     MessageBox.Show("검사 실행에 실패했습니다.", "오류",
                         MessageBoxButton.OK, MessageBoxImage.Error);
                     return;
@@ -718,12 +775,27 @@ namespace Vision_Client.ViewModels
 
                 // 6. 최종 결과 업데이트 (UI 바인딩용)
                 FinalInspectionResult = (runResult.OverallResult == true) ? "OK" : "NG";
+                
+                // ⭐ Stopwatch 중지 및 ProcessTime 업데이트
+                sw.Stop();
+                ProcessTime = (int)sw.ElapsedMilliseconds;
+                
+                if (runResult.OverallResult == true)
+                {
+                    LogService.Instance.Success($"검사 완료: OK ({ProcessTime}ms)");
+                }
+                else
+                {
+                    LogService.Instance.Error($"검사 완료: NG ({ProcessTime}ms)");
+                }
+                Log($"[ExecuteInspection] 검사 완료: {ProcessTime}ms");
 
                 // 7. 결과 이미지 표시 (API 응답에서 받은 이미지 사용)
                 if (!string.IsNullOrEmpty(runResult.ResultImageData))
                 {
                     try
                     {
+                        LogService.Instance.Info("결과 이미지 처리 중...");
                         // Base64 이미지 데이터를 바이트 배열로 변환
                         var imageBytes = Convert.FromBase64String(runResult.ResultImageData);
                         
@@ -738,21 +810,20 @@ namespace Vision_Client.ViewModels
                             bitmap.Freeze();
                         }
                         ResultImage = bitmap;
+                        LogService.Instance.Success("결과 이미지 표시 완료");
 
                     }
                     catch (Exception ex)
                     {
+                        LogService.Instance.Error($"결과 이미지 표시 오류: {ex.Message}");
                         Log($"결과 이미지 표시 오류: {ex.Message}");
                     }
                 }
 
-                // ⭐ Stopwatch 중지 및 ProcessTime 업데이트
-                sw.Stop();
-                ProcessTime = (int)sw.ElapsedMilliseconds;
-                Log($"[ExecuteInspection] 검사 완료: {ProcessTime}ms");
-
                 // 8. 통계 데이터 갱신 (검사 실행 후 통계 업데이트)
+                LogService.Instance.Info("통계 데이터 갱신 중...");
                 await LoadStatisticsAsync();
+                LogService.Instance.Info($"통계 업데이트 완료: OK={OkCount}, NG={NgCount}, TOTAL={TotalCount}");
 
                 // 9. Save 항목이 있으면 결과 이미지를 클라이언트에 저장
                 var resultImageSaveService = new ResultImageSaveService();
@@ -778,6 +849,7 @@ namespace Vision_Client.ViewModels
             }
             catch (Exception ex)
             {
+                LogService.Instance.Error($"검사 실행 중 오류 발생: {ex.Message}");
                 sw.Stop();
                 ProcessTime = (int)sw.ElapsedMilliseconds;
                 MessageBox.Show($"검사 실행 중 오류가 발생했습니다: {ex.Message}", "오류",

@@ -93,20 +93,42 @@ def delete_recipe(recipe_id: int, model_id: Optional[int] = None, db: Session = 
             raise HTTPException(status_code=404, detail="해당 레시피가 존재하지 않습니다.")
 
     try:
-        # 검사 정보 삭제 후 레시피 삭제 (트랜잭션으로 묶기)
+        # 트랜잭션으로 묶기 - 계단식 삭제
+        # 1. 검사 정보 조회
         inspection_infos = crud.get_inspection_infos_by_recipe(db, recipe_id=recipe_id)
+        inspection_ids = [info.inspection_id for info in inspection_infos]
+        
+        # 2. 실행 기록 조회
+        run_ids = db.query(tables.InspectionRuns.run_id).filter(
+            tables.InspectionRuns.recipe_id == recipe_id
+        ).all()
+        run_ids = [r[0] for r in run_ids]
+        
+        # 3. 실행 기록의 결과 삭제 (InspectionResults)
+        if run_ids:
+            db.query(tables.InspectionResults).filter(
+                tables.InspectionResults.run_id.in_(run_ids)
+            ).delete(synchronize_session=False)
+        
+        # 4. 실행 기록 삭제 (InspectionRuns)
+        if run_ids:
+            db.query(tables.InspectionRuns).filter(
+                tables.InspectionRuns.recipe_id == recipe_id
+            ).delete(synchronize_session=False)
+        
+        # 5. 검사 정보 삭제 (InspectionInfo)
         for info in inspection_infos:
             db.delete(info)
         
-        # 레시피 삭제
+        # 6. 레시피 삭제
         db.delete(db_recipe)
         
         # 한 번에 commit
         db.commit()
         
         return db_recipe
-    except IntegrityError:
+    except Exception as e:
         db.rollback()
         raise HTTPException(
-            status_code=409, detail="이 레시피를 참조하는 '검사 정보' 또는 '실행 기록'이 존재하여 삭제할 수 없습니다."
+            status_code=500, detail=f"레시피 삭제 중 오류 발생: {str(e)}"
         )

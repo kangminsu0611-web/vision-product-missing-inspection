@@ -25,8 +25,10 @@
         <conv:RoiToScreenXConverter x:Key="RoiToScreenXConverter"/>
         <conv:RoiToScreenYConverter x:Key="RoiToScreenYConverter"/>
         <conv:RoiToScreenSizeConverter x:Key="RoiToScreenSizeConverter"/>
+        <conv:TemplateRoiMarginConverter x:Key="TemplateRoiMarginConverter"/>
         <BooleanToVisibilityConverter x:Key="BoolToVis"/>
         <conv:InvertedBooleanToVisibilityConverter x:Key="InvertedBoolToVis"/>
+        <conv:NullToBooleanConverter x:Key="NullToBoolConverter"/>
 
         <Style TargetType="Button" x:Key="HeaderButtonStyle">
             <Setter Property="Background" Value="#333"/>
@@ -199,9 +201,82 @@
                                                    MouseLeftButtonDown="Roi_MouseLeftButtonDown"
                                                    MouseLeftButtonUp="Roi_MouseLeftButtonUp"
                                                    MouseMove="Roi_MouseMove"
-                                                   Cursor="SizeAll"/>
+                                                   Cursor="SizeAll" x:Name="RoiRectangle"/>
 
-                                        <Border BorderBrush="{StaticResource AccentColor}" BorderThickness="2" IsHitTestVisible="False"/>
+                                        <!-- 검색 ROI: 파란색 (SearchRoi가 있을 때) -->
+                                        <Border BorderThickness="2" IsHitTestVisible="False" x:Name="RoiBorder"
+                                                Visibility="{Binding SearchRoi, Converter={StaticResource NullToBoolConverter}, ConverterParameter=Inverted}">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="BorderBrush" Value="#007ACC"/>
+                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding SearchRoi, Converter={StaticResource NullToBoolConverter}}" Value="False">
+                                                            <Setter Property="Visibility" Value="Visible"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                        </Border>
+
+                                        <!-- 템플릿 ROI: 빨간색 (검색 ROI 내부에 상대 좌표로 표시) -->
+                                        <Border x:Name="TemplateRoiBorder" BorderThickness="2"
+                                                BorderBrush="#DA3633" Background="#22DA3633"
+                                                HorizontalAlignment="Left" VerticalAlignment="Top"
+                                                MouseLeftButtonDown="TemplateRoi_MouseLeftButtonDown"
+                                                MouseLeftButtonUp="TemplateRoi_MouseLeftButtonUp"
+                                                MouseMove="TemplateRoi_MouseMove"
+                                                Cursor="SizeAll">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                    <Setter Property="IsHitTestVisible" Value="False"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding TemplateRoi, Converter={StaticResource NullToBoolConverter}}" Value="False">
+                                                            <Setter Property="Visibility" Value="Visible"/>
+                                                            <Setter Property="IsHitTestVisible" Value="True"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                            <Border.Width>
+                                                <MultiBinding Converter="{StaticResource RoiToScreenSizeConverter}" FallbackValue="0">
+                                                    <Binding Path="TemplateRoi.W" TargetNullValue="0"/>
+                                                    <Binding ElementName="MainImage"/>
+                                                    <Binding ElementName="ImageContainer" Path="ActualWidth"/>
+                                                    <Binding ElementName="ImageContainer" Path="ActualHeight"/>
+                                                </MultiBinding>
+                                            </Border.Width>
+                                            <Border.Height>
+                                                <MultiBinding Converter="{StaticResource RoiToScreenSizeConverter}" FallbackValue="0">
+                                                    <Binding Path="TemplateRoi.H" TargetNullValue="0"/>
+                                                    <Binding ElementName="MainImage"/>
+                                                    <Binding ElementName="ImageContainer" Path="ActualWidth"/>
+                                                    <Binding ElementName="ImageContainer" Path="ActualHeight"/>
+                                                </MultiBinding>
+                                            </Border.Height>
+                                            <Border.Margin>
+                                                <MultiBinding Converter="{StaticResource TemplateRoiMarginConverter}">
+                                                    <Binding Path="SearchRoi"/>
+                                                    <Binding Path="TemplateRoi"/>
+                                                    <Binding ElementName="MainImage"/>
+                                                    <Binding ElementName="ImageContainer" Path="ActualWidth"/>
+                                                    <Binding ElementName="ImageContainer" Path="ActualHeight"/>
+                                                </MultiBinding>
+                                            </Border.Margin>
+                                            
+                                            <!-- 템플릿 ROI 리사이즈 핸들 (Grid로 감싸서 Border의 단일 자식으로 만듦) -->
+                                            <Grid>
+                                                <Thumb Tag="TL" Style="{StaticResource ResizeHandleStyle}" Cursor="SizeNWSE" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-4,-4,0,0" DragDelta="TemplateRoiResizeThumb_DragDelta"/>
+                                                <Thumb Tag="TR" Style="{StaticResource ResizeHandleStyle}" Cursor="SizeNESW" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-4,-4,0" DragDelta="TemplateRoiResizeThumb_DragDelta"/>
+                                                <Thumb Tag="BL" Style="{StaticResource ResizeHandleStyle}" Cursor="SizeNESW" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="-4,0,0,-4" DragDelta="TemplateRoiResizeThumb_DragDelta"/>
+                                                <Thumb Tag="BR" Style="{StaticResource ResizeHandleStyle}" Cursor="SizeNWSE" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-4,-4" DragDelta="TemplateRoiResizeThumb_DragDelta"/>
+                                                <Thumb Tag="L" Style="{StaticResource ResizeHandleStyle}" Cursor="SizeWE" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="-4,0,0,0" DragDelta="TemplateRoiResizeThumb_DragDelta"/>
+                                                <Thumb Tag="R" Style="{StaticResource ResizeHandleStyle}" Cursor="SizeWE" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,-4,0" DragDelta="TemplateRoiResizeThumb_DragDelta"/>
+                                                <Thumb Tag="T" Style="{StaticResource ResizeHandleStyle}" Cursor="SizeNS" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,-4,0,0" DragDelta="TemplateRoiResizeThumb_DragDelta"/>
+                                                <Thumb Tag="B" Style="{StaticResource ResizeHandleStyle}" Cursor="SizeNS" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,-4" DragDelta="TemplateRoiResizeThumb_DragDelta"/>
+                                            </Grid>
+                                        </Border>
 
                                         <StackPanel VerticalAlignment="Top" HorizontalAlignment="Left" Margin="0,-22,0,0" Orientation="Horizontal">
                                             <Border Background="{StaticResource AccentColor}" CornerRadius="2" Padding="4,1" Margin="0,0,2,0">
@@ -339,15 +414,30 @@
                             </ListBox.ItemTemplate>
                         </ListBox>
 
-                        <Grid Grid.Row="1" Margin="0,10,0,10">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="10"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
-                            <Button Grid.Column="0" Command="{Binding AddRoiCommand}" Content="+ 영역 추가" Height="36" Style="{StaticResource HeaderButtonStyle}" Background="#333" BorderBrush="{StaticResource AccentColor}" BorderThickness="1"/>
-                            <Button Grid.Column="2" Command="{Binding RemoveRoiCommand}" Content="- 선택 삭제" Height="36" Style="{StaticResource HeaderButtonStyle}" Background="#333" BorderBrush="{StaticResource AccentRed}" BorderThickness="1"/>
-                        </Grid>
+                        <StackPanel Grid.Row="1" Margin="0,10,0,10">
+                            <!-- 검색 ROI / 템플릿 ROI 버튼 -->
+                            <Grid Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="10"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Button Grid.Column="0" Command="{Binding SetSearchRoiModeCommand}" Content="🔍 검색 ROI" Height="36" Style="{StaticResource HeaderButtonStyle}" 
+                                        Background="#333" BorderBrush="#007ACC" BorderThickness="1" x:Name="SearchRoiButton"/>
+                                <Button Grid.Column="2" Command="{Binding SetTemplateRoiModeCommand}" Content="📐 템플릿 ROI" Height="36" Style="{StaticResource HeaderButtonStyle}" 
+                                        Background="#333" BorderBrush="#007ACC" BorderThickness="1" x:Name="TemplateRoiButton"/>
+                            </Grid>
+                            <!-- 영역 추가 / 선택 삭제 버튼 -->
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="10"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Button Grid.Column="0" Command="{Binding AddRoiCommand}" Content="+ 영역 추가" Height="36" Style="{StaticResource HeaderButtonStyle}" Background="#333" BorderBrush="{StaticResource AccentColor}" BorderThickness="1"/>
+                                <Button Grid.Column="2" Command="{Binding RemoveRoiCommand}" Content="- 선택 삭제" Height="36" Style="{StaticResource HeaderButtonStyle}" Background="#333" BorderBrush="{StaticResource AccentRed}" BorderThickness="1"/>
+                            </Grid>
+                        </StackPanel>
                     </Grid>
 
                     <Border Grid.Row="3" Background="{StaticResource BgLight}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="20">

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.Specialized;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -11,6 +12,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
+using Vision_Client.Services;
 
 namespace Vision_Client.Views
 {
@@ -39,6 +41,22 @@ namespace Vision_Client.Views
                     }
                 };
                 UpdateImageVisibility();
+
+                // 로그 컬렉션 변경 시 자동 스크롤
+                if (viewModel.Logs != null)
+                {
+                    viewModel.Logs.CollectionChanged += (s, args) =>
+                    {
+                        if (LogScrollViewer != null)
+                        {
+                            // 약간의 지연 후 스크롤 (UI 업데이트 완료 후)
+                            Dispatcher.BeginInvoke(new Action(() =>
+                            {
+                                LogScrollViewer.ScrollToEnd();
+                            }), System.Windows.Threading.DispatcherPriority.Background);
+                        }
+                    };
+                }
             }
         }
 
@@ -62,6 +80,12 @@ namespace Vision_Client.Views
         private void ToggleButton_Checked(object sender, RoutedEventArgs e)
         {
 
+        }
+
+        private void ClearLogs_Click(object sender, RoutedEventArgs e)
+        {
+            LogService.Instance.Clear();
+            LogService.Instance.Info("로그가 초기화되었습니다.");
         }
     }
 }

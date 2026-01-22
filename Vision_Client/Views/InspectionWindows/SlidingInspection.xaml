@@ -1,0 +1,1021 @@
+<Window x:Class="Vision_Client.Views.InspectionWindows.SlidingInspection"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:conv="clr-namespace:Vision_Client.Converters"
+        SizeChanged="Window_SizeChanged"
+        mc:Ignorable="d" 
+        Title="슬라이딩 윈도우 검사 설정" Height="768" Width="1280"
+        WindowStartupLocation="CenterOwner"
+        Background="{StaticResource BgDark}" Foreground="{StaticResource TextPrimary}">
+
+    <Window.Resources>
+        <SolidColorBrush x:Key="BgDark" Color="#1E1E1E"/>
+        <SolidColorBrush x:Key="BgPanel" Color="#252526"/>
+        <SolidColorBrush x:Key="BgLight" Color="#333337"/>
+        <SolidColorBrush x:Key="AccentColor" Color="#007ACC"/>
+        <SolidColorBrush x:Key="AccentGreen" Color="#2EA043"/>
+        <SolidColorBrush x:Key="AccentRed" Color="#DA3633"/>
+        <SolidColorBrush x:Key="AccentOrange" Color="#FF9800"/>
+        <SolidColorBrush x:Key="TextPrimary" Color="#EEEEEE"/>
+        <SolidColorBrush x:Key="TextMuted" Color="#AAAAAA"/>
+        <SolidColorBrush x:Key="BorderBrush" Color="#3F3F46"/>
+
+        <conv:RoiToScreenXConverter x:Key="RoiToScreenXConverter"/>
+        <conv:RoiToScreenYConverter x:Key="RoiToScreenYConverter"/>
+        <conv:RoiToScreenSizeConverter x:Key="RoiToScreenSizeConverter"/>
+        <conv:PolygonPointsConverter x:Key="PolygonPointsConverter"/>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+        <conv:InvertedBooleanToVisibilityConverter x:Key="InvertedBoolToVis"/>
+
+        <Style TargetType="Button" x:Key="HeaderButtonStyle">
+            <Setter Property="Background" Value="#333"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="15,5"/>
+            <Setter Property="Margin" Value="5,0,0,0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" CornerRadius="4">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" Value="#444"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="TextBox">
+            <Setter Property="Background" Value="{StaticResource BgDark}"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderBrush" Value="#555"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="4,2"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+
+        <Style x:Key="ResizeHandleStyle" TargetType="Thumb">
+            <Setter Property="Width" Value="8"/>
+            <Setter Property="Height" Value="8"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="{StaticResource AccentColor}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Thumb">
+                        <Border Background="{TemplateBinding Background}" 
+                                BorderBrush="{TemplateBinding BorderBrush}" 
+                                BorderThickness="{TemplateBinding BorderThickness}"/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="60"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- 헤더 -->
+        <Border Grid.Row="0" Background="{StaticResource BgPanel}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="20,0">
+            <DockPanel LastChildFill="False">
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
+                    <Path Data="M21,16.5C21,16.88 20.79,17.21 20.47,17.38L12.57,21.82C12.41,21.94 12.21,22 12,22C11.79,22 11.59,21.94 11.43,21.82L3.53,17.38C3.21,17.21 3,16.88 3,16.5V7.5C3,7.12 3.21,6.79 3.53,6.62L11.43,2.18C11.59,2.06 11.79,2 12,2C12.21,2 12.41,2.06 12.57,2.18L20.47,6.62C20.79,6.79 21,7.12 21,7.5V16.5M12,4.15L5,8.09V15.91L12,19.85L19,15.91V8.09L12,4.15Z" 
+                          Fill="{StaticResource AccentOrange}" Width="24" Height="24" Stretch="Uniform" Margin="0,0,15,0"/>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="슬라이딩 윈도우 검사 설정" FontSize="18" FontWeight="Bold" Foreground="White"/>
+                        <TextBlock Text="Tool ID: SW-01 (Sliding Window Search)" FontSize="12" Foreground="{StaticResource TextMuted}"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+                    <!-- 설정 모드 버튼 -->
+                    <StackPanel Orientation="Horizontal" Visibility="{Binding IsResultViewMode, Converter={StaticResource InvertedBoolToVis}}">
+                        <Button Content=" 참조 이미지 불러오기 " Command="{Binding LoadReferenceImageCommand}" Style="{StaticResource NormalButtonStyle2}" Background="Bisque" Foreground="Black" Margin="0,0,10,0"/>
+                        <Button Content=" 이미지 열기 " Command="{Binding LoadImageCommand}" Style="{StaticResource NormalButtonStyle2}" Background="Bisque" Foreground="Black" Margin="0,0,10,0"/>
+                        <Button Content=" ▶ 테스트 실행 (F5) " Command="{Binding TestCommand}" Style="{StaticResource NormalButtonStyle2}" Background="{StaticResource AccentGreen}" FontWeight="Bold" Margin="0,0,10,0"/>
+                        <Button Content=" 💾 저장 및 적용 " Command="{Binding SaveCommand}" CommandParameter="{Binding RelativeSource={RelativeSource AncestorType=Window}}" Style="{StaticResource NormalButtonStyle2}" Background="{StaticResource AccentColor}" Margin="0,0,10,0"/>
+                    </StackPanel>
+
+                    <!-- 결과 모드 버튼 -->
+                    <Button Content=" ⬅ 설정으로 돌아가기 " 
+                            Command="{Binding BackToSettingsCommand}" 
+                            Style="{StaticResource NormalButtonStyle2}" 
+                            Background="{StaticResource AccentColor}" 
+                            Margin="0,0,10,0"
+                            Visibility="{Binding IsResultViewMode, Converter={StaticResource BoolToVis}}"/>
+
+                    <Button Content=" 닫기 " Command="{Binding CloseCommand}" CommandParameter="{Binding RelativeSource={RelativeSource AncestorType=Window}}" Style="{StaticResource NormalButtonStyle2}" Background="Gray"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="5"/>
+                <ColumnDefinition Width="420"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- 설정 모드: 이미지 영역 -->
+            <Border Grid.Column="0" Background="#111" ClipToBounds="True" 
+                    Visibility="{Binding IsResultViewMode, Converter={StaticResource InvertedBoolToVis}}">
+                <Grid x:Name="ImageContainer">
+                    <Image x:Name="MainImage" Source="{Binding DisplayImage}" Stretch="Uniform" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
+
+                    <Canvas x:Name="RoiCanvas" Background="Transparent"
+                            MouseLeftButtonDown="RoiCanvas_MouseLeftButtonDown"
+                            MouseMove="RoiCanvas_MouseMove"
+                            MouseLeftButtonUp="RoiCanvas_MouseLeftButtonUp"
+                            MouseLeave="RoiCanvas_MouseLeave"
+                            MouseEnter="RoiCanvas_MouseEnter">
+
+                        <!-- 드래그 중인 영역 표시 -->
+                        <Rectangle x:Name="DragRect" StrokeThickness="2" StrokeDashArray="4 2" Visibility="Collapsed">
+                            <Rectangle.Style>
+                                <Style TargetType="Rectangle">
+                                    <Setter Property="Stroke" Value="{StaticResource AccentOrange}"/>
+                                    <Setter Property="Fill" Value="#22FF9800"/>
+                                </Style>
+                            </Rectangle.Style>
+                        </Rectangle>
+
+                        <!-- ROI 표시 (검색 영역 + 패턴 영역) -->
+                        <ItemsControl x:Name="RoiItemsControl" ItemsSource="{Binding Rois}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <Canvas/>
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+
+                            <ItemsControl.ItemContainerStyle>
+                                <Style TargetType="ContentPresenter">
+                                    <Setter Property="Canvas.Left" Value="0"/>
+                                    <Setter Property="Canvas.Top" Value="0"/>
+                                </Style>
+                            </ItemsControl.ItemContainerStyle>
+
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Canvas x:Name="RoiItemCanvas">
+                                        <!-- ========== 검색 영역 (주황색) ========== -->
+                                        <Grid x:Name="SearchRoiGrid" Tag="SearchRoi">
+                                            <Grid.Style>
+                                                <Style TargetType="Grid">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding DataContext.IsEditingPatternRoi, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
+                                                            <Setter Property="IsHitTestVisible" Value="False"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Grid.Style>
+                                            <Grid.Width>
+                                                <MultiBinding Converter="{StaticResource RoiToScreenSizeConverter}">
+                                                    <Binding Path="Roi.SearchW"/>
+                                                    <Binding ElementName="MainImage"/>
+                                                    <Binding ElementName="ImageContainer" Path="ActualWidth"/>
+                                                    <Binding ElementName="ImageContainer" Path="ActualHeight"/>
+                                                </MultiBinding>
+                                            </Grid.Width>
+                                            <Grid.Height>
+                                                <MultiBinding Converter="{StaticResource RoiToScreenSizeConverter}">
+                                                    <Binding Path="Roi.SearchH"/>
+                                                    <Binding ElementName="MainImage"/>
+                                                    <Binding ElementName="ImageContainer" Path="ActualWidth"/>
+                                                    <Binding ElementName="ImageContainer" Path="ActualHeight"/>
+                                                </MultiBinding>
+                                            </Grid.Height>
+                                            <Canvas.Left>
+                                                <MultiBinding Converter="{StaticResource RoiToScreenXConverter}">
+                                                    <Binding Path="Roi.SearchX"/>
+                                                    <Binding ElementName="MainImage"/>
+                                                    <Binding ElementName="ImageContainer" Path="ActualWidth"/>
+                                                    <Binding ElementName="ImageContainer" Path="ActualHeight"/>
+                                                </MultiBinding>
+                                            </Canvas.Left>
+                                            <Canvas.Top>
+                                                <MultiBinding Converter="{StaticResource RoiToScreenYConverter}">
+                                                    <Binding Path="Roi.SearchY"/>
+                                                    <Binding ElementName="MainImage"/>
+                                                    <Binding ElementName="ImageContainer" Path="ActualWidth"/>
+                                                    <Binding ElementName="ImageContainer" Path="ActualHeight"/>
+                                                </MultiBinding>
+                                            </Canvas.Top>
+
+                                            <!-- 이동용 배경 -->
+                                            <Rectangle Fill="Transparent" Stroke="Transparent"
+                                                       MouseLeftButtonDown="SearchRoi_MouseLeftButtonDown"
+                                                       MouseLeftButtonUp="SearchRoi_MouseLeftButtonUp"
+                                                       MouseMove="SearchRoi_MouseMove"
+                                                       Cursor="SizeAll"/>
+
+                                            <!-- 테두리 -->
+                                            <Border BorderBrush="{StaticResource AccentOrange}" BorderThickness="2" Background="#22FF9800" IsHitTestVisible="False"/>
+
+                                            <!-- 라벨 -->
+                                            <StackPanel VerticalAlignment="Top" HorizontalAlignment="Left" Margin="0,-22,0,0" Orientation="Horizontal" IsHitTestVisible="False">
+                                                <Border Background="{StaticResource AccentOrange}" CornerRadius="2" Padding="4,1">
+                                                    <TextBlock Text="{Binding Roi.Name, StringFormat='검색: {0}'}" FontSize="10" Foreground="White"/>
+                                                </Border>
+                                            </StackPanel>
+
+                                            <!-- 리사이즈 핸들 -->
+                                            <Thumb Tag="Search_TL" Style="{StaticResource ResizeHandleStyle}" Cursor="SizeNWSE" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-4,-4,0,0" DragDelta="SearchResizeThumb_DragDelta"/>
+                                            <Thumb Tag="Search_TR" Style="{StaticResource ResizeHandleStyle}" Cursor="SizeNESW" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-4,-4,0" DragDelta="SearchResizeThumb_DragDelta"/>
+                                            <Thumb Tag="Search_BL" Style="{StaticResource ResizeHandleStyle}" Cursor="SizeNESW" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="-4,0,0,-4" DragDelta="SearchResizeThumb_DragDelta"/>
+                                            <Thumb Tag="Search_BR" Style="{StaticResource ResizeHandleStyle}" Cursor="SizeNWSE" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-4,-4" DragDelta="SearchResizeThumb_DragDelta"/>
+                                            <Thumb Tag="Search_L" Style="{StaticResource ResizeHandleStyle}" Cursor="SizeWE" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="-4,0,0,0" DragDelta="SearchResizeThumb_DragDelta"/>
+                                            <Thumb Tag="Search_R" Style="{StaticResource ResizeHandleStyle}" Cursor="SizeWE" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,-4,0" DragDelta="SearchResizeThumb_DragDelta"/>
+                                            <Thumb Tag="Search_T" Style="{StaticResource ResizeHandleStyle}" Cursor="SizeNS" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,-4,0,0" DragDelta="SearchResizeThumb_DragDelta"/>
+                                            <Thumb Tag="Search_B" Style="{StaticResource ResizeHandleStyle}" Cursor="SizeNS" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,-4" DragDelta="SearchResizeThumb_DragDelta"/>
+                                        </Grid>
+
+                                        <!-- ========== 패턴 영역 (폴리곤) ========== -->
+                                        <Polygon x:Name="PatternPolygon"
+                                                 Stroke="Red"
+                                                 StrokeThickness="1"
+                                                 Fill="#33FF0000"
+                                                 MouseLeftButtonDown="PatternPolygon_MouseLeftButtonDown"
+                                                 Cursor="Cross"
+                                                 Panel.ZIndex="500">
+                                            <Polygon.Points>
+                                                <MultiBinding Converter="{StaticResource PolygonPointsConverter}">
+                                                    <Binding Path="Roi.PatternPolygonPoints"/>
+                                                    <Binding ElementName="MainImage"/>
+                                                    <Binding ElementName="ImageContainer" Path="ActualWidth"/>
+                                                    <Binding ElementName="ImageContainer" Path="ActualHeight"/>
+                                                    <Binding Path="Roi"/>
+                                                </MultiBinding>
+                                            </Polygon.Points>
+                                            <Polygon.Style>
+                                                <Style TargetType="Polygon">
+                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                    <Style.Triggers>
+                                                        <!-- 저장된 폴리곤 (저장 버튼 클릭 후) - 진한 빨간색으로 채워서 표시 -->
+                                                        <MultiDataTrigger>
+                                                            <MultiDataTrigger.Conditions>
+                                                                <Condition Binding="{Binding Roi.HasPolygon}" Value="True"/>
+                                                                <Condition Binding="{Binding Roi.IsPolygonSaved}" Value="True"/>
+                                                            </MultiDataTrigger.Conditions>
+                                                            <Setter Property="Visibility" Value="Visible"/>
+                                                            <Setter Property="Fill" Value="#AAFF0000"/>
+                                                            <Setter Property="Stroke" Value="Red"/>
+                                                            <Setter Property="StrokeThickness" Value="2"/>
+                                                        </MultiDataTrigger>
+                                                        <!-- 패턴 영역 편집 모드일 때는 미완성 폴리곤도 표시 (점이 2개 이상) - 반투명 빨간색으로 -->
+                                                        <MultiDataTrigger>
+                                                            <MultiDataTrigger.Conditions>
+                                                                <Condition Binding="{Binding DataContext.IsEditingPatternRoi, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"/>
+                                                                <Condition Binding="{Binding Roi.HasIncompletePolygon}" Value="True"/>
+                                                            </MultiDataTrigger.Conditions>
+                                                            <Setter Property="Visibility" Value="Visible"/>
+                                                            <Setter Property="StrokeDashArray" Value="4 2"/>
+                                                            <Setter Property="Fill" Value="#33FF0000"/>
+                                                            <Setter Property="Stroke" Value="Red"/>
+                                                            <Setter Property="StrokeThickness" Value="1"/>
+                                                        </MultiDataTrigger>
+                                                        <!-- 편집 모드가 아니지만 폴리곤이 있는 경우 (저장 전) - 중간 투명도 -->
+                                                        <MultiDataTrigger>
+                                                            <MultiDataTrigger.Conditions>
+                                                                <Condition Binding="{Binding DataContext.IsEditingPatternRoi, RelativeSource={RelativeSource AncestorType=Window}}" Value="False"/>
+                                                                <Condition Binding="{Binding Roi.HasPolygon}" Value="True"/>
+                                                                <Condition Binding="{Binding Roi.IsPolygonSaved}" Value="False"/>
+                                                            </MultiDataTrigger.Conditions>
+                                                            <Setter Property="Visibility" Value="Visible"/>
+                                                            <Setter Property="Fill" Value="#44FF0000"/>
+                                                            <Setter Property="Stroke" Value="Red"/>
+                                                            <Setter Property="StrokeThickness" Value="1"/>
+                                                        </MultiDataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Polygon.Style>
+                                        </Polygon>
+
+                                        <!-- 폴리곤 포인트는 코드 비하인드에서 직접 추가 -->
+
+                                        <!-- 라벨 -->
+                                        <StackPanel VerticalAlignment="Top" HorizontalAlignment="Left" Margin="0,-22,0,0" Orientation="Horizontal" IsHitTestVisible="False">
+                                            <Border Background="{StaticResource AccentColor}" CornerRadius="2" Padding="4,1">
+                                                <TextBlock Text="패턴 (폴리곤)" FontSize="10" Foreground="White"/>
+                                            </Border>
+                                        </StackPanel>
+                                    </Canvas>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Canvas>
+
+                    <!-- 편집 모드 안내 -->
+                    <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10" Background="#CC000000" CornerRadius="5" Padding="10,5">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="현재 편집: " Foreground="White" FontWeight="Bold"/>
+                            <TextBlock Foreground="{StaticResource AccentOrange}" FontWeight="Bold">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Text" Value="검색 영역"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsEditingPatternRoi}" Value="True">
+                                                <Setter Property="Text" Value="패턴 영역"/>
+                                                <Setter Property="Foreground" Value="{StaticResource AccentColor}"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                            <TextBlock Foreground="Gray" FontSize="11">
+                                <Run Text="검색 영역: 드래그로 바운딩 박스 지정"/>
+                            </TextBlock>
+                            <TextBlock Foreground="Gray" FontSize="11" Margin="0,2,0,0">
+                                <Run Text="패턴 영역: 클릭으로 폴리곤 점 추가 (최소 3개)"/>
+                            </TextBlock>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Border>
+
+            <!-- 분할선 -->
+            <GridSplitter Grid.Column="1" 
+                          HorizontalAlignment="Stretch" 
+                          Background="{StaticResource BorderBrush}" 
+                          ResizeDirection="Columns"
+                          Visibility="{Binding IsResultViewMode, Converter={StaticResource InvertedBoolToVis}}"/>
+
+            <!-- 오른쪽 사이드바 -->
+            <Border Grid.Column="2" Background="{StaticResource BgPanel}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1,0,0,0"
+                    Visibility="{Binding IsResultViewMode, Converter={StaticResource InvertedBoolToVis}}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- 편집 모드 선택 -->
+                    <Border Grid.Row="0" Background="{StaticResource BgLight}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="20">
+                        <StackPanel>
+                            <TextBlock Text="🖱️ ROI 편집 모드" FontWeight="Bold" Foreground="{StaticResource AccentColor}" FontSize="14" Margin="0,0,0,15"/>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="10"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+
+                                <RadioButton Grid.Column="0" GroupName="EditMode" IsChecked="{Binding IsEditingSearchRoi}" 
+                                             Content="🔍 검색 ROI" Foreground="{StaticResource AccentOrange}" FontWeight="Bold" VerticalContentAlignment="Center"/>
+                                <RadioButton Grid.Column="2" GroupName="EditMode" IsChecked="{Binding IsEditingPatternRoi}" 
+                                             Content="📐 패턴 ROI" Foreground="{StaticResource AccentColor}" FontWeight="Bold" VerticalContentAlignment="Center"/>
+                            </Grid>
+
+                            <TextBlock Text="※ 검색 영역: 테스트 이미지에서 패턴을 찾을 범위 (드래그로 지정)" Foreground="#888" FontSize="10" Margin="0,10,0,2"/>
+                            <TextBlock Text="※ 패턴 영역: 템플릿 이미지에서 찾을 패턴 (클릭으로 폴리곤 점 추가)" Foreground="#888" FontSize="10"/>
+                            <TextBlock Text="※ 더블클릭 또는 저장 버튼: 폴리곤 완성" Foreground="#888" FontSize="10" Margin="0,2,0,0"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- ROI 목록 헤더 -->
+                    <DockPanel Grid.Row="1" Margin="20,15,20,5" LastChildFill="False">
+                        <TextBlock Text="검사 영역 목록 (ROIs)" FontWeight="Bold" Foreground="#DDD" FontSize="14"/>
+                        <Border Background="{StaticResource BgLight}" CornerRadius="10" Padding="8,2" Margin="10,0,0,0">
+                            <TextBlock Text="{Binding TotalRoisCount}" FontSize="11" Foreground="#888"/>
+                        </Border>
+                    </DockPanel>
+
+                    <!-- ROI 목록 -->
+                    <Grid Grid.Row="2" Margin="20,0,20,0">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <ListBox ItemsSource="{Binding Rois}" SelectedItem="{Binding SelectedRoi}" 
+                                 Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                            <ListBox.ItemContainerStyle>
+                                <Style TargetType="ListBoxItem">
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="ListBoxItem">
+                                                <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="6" Margin="0,0,0,5" Padding="10">
+                                                    <ContentPresenter/>
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsSelected" Value="True">
+                                                        <Setter TargetName="Bd" Property="Background" Value="{StaticResource BgLight}"/>
+                                                        <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentOrange}"/>
+                                                        <Setter TargetName="Bd" Property="BorderThickness" Value="1"/>
+                                                    </Trigger>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="Bd" Property="Background" Value="#2A2A2E"/>
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                </Style>
+                            </ListBox.ItemContainerStyle>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Border Grid.Column="0" Width="32" Height="32" CornerRadius="4" Background="#333">
+                                            <TextBlock Text="{Binding Roi.Id}" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="10"/>
+                                        </Border>
+                                        <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Roi.Name}" FontWeight="SemiBold" Foreground="White" FontSize="13"/>
+                                            <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
+                                                <TextBlock Text="Search:" Foreground="{StaticResource AccentOrange}" FontSize="10" Margin="0,0,3,0" FontWeight="SemiBold"/>
+                                                <TextBlock Foreground="#AAA" FontSize="10">
+                                                    <TextBlock.Text>
+                                                        <MultiBinding StringFormat="({0}, {1}) {2}x{3}">
+                                                            <Binding Path="Roi.SearchX"/>
+                                                            <Binding Path="Roi.SearchY"/>
+                                                            <Binding Path="Roi.SearchW"/>
+                                                            <Binding Path="Roi.SearchH"/>
+                                                        </MultiBinding>
+                                                    </TextBlock.Text>
+                                                </TextBlock>
+                                                <TextBlock Text=" " Foreground="#888" FontSize="10" Margin="0,0,8,0"/>
+                                                <TextBlock Text="Pattern:" Foreground="{StaticResource AccentColor}" FontSize="10" Margin="0,0,3,0" FontWeight="SemiBold"/>
+                                                <TextBlock Foreground="#AAA" FontSize="10">
+                                                    <TextBlock.Text>
+                                                        <MultiBinding StringFormat="({0}, {1}) {2}x{3}">
+                                                            <Binding Path="Roi.PatternX"/>
+                                                            <Binding Path="Roi.PatternY"/>
+                                                            <Binding Path="Roi.PatternW"/>
+                                                            <Binding Path="Roi.PatternH"/>
+                                                        </MultiBinding>
+                                                    </TextBlock.Text>
+                                                </TextBlock>
+                                            </StackPanel>
+                                        </StackPanel>
+                                        <Border Grid.Column="2" BorderBrush="{StaticResource AccentOrange}" BorderThickness="1" CornerRadius="4" Padding="6,2" VerticalAlignment="Center">
+                                            <TextBlock Text="SW" Foreground="{StaticResource AccentOrange}" FontSize="10" FontWeight="Bold"/>
+                                        </Border>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+
+                        <Grid Grid.Row="1" Margin="0,10,0,10">
+                            <Button Command="{Binding RemoveRoiCommand}" Content="- 선택 ROI 삭제" Height="36" Style="{StaticResource HeaderButtonStyle}" Background="#333" BorderBrush="{StaticResource AccentRed}" BorderThickness="1"/>
+                        </Grid>
+                    </Grid>
+
+                    <!-- 개별 파라미터 설정 -->
+                    <Border Grid.Row="3" Background="{StaticResource BgLight}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="20">
+                        <StackPanel DataContext="{Binding SelectedRoi}">
+                            <DockPanel LastChildFill="False" Margin="0,0,0,15">
+                                <TextBlock Text="🎯 검사 파라미터" FontWeight="Bold" Foreground="{StaticResource AccentColor}" FontSize="14"/>
+                                <TextBlock Text="{Binding Roi.Name}" Foreground="#888" DockPanel.Dock="Right" VerticalAlignment="Center"/>
+                            </DockPanel>
+
+                            <!-- 검색 영역 좌표 -->
+                            <TextBlock Text="검색 영역 (Search Area)" Foreground="{StaticResource AccentOrange}" FontSize="11" FontWeight="Bold" Margin="0,0,0,5"/>
+                            <Grid Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="5"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="5"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="5"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="X" Foreground="#AAA" FontSize="10"/>
+                                    <TextBox Text="{Binding Roi.SearchX}" Height="25"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Y" Foreground="#AAA" FontSize="10"/>
+                                    <TextBox Text="{Binding Roi.SearchY}" Height="25"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="4">
+                                    <TextBlock Text="W" Foreground="#AAA" FontSize="10"/>
+                                    <TextBox Text="{Binding Roi.SearchW}" Height="25"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="6">
+                                    <TextBlock Text="H" Foreground="#AAA" FontSize="10"/>
+                                    <TextBox Text="{Binding Roi.SearchH}" Height="25"/>
+                                </StackPanel>
+                            </Grid>
+
+                            <!-- 패턴 영역 좌표 -->
+                            <TextBlock Text="패턴 영역 (Pattern Area)" Foreground="{StaticResource AccentColor}" FontSize="11" FontWeight="Bold" Margin="0,0,0,5"/>
+                            
+                            <!-- 패턴 영역 편집 모드일 때 저장/취소 버튼 -->
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,10" Visibility="{Binding DataContext.IsEditingPatternRoi, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}">
+                                <Button Content="✓ 저장" Click="CompletePatternPolygonButton_Click"
+                                        Style="{StaticResource HeaderButtonStyle}" Background="{StaticResource AccentGreen}" 
+                                        Foreground="White" Padding="15,5" Margin="0,0,5,0" FontWeight="Bold"/>
+                                <Button Content="✗ 취소" Click="CancelPatternPolygonButton_Click"
+                                        Style="{StaticResource HeaderButtonStyle}" Background="{StaticResource AccentRed}" 
+                                        Foreground="White" Padding="15,5" FontWeight="Bold"/>
+                            </StackPanel>
+                            
+                            <!-- 폴리곤 포인트 좌표 리스트 (가로 배치) -->
+                            <TextBlock Text="포인트 좌표" Foreground="{StaticResource AccentColor}" FontSize="11" FontWeight="Bold" Margin="0,0,0,5"/>
+                            <Border Background="#2A2A2E" CornerRadius="4" Padding="8" Margin="0,0,0,15">
+                                <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                                    <StackPanel Orientation="Horizontal">
+                                        <ItemsControl ItemsSource="{Binding Roi.PatternPolygonPoints}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <StackPanel Orientation="Horizontal"/>
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border Background="#333" CornerRadius="3" Padding="6,4" Margin="0,0,4,0">
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <TextBlock Text="점 " Foreground="#AAA" FontSize="10" VerticalAlignment="Center" FontWeight="Bold"/>
+                                                            <TextBlock Foreground="White" FontSize="10" VerticalAlignment="Center" FontWeight="SemiBold">
+                                                                <TextBlock.Text>
+                                                                    <MultiBinding StringFormat="({0}, {1})">
+                                                                        <Binding Path="X"/>
+                                                                        <Binding Path="Y"/>
+                                                                    </MultiBinding>
+                                                                </TextBlock.Text>
+                                                            </TextBlock>
+                                                        </StackPanel>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <TextBlock Text="포인트를 클릭하여 추가하세요" 
+                                                   Foreground="#666" 
+                                                   FontSize="10" 
+                                                   FontStyle="Italic"
+                                                   VerticalAlignment="Center"
+                                                   Margin="10,0,0,0">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding Roi.PatternPolygonPoints.Count}" Value="0">
+                                                            <Setter Property="Visibility" Value="Visible"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </StackPanel>
+                                </ScrollViewer>
+                            </Border>
+
+                            <!-- 판정 기준 -->
+                            <TextBlock Text="판정 기준" Foreground="{StaticResource AccentGreen}" FontSize="11" FontWeight="Bold" Margin="0,0,0,5"/>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="10"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="10"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="최소 점수" Foreground="#AAA" FontSize="10"/>
+                                    <TextBox Text="{Binding MinScore}" Height="25"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="최대 점수" Foreground="#AAA" FontSize="10"/>
+                                    <TextBox Text="{Binding MaxScore}" Height="25"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="4">
+                                    <TextBlock Text="임계값" Foreground="#AAA" FontSize="10"/>
+                                    <TextBox Text="{Binding Threshold}" Height="25"/>
+                                </StackPanel>
+                            </Grid>
+
+                            <CheckBox Content="멀티 스케일 검색 사용" IsChecked="{Binding UseMultiScale}" Foreground="#CCC" Margin="0,15,0,0"/>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Border>
+
+            <!-- 결과 모드: 이미지 영역 (TestResultWindow 스타일) -->
+            <Border Grid.Column="0" 
+                    BorderBrush="{StaticResource BorderBrush}" BorderThickness="2" Background="#111" ClipToBounds="True"
+                    Visibility="{Binding IsResultViewMode, Converter={StaticResource BoolToVis}}">
+                <Grid>
+                    <UniformGrid x:Name="ResultImageContainer">
+                        <UniformGrid.Style>
+                            <Style TargetType="UniformGrid">
+                                <Setter Property="Rows" Value="2"/>
+                                <Setter Property="Columns" Value="2"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ElementName=ResultLayoutCombo, Path=SelectedIndex}" Value="0">
+                                        <Setter Property="Rows" Value="1"/>
+                                        <Setter Property="Columns" Value="1"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding ElementName=ResultLayoutCombo, Path=SelectedIndex}" Value="1">
+                                        <Setter Property="Rows" Value="1"/>
+                                        <Setter Property="Columns" Value="2"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding ElementName=ResultLayoutCombo, Path=SelectedIndex}" Value="2">
+                                        <Setter Property="Rows" Value="2"/>
+                                        <Setter Property="Columns" Value="2"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding ElementName=ResultLayoutCombo, Path=SelectedIndex}" Value="3">
+                                        <Setter Property="Rows" Value="2"/>
+                                        <Setter Property="Columns" Value="2"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </UniformGrid.Style>
+
+                        <!-- 이미지 1 -->
+                        <Border BorderBrush="#333" BorderThickness="1">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="30"/>
+                                </Grid.RowDefinitions>
+                                <Grid Grid.Row="0" Background="#111">
+                                    <TextBlock Text="이미지 1" 
+                                               HorizontalAlignment="Center" 
+                                               VerticalAlignment="Center" 
+                                               Foreground="{StaticResource TextMuted}" 
+                                               FontSize="16">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding CurrentDisplayImage}" Value="{x:Null}">
+                                                        <Setter Property="Visibility" Value="Visible"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <Image x:Name="ResultImage1" 
+                                           Source="{Binding CurrentDisplayImage}"
+                                           Stretch="Uniform">
+                                        <Image.Style>
+                                            <Style TargetType="Image">
+                                                <Setter Property="Visibility" Value="Visible"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding CurrentDisplayImage}" Value="{x:Null}">
+                                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Image.Style>
+                                    </Image>
+                                </Grid>
+                                <Border Grid.Row="1" Background="{StaticResource BgPanel}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0">
+                                    <Grid Margin="10,0">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Border Width="8" Height="8" CornerRadius="4" Background="{StaticResource AccentGreen}" Margin="0,0,5,0"/>
+                                            <TextBlock Text="Image 1" Foreground="Gray" FontSize="10"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </Grid>
+                        </Border>
+
+                        <!-- 이미지 2 -->
+                        <Border BorderBrush="#333" BorderThickness="1">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="30"/>
+                                </Grid.RowDefinitions>
+                                <Grid Grid.Row="0" Background="#111">
+                                    <TextBlock Text="이미지 2" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{StaticResource TextMuted}" FontSize="16"/>
+                                    <Image x:Name="ResultImage2" Stretch="Uniform"/>
+                                </Grid>
+                                <Border Grid.Row="1" Background="{StaticResource BgPanel}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0">
+                                    <Grid Margin="10,0">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Border Width="8" Height="8" CornerRadius="4" Background="{StaticResource AccentGreen}" Margin="0,0,5,0"/>
+                                            <TextBlock Text="Image 2" Foreground="Gray" FontSize="10"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </Grid>
+                        </Border>
+
+                        <!-- 이미지 3 -->
+                        <Border BorderBrush="#333" BorderThickness="1">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="30"/>
+                                </Grid.RowDefinitions>
+                                <Grid Grid.Row="0" Background="#111">
+                                    <TextBlock Text="이미지 3" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{StaticResource TextMuted}" FontSize="16"/>
+                                    <Image x:Name="ResultImage3" Stretch="Uniform"/>
+                                </Grid>
+                                <Border Grid.Row="1" Background="{StaticResource BgPanel}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0">
+                                    <Grid Margin="10,0">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Border Width="8" Height="8" CornerRadius="4" Background="{StaticResource AccentGreen}" Margin="0,0,5,0"/>
+                                            <TextBlock Text="Image 3" Foreground="Gray" FontSize="10"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </Grid>
+                        </Border>
+
+                        <!-- 이미지 4 -->
+                        <Border BorderBrush="#333" BorderThickness="1">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="30"/>
+                                </Grid.RowDefinitions>
+                                <Grid Grid.Row="0" Background="#111">
+                                    <TextBlock Text="이미지 4" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{StaticResource TextMuted}" FontSize="16"/>
+                                    <Image x:Name="ResultImage4" Stretch="Uniform"/>
+                                </Grid>
+                                <Border Grid.Row="1" Background="{StaticResource BgPanel}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0">
+                                    <Grid Margin="10,0">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Border Width="8" Height="8" CornerRadius="4" Background="{StaticResource AccentGreen}" Margin="0,0,5,0"/>
+                                            <TextBlock Text="Image 4" Foreground="Gray" FontSize="10"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </Grid>
+                        </Border>
+                    </UniformGrid>
+
+                    <StackPanel VerticalAlignment="Top" HorizontalAlignment="Right" Margin="0,10,10,0" Orientation="Horizontal">
+                        <TextBlock Text="View :" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center" Margin="0,0,5,0" FontWeight="Bold"/>
+                        <ComboBox x:Name="ResultLayoutCombo" SelectedIndex="0" Width="80" Height="25" 
+                                  Background="{StaticResource BgLight}" Foreground="Black" FontWeight="Bold" BorderBrush="{StaticResource BorderBrush}">
+                            <ComboBoxItem Content="1 화면" Tag="1" Foreground="Black"/>
+                            <ComboBoxItem Content="2 화면" Tag="2" Foreground="Black"/>
+                            <ComboBoxItem Content="3 화면" Tag="3" Foreground="Black"/>
+                            <ComboBoxItem Content="4 화면" Tag="4" Foreground="Black"/>
+                        </ComboBox>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- 결과 모드: 분할선 -->
+            <GridSplitter Grid.Column="1" 
+                          HorizontalAlignment="Stretch" 
+                          Background="{StaticResource BorderBrush}" 
+                          ResizeDirection="Columns"
+                          Visibility="{Binding IsResultViewMode, Converter={StaticResource BoolToVis}}"/>
+
+            <!-- 결과 모드: 오른쪽 제어 영역 -->
+            <Border Grid.Column="2" 
+                    Background="{StaticResource BgPanel}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1,0,0,0"
+                    Visibility="{Binding IsResultViewMode, Converter={StaticResource BoolToVis}}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- 상단: 제어 버튼 영역 -->
+                    <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Disabled">
+                        <StackPanel Margin="20">
+                            <TextBlock Text="제어" FontSize="18" FontWeight="Bold" Foreground="{StaticResource TextPrimary}" Margin="0,0,0,20"/>
+                            <StackPanel Orientation="Horizontal">
+                                <Button Content="📷 카메라 취득" Height="45" 
+                                        Click="CaptureCameraButton_Click"
+                                        Style="{StaticResource NormalButtonStyle2}" 
+                                        Background="{StaticResource AccentGreen}" 
+                                        Foreground="White" FontWeight="Bold" FontSize="14"
+                                        Margin="0,0,10,0" Width="172"/>
+                                <Button Content="📁 폴더 열기" Height="45" 
+                                        Click="OpenFolderButton_Click"
+                                        Style="{StaticResource NormalButtonStyle2}" 
+                                        Background="{StaticResource AccentColor}" 
+                                        Foreground="White" FontWeight="Bold" FontSize="14" Width="172"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <!-- 하단: 이미지 리스트 영역 -->
+                    <Border Grid.Row="1" 
+                            Background="{StaticResource BgDark}" 
+                            BorderBrush="{StaticResource BorderBrush}" 
+                            BorderThickness="0,1,0,0"
+                            Margin="20,0">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+
+                            <Grid Grid.Row="0" Margin="0,15,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                
+                                <TextBlock Grid.Column="0"
+                                           Text=" 이미지 목록 " 
+                                           FontSize="14" 
+                                           FontWeight="Bold" 
+                                           Foreground="{StaticResource TextPrimary}" 
+                                           VerticalAlignment="Center"/>
+                                
+                                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                    <Button Content="ㅡ" 
+                                            Width="30" 
+                                            Height="28" 
+                                            Click="DeleteSelectedImageButton_Click"
+                                            Style="{StaticResource NormalButtonStyle2}" 
+                                            Background="{StaticResource AccentRed}" 
+                                            Foreground="White" 
+                                            FontWeight="Bold" 
+                                            FontSize="11"
+                                            Margin="0,0,5,0"
+                                            Padding="5,0"/>
+                                    <Button Content="전체 삭제" 
+                                            Width="70" 
+                                            Height="28" 
+                                            Click="DeleteAllImagesButton_Click"
+                                            Style="{StaticResource NormalButtonStyle2}" 
+                                            Background="{StaticResource AccentRed}" 
+                                            Foreground="White" 
+                                            FontWeight="Bold" 
+                                            FontSize="11"
+                                            Padding="5,0"/>
+                                </StackPanel>
+                            </Grid>
+
+                            <Grid Grid.Row="1">
+                                <ListBox ItemsSource="{Binding ImageList}" 
+                                        SelectedItem="{Binding SelectedImageItem}"
+                                        Background="Transparent" 
+                                        BorderThickness="0"
+                                        ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                    <ListBox.ItemContainerStyle>
+                                        <Style TargetType="ListBoxItem">
+                                            <Setter Property="Template">
+                                                <Setter.Value>
+                                                    <ControlTemplate TargetType="ListBoxItem">
+                                                        <Border x:Name="Bd" 
+                                                            Background="{TemplateBinding Background}" 
+                                                            CornerRadius="4" 
+                                                            Margin="0,0,0,5" 
+                                                            Padding="8"
+                                                            BorderBrush="{StaticResource BorderBrush}"
+                                                            BorderThickness="1">
+                                                            <ContentPresenter/>
+                                                        </Border>
+                                                        <ControlTemplate.Triggers>
+                                                            <Trigger Property="IsSelected" Value="True">
+                                                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource BgLight}"/>
+                                                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentColor}"/>
+                                                                <Setter TargetName="Bd" Property="BorderThickness" Value="2"/>
+                                                            </Trigger>
+                                                            <Trigger Property="IsMouseOver" Value="True">
+                                                                <Setter TargetName="Bd" Property="Background" Value="#2A2A2E"/>
+                                                            </Trigger>
+                                                        </ControlTemplate.Triggers>
+                                                    </ControlTemplate>
+                                                </Setter.Value>
+                                            </Setter>
+                                        </Style>
+                                    </ListBox.ItemContainerStyle>
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="80"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+
+                                                <!-- 썸네일 이미지 -->
+                                                <Border Grid.Column="0" 
+                                                    Width="80" 
+                                                    Height="60" 
+                                                    Background="#111" 
+                                                    BorderBrush="{StaticResource BorderBrush}" 
+                                                    BorderThickness="1"
+                                                    CornerRadius="2"
+                                                    Margin="0,0,10,0">
+                                                    <Grid>
+                                                        <Image Source="{Binding Thumbnail}" 
+                                                           Stretch="UniformToFill" 
+                                                           HorizontalAlignment="Center" 
+                                                           VerticalAlignment="Center"/>
+                                                        <!-- 썸네일이 없을 때 표시할 플레이스홀더 -->
+                                                        <TextBlock Text="No Image" 
+                                                               HorizontalAlignment="Center" 
+                                                               VerticalAlignment="Center"
+                                                               Foreground="{StaticResource TextMuted}"
+                                                               FontSize="10">
+                                                            <TextBlock.Style>
+                                                                <Style TargetType="TextBlock">
+                                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding Thumbnail}" Value="{x:Null}">
+                                                                            <Setter Property="Visibility" Value="Visible"/>
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </TextBlock.Style>
+                                                        </TextBlock>
+                                                    </Grid>
+                                                </Border>
+
+                                                <!-- 파일 정보 -->
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding FileName}" 
+                                                           FontSize="12" 
+                                                           FontWeight="SemiBold" 
+                                                           Foreground="{StaticResource TextPrimary}"
+                                                           TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock Text="{Binding AddedTime, StringFormat='추가: {0:yyyy-MM-dd HH:mm:ss}'}" 
+                                                           FontSize="10" 
+                                                           Foreground="{StaticResource TextMuted}"
+                                                           Margin="0,2,0,0"/>
+                                                </StackPanel>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+
+                                <!-- 빈 상태 메시지 -->
+                                <TextBlock Text="이미지가 없습니다.&#x0a;폴더 열기 버튼을 눌러 이미지를 추가하세요." 
+                                       HorizontalAlignment="Center" 
+                                       VerticalAlignment="Center"
+                                       Foreground="{StaticResource TextMuted}"
+                                       FontSize="12"
+                                       TextAlignment="Center"
+                                       TextWrapping="Wrap">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding ImageList.Count}" Value="0">
+                                                    <Setter Property="Visibility" Value="Visible"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Grid>
+                        </Grid>
+                    </Border>
+
+                    <!-- 검사 실행 및 이미지 네비게이션 영역 -->
+                    <Border Grid.Row="2" 
+                            Background="{StaticResource BgPanel}" 
+                            BorderBrush="{StaticResource BorderBrush}" 
+                            BorderThickness="0,1,0,0"
+                            Margin="20,0">
+                        <StackPanel Margin="20">
+                            <!-- 검사 실행 버튼 -->
+                            <Button Content="🔍 검사 실행" 
+                                    Height="50" 
+                                    Click="RunInspectionButton_Click"
+                                    Style="{StaticResource NormalButtonStyle2}" 
+                                    Background="{StaticResource AccentColor}" 
+                                    Foreground="White" 
+                                    FontWeight="Bold" 
+                                    FontSize="16"
+                                    Margin="0,0,0,15"
+                                    HorizontalAlignment="Stretch"/>
+
+                            <!-- 이미지 네비게이션 버튼 -->
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                <Button Content="◀ 이전" 
+                                        Width="100" 
+                                        Height="40" 
+                                        Click="PreviousImageButton_Click"
+                                        Style="{StaticResource NormalButtonStyle2}" 
+                                        Background="{StaticResource BgLight}" 
+                                        Foreground="{StaticResource TextPrimary}" 
+                                        FontWeight="Bold" 
+                                        FontSize="14"
+                                        Margin="0,0,10,0"/>
+                                <Button Content="다음 ▶" 
+                                        Width="100" 
+                                        Height="40" 
+                                        Click="NextImageButton_Click"
+                                        Style="{StaticResource NormalButtonStyle2}" 
+                                        Background="{StaticResource BgLight}" 
+                                        Foreground="{StaticResource TextPrimary}" 
+                                        FontWeight="Bold" 
+                                        FontSize="14"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>

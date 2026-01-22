@@ -21,6 +21,13 @@ using Vision_Client.Common;
 
 namespace Vision_Client.ViewModels.InspectionSettings
 {
+    public enum RoiMode
+    {
+        None,           // 모드 없음 (기존 방식)
+        SearchRoi,      // 검색 ROI 모드 (파란색)
+        TemplateRoi     // 템플릿 ROI 모드 (빨간색)
+    }
+
     public partial class PatternInspectionViewModel : ObservableObject
     {
         private Info? _currentInfo; // 원본 정보 (저장할 때 씀)
@@ -41,6 +48,9 @@ namespace Vision_Client.ViewModels.InspectionSettings
         private ObservableCollection<PatternItem> _rois = new();
 
         [ObservableProperty] private PatternItem? _selectedRoi;
+
+        // ROI 모드 (검색 ROI / 템플릿 ROI)
+        [ObservableProperty] private RoiMode _currentRoiMode = RoiMode.None;
 
         public string TotalRoisCount => $"Total: {Rois.Count}";
 
@@ -187,23 +197,71 @@ namespace Vision_Client.ViewModels.InspectionSettings
                 var roiSettings = new List<ROISetting>();
                 foreach (var patternItem in Rois)
                 {
-                    if (patternItem.Roi == null) continue;
+                    // 2단계 ROI 방식인지 확인
+                    bool isTwoStageRoi = patternItem.SearchRoi != null && patternItem.TemplateRoi != null;
 
-                    var roiSetting = new ROISetting
+                    if (isTwoStageRoi)
                     {
-                        Name = patternItem.Roi.Name ?? $"ROI_{roiSettings.Count + 1}",
-                        X = patternItem.Roi.X,
-                        Y = patternItem.Roi.Y,
-                        Width = patternItem.Roi.W,
-                        Height = patternItem.Roi.H,
-                        InspectionType = "Pattern",
-                        OkMin = patternItem.MinScore,
-                        OkMax = patternItem.MaxScore,
-                        Threshold = patternItem.Threshold,
-                        IsSelected = true
-                    };
-                    roiSettings.Add(roiSetting);
+                        // 2단계 ROI 방식: 검색 ROI와 템플릿 ROI 사용
+                        if (patternItem.SearchRoi == null || patternItem.TemplateRoi == null) continue;
+
+                        var roiSetting = new ROISetting
+                        {
+                            Name = patternItem.SearchRoi.Name ?? patternItem.Roi?.Name ?? $"ROI_{roiSettings.Count + 1}",
+                            // 기존 필드도 설정 (하위 호환성)
+                            X = patternItem.SearchRoi.X,
+                            Y = patternItem.SearchRoi.Y,
+                            Width = patternItem.SearchRoi.W,
+                            Height = patternItem.SearchRoi.H,
+                            // 2단계 ROI 필드 설정
+                            SearchRoiX = patternItem.SearchRoi.X,
+                            SearchRoiY = patternItem.SearchRoi.Y,
+                            SearchRoiWidth = patternItem.SearchRoi.W,
+                            SearchRoiHeight = patternItem.SearchRoi.H,
+                            TemplateRoiX = patternItem.TemplateRoi.X,
+                            TemplateRoiY = patternItem.TemplateRoi.Y,
+                            TemplateRoiWidth = patternItem.TemplateRoi.W,
+                            TemplateRoiHeight = patternItem.TemplateRoi.H,
+                            InspectionType = "Pattern",
+                            OkMin = patternItem.MinScore,
+                            OkMax = patternItem.MaxScore,
+                            Threshold = patternItem.Threshold,
+                            IsSelected = true
+                        };
+                        
+                        // 디버깅: 서버로 전송할 ROI 설정 로그
+                        Console.WriteLine($"[RunInspection] 2단계 ROI 전송:");
+                        Console.WriteLine($"  SearchRoi: {roiSetting.SearchRoiX},{roiSetting.SearchRoiY} {roiSetting.SearchRoiWidth}x{roiSetting.SearchRoiHeight} (절대 좌표)");
+                        Console.WriteLine($"  TemplateRoi: {roiSetting.TemplateRoiX},{roiSetting.TemplateRoiY} {roiSetting.TemplateRoiWidth}x{roiSetting.TemplateRoiHeight} (상대 좌표)");
+                        
+                        roiSettings.Add(roiSetting);
+                    }
+                    else
+                    {
+                        // 기존 방식: 단일 ROI 사용
+                        if (patternItem.Roi == null) continue;
+
+                        var roiSetting = new ROISetting
+                        {
+                            Name = patternItem.Roi.Name ?? $"ROI_{roiSettings.Count + 1}",
+                            X = patternItem.Roi.X,
+                            Y = patternItem.Roi.Y,
+                            Width = patternItem.Roi.W,
+                            Height = patternItem.Roi.H,
+                            InspectionType = "Pattern",
+                            OkMin = patternItem.MinScore,
+                            OkMax = patternItem.MaxScore,
+                            Threshold = patternItem.Threshold,
+                            IsSelected = true
+                        };
+                        
+                        Console.WriteLine($"[RunInspection] 단일 ROI 전송: {roiSetting.X},{roiSetting.Y} {roiSetting.Width}x{roiSetting.Height}");
+                        
+                        roiSettings.Add(roiSetting);
+                    }
                 }
+                
+                Console.WriteLine($"[RunInspection] 총 {roiSettings.Count}개 ROI 설정 전송 준비 완료");
 
                 // 결과 이미지 목록 초기화
                 _testExecutionHelper.ClearResultImages();
@@ -431,8 +489,10 @@ namespace Vision_Client.ViewModels.InspectionSettings
             _workList = workList; // WorkEditViewModel의 WorkList 전달
 
             // JSON 파싱
+            Console.WriteLine("[Load] 원본 JSON: " + info.Parameters?.ToString(Formatting.Indented));
+            
             var p = info.GetParams<PatternParams>();
-            Console.WriteLine("로드된 파라미터: " + info.Parameters?.ToString(Formatting.None));
+            Console.WriteLine("[Load] GetParams 결과: " + (p != null ? $"RoiList.Count={p.RoiList?.Count}" : "null"));
 
             if (p == null)
             {
@@ -440,16 +500,37 @@ namespace Vision_Client.ViewModels.InspectionSettings
                 if (info.Parameters != null && info.Parameters.Type == JTokenType.Array)
                 {
                     var list = info.Parameters.ToObject<List<PatternItem>>() ?? new List<PatternItem>();
+                    Console.WriteLine($"[Load] Array 형식으로 파싱: {list.Count}개 ROI");
                     p = new PatternParams { RoiList = list };
                 }
                 else
                 {
+                    Console.WriteLine("[Load] 파라미터가 null이거나 빈 객체 - 새로 생성");
                     p = new PatternParams();
                 }
             }
             else if (p.RoiList == null)
             {
+                Console.WriteLine("[Load] RoiList가 null - 빈 리스트로 초기화");
                 p.RoiList = new List<PatternItem>();
+            }
+            
+            // 디버깅: 로드된 ROI 상태 확인
+            if (p.RoiList != null)
+            {
+                Console.WriteLine($"[Load] 로드된 ROI 개수: {p.RoiList.Count}");
+                foreach (var roi in p.RoiList)
+                {
+                    Console.WriteLine($"[Load] ROI: {roi.Roi?.Name}, SearchRoi: {roi.SearchRoi?.Name}, TemplateRoi: {roi.TemplateRoi?.Name}");
+                    if (roi.SearchRoi != null)
+                    {
+                        Console.WriteLine($"[Load]   SearchRoi: {roi.SearchRoi.X},{roi.SearchRoi.Y} {roi.SearchRoi.W}x{roi.SearchRoi.H}");
+                    }
+                    if (roi.TemplateRoi != null)
+                    {
+                        Console.WriteLine($"[Load]   TemplateRoi: {roi.TemplateRoi.X},{roi.TemplateRoi.Y} {roi.TemplateRoi.W}x{roi.TemplateRoi.H}");
+                    }
+                }
             }
 
             // Global Settings 로드 (만약 저장된 게 있다면)
@@ -465,7 +546,26 @@ namespace Vision_Client.ViewModels.InspectionSettings
                     // ID/Name 없으면 자동 부여
                     if (string.IsNullOrWhiteSpace(pattern.Roi.Id)) pattern.Roi.Id = GetNextRoiId();
                     if (string.IsNullOrWhiteSpace(pattern.Roi.Name)) pattern.Roi.Name = GetNextRoiName();
+                    
+                    // SearchRoi가 있으면 ID/Name 자동 부여
+                    if (pattern.SearchRoi != null)
+                    {
+                        if (string.IsNullOrWhiteSpace(pattern.SearchRoi.Id)) 
+                            pattern.SearchRoi.Id = $"search_{pattern.Roi.Id}";
+                        if (string.IsNullOrWhiteSpace(pattern.SearchRoi.Name)) 
+                            pattern.SearchRoi.Name = $"Search ROI {Rois.Count + 1}";
+                    }
+                    
+                    // TemplateRoi가 있으면 ID/Name 자동 부여
+                    if (pattern.TemplateRoi != null)
+                    {
+                        if (string.IsNullOrWhiteSpace(pattern.TemplateRoi.Id)) 
+                            pattern.TemplateRoi.Id = $"template_{pattern.Roi.Id}";
+                        if (string.IsNullOrWhiteSpace(pattern.TemplateRoi.Name)) 
+                            pattern.TemplateRoi.Name = $"Template ROI {Rois.Count + 1}";
+                    }
 
+                    Console.WriteLine($"[Load] ROI 추가: {pattern.Roi.Name}, SearchRoi={pattern.SearchRoi != null}, TemplateRoi={pattern.TemplateRoi != null}");
                     Rois.Add(pattern);
                 }
             }
@@ -485,27 +585,123 @@ namespace Vision_Client.ViewModels.InspectionSettings
         {
             if (w <= 0 || h <= 0) return;
 
-            var newRoi = new PatternItem
+            // 현재 모드에 따라 SearchRoi 또는 TemplateRoi 설정
+            if (CurrentRoiMode == RoiMode.SearchRoi)
             {
-                Roi = new RoiData
+                // 검색 ROI 모드: SearchRoi 설정
+                var newRoi = new PatternItem
                 {
-                    Id = GetNextRoiId(),
-                    Name = GetNextRoiName(),
-                    X = x,
-                    Y = y,
+                    Roi = new RoiData
+                    {
+                        Id = GetNextRoiId(),
+                        Name = GetNextRoiName(),
+                        X = x,
+                        Y = y,
+                        W = w,
+                        H = h
+                    },
+                    SearchRoi = new RoiData
+                    {
+                        Id = GetNextRoiId(),
+                        Name = $"Search ROI {Rois.Count + 1}",
+                        X = x,
+                        Y = y,
+                        W = w,
+                        H = h
+                    },
+                    MinScore = 0.8,
+                    MaxScore = 1.0,
+                    MaxAngle = 10.0,
+                    IsGrayScale = true,
+                    IsBinarize = false
+                };
+
+                Rois.Add(newRoi);
+                SelectedRoi = newRoi;
+                Console.WriteLine($"[ViewModel] Search ROI Added: {x},{y} {w}x{h}");
+            }
+            else if (CurrentRoiMode == RoiMode.TemplateRoi)
+            {
+                // 템플릿 ROI 모드: TemplateRoi 설정 (선택된 ROI가 있고 SearchRoi가 있어야 함)
+                if (SelectedRoi == null || SelectedRoi.SearchRoi == null)
+                {
+                    MessageBox.Show("먼저 검색 ROI를 설정해주세요.", "알림", MessageBoxButton.OK, MessageBoxImage.Information);
+                    return;
+                }
+
+                // 검색 ROI 내부 상대 좌표로 변환
+                var searchRoi = SelectedRoi.SearchRoi;
+                int relX = x - searchRoi.X;
+                int relY = y - searchRoi.Y;
+
+                // 검색 ROI 범위 체크
+                if (relX < 0 || relY < 0 || relX + w > searchRoi.W || relY + h > searchRoi.H)
+                {
+                    MessageBox.Show("템플릿 ROI는 검색 ROI 내부에 있어야 합니다.", "알림", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+
+                SelectedRoi.TemplateRoi = new RoiData
+                {
+                    Id = $"template_{SelectedRoi.Roi.Id}",
+                    Name = $"Template ROI {Rois.Count}",
+                    X = relX,
+                    Y = relY,
                     W = w,
                     H = h
-                },
-                MinScore = 0.8,
-                MaxScore = 1.0,
-                MaxAngle = 10.0,
-                IsGrayScale = true,
-                IsBinarize = false
-            };
+                };
 
-            Rois.Add(newRoi);
-            SelectedRoi = newRoi;
-            Console.WriteLine($"[ViewModel] ROI Added: {x},{y} {w}x{h}");
+                // UI 업데이트를 위해 SelectedRoi를 다시 설정
+                var currentSelected = SelectedRoi;
+                SelectedRoi = null;
+                SelectedRoi = currentSelected;
+
+                Console.WriteLine($"[ViewModel] Template ROI Added: {relX},{relY} {w}x{h} (relative to Search ROI)");
+            }
+            else
+            {
+                // 기존 방식: 단일 ROI
+                var newRoi = new PatternItem
+                {
+                    Roi = new RoiData
+                    {
+                        Id = GetNextRoiId(),
+                        Name = GetNextRoiName(),
+                        X = x,
+                        Y = y,
+                        W = w,
+                        H = h
+                    },
+                    MinScore = 0.8,
+                    MaxScore = 1.0,
+                    MaxAngle = 10.0,
+                    IsGrayScale = true,
+                    IsBinarize = false
+                };
+
+                Rois.Add(newRoi);
+                SelectedRoi = newRoi;
+                Console.WriteLine($"[ViewModel] ROI Added: {x},{y} {w}x{h}");
+            }
+        }
+
+        [RelayCommand]
+        private void SetSearchRoiMode()
+        {
+            CurrentRoiMode = RoiMode.SearchRoi;
+            Console.WriteLine("[ViewModel] Search ROI Mode Activated");
+        }
+
+        [RelayCommand]
+        private void SetTemplateRoiMode()
+        {
+            if (SelectedRoi == null || SelectedRoi.SearchRoi == null)
+            {
+                MessageBox.Show("먼저 검색 ROI를 선택하고 설정해주세요.", "알림", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+            CurrentRoiMode = RoiMode.TemplateRoi;
+            Console.WriteLine("[ViewModel] Template ROI Mode Activated");
         }
 
         [RelayCommand]
@@ -578,7 +774,25 @@ namespace Vision_Client.ViewModels.InspectionSettings
                 // 추후 GlobalBlurLevel 등도 여기에 추가
             };
 
+            // 디버깅: ROI 리스트 상태 확인
+            Console.WriteLine($"[Save] ROI 개수: {Rois.Count}");
+            foreach (var roi in Rois)
+            {
+                Console.WriteLine($"[Save] ROI: {roi.Roi?.Name}, SearchRoi: {roi.SearchRoi?.Name}, TemplateRoi: {roi.TemplateRoi?.Name}");
+                if (roi.SearchRoi != null)
+                {
+                    Console.WriteLine($"[Save]   SearchRoi: {roi.SearchRoi.X},{roi.SearchRoi.Y} {roi.SearchRoi.W}x{roi.SearchRoi.H}");
+                }
+                if (roi.TemplateRoi != null)
+                {
+                    Console.WriteLine($"[Save]   TemplateRoi: {roi.TemplateRoi.X},{roi.TemplateRoi.Y} {roi.TemplateRoi.W}x{roi.TemplateRoi.H}");
+                }
+            }
+
             var newJson = JObject.FromObject(patternParams);
+
+            // 디버깅: JSON 직렬화 결과 확인
+            Console.WriteLine("[Save] 직렬화된 JSON: " + newJson.ToString(Formatting.Indented));
 
             // 2. 기존 데이터와 병합 (이미지 경로 등 유지)
             existingParams.Merge(newJson, new JsonMergeSettings
@@ -588,7 +802,7 @@ namespace Vision_Client.ViewModels.InspectionSettings
 
             _currentInfo.Parameters = existingParams;
 
-            // Console.WriteLine("저장할 JSON: " + _currentInfo.Parameters);
+            Console.WriteLine("[Save] 최종 저장 JSON: " + _currentInfo.Parameters?.ToString(Formatting.Indented));
 
             // TODO: 실제 DB 업데이트 호출 필요
             // await _infoService.UpdateInfoAsync(_currentInfo); 

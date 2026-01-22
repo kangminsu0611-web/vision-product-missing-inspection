@@ -12,6 +12,9 @@ using CommunityToolkit.Mvvm.Messaging;
 using Vision_Client.Common.Messages;
 using Vision_Client.Helpers; // [중요] 헬퍼 추가
 using Microsoft.Win32;
+//using Vision_Client.Views.Windows.InspectionWindows;
+using Vision_Client.Views.InspectionWindows;
+using System.Windows.Shapes;
 
 namespace Vision_Client.Views.InspectionWindows
 {
@@ -25,7 +28,16 @@ namespace Vision_Client.Views.InspectionWindows
         private Point _moveStartMousePoint; // 이동 시작 마우스 위치 (화면좌표)
         private Point _moveStartRoiPos;     // 이동 시작 시 ROI 원래 위치 (이미지좌표)
 
+        private bool _isMovingTemplateRoi = false;  // 템플릿 ROI 이동 중
+        private Point _moveStartTemplateMousePoint; // 템플릿 ROI 이동 시작 마우스 위치 (화면좌표)
+        private Point _moveStartTemplateRoiPos;     // 템플릿 ROI 이동 시작 시 상대 좌표 (이미지좌표)
+
         private PatternInspectionViewModel _viewModel;
+
+        // 색상 정의
+        private static readonly SolidColorBrush BlueBrush = new SolidColorBrush(Color.FromRgb(0, 122, 204)); // #007ACC
+        private static readonly SolidColorBrush RedBrush = new SolidColorBrush(Color.FromRgb(218, 54, 51));  // #DA3633
+        private static readonly SolidColorBrush GreenBrush = new SolidColorBrush(Color.FromRgb(46, 160, 67)); // #2EA043
 
         public PatternInspection()
         {
@@ -63,13 +75,72 @@ namespace Vision_Client.Views.InspectionWindows
                 _viewModel = vm;
                 // (옵션) 이미지가 없으면 테스트용 이미지를 만들어서 넣어줌 (개발 편의용)
                 if (vm.DisplayImage == null) CreateTestImage(vm);
+
+                // CurrentRoiMode 변경 시 ROI의 HitTest 업데이트
+                vm.PropertyChanged += (s, args) =>
+                {
+                    if (args.PropertyName == nameof(PatternInspectionViewModel.CurrentRoiMode))
+                    {
+                        UpdateRoiHitTest();
+                    }
+                };
             }
 
             Dispatcher.InvokeAsync(() =>
             {
                 RefreshRois();
+                UpdateRoiHitTest();
             }, System.Windows.Threading.DispatcherPriority.ContextIdle);
 
+        }
+
+        private void UpdateRoiHitTest()
+        {
+            if (_viewModel == null) return;
+
+            // ItemsControl에서 모든 ROI Rectangle 찾아서 HitTest 설정
+            var itemsControl = FindVisualChild<ItemsControl>(RoiCanvas);
+            if (itemsControl == null) return;
+
+            bool isTemplateMode = _viewModel.CurrentRoiMode == RoiMode.TemplateRoi;
+
+            // ItemsControl의 모든 자식 요소를 순회
+            for (int i = 0; i < itemsControl.Items.Count; i++)
+            {
+                var container = itemsControl.ItemContainerGenerator.ContainerFromIndex(i) as ContentPresenter;
+                if (container == null) continue;
+
+                // Grid 내부의 Rectangle 찾기
+                var grid = FindVisualChild<Grid>(container);
+                if (grid == null) continue;
+
+                // Grid의 자식 요소 중 Rectangle 찾기
+                for (int j = 0; j < VisualTreeHelper.GetChildrenCount(grid); j++)
+                {
+                    var child = VisualTreeHelper.GetChild(grid, j);
+                    if (child is Rectangle rectangle && rectangle.Name == "RoiRectangle")
+                    {
+                        rectangle.IsHitTestVisible = !isTemplateMode;
+                        break;
+                    }
+                }
+            }
+        }
+
+        private static T FindVisualChild<T>(DependencyObject parent) where T : DependencyObject
+        {
+            if (parent == null) return null;
+
+            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+            {
+                var child = VisualTreeHelper.GetChild(parent, i);
+                if (child is T result)
+                    return result;
+                var childOfChild = FindVisualChild<T>(child);
+                if (childOfChild != null)
+                    return childOfChild;
+            }
+            return null;
         }
 
         // =============================================================
@@ -91,6 +162,26 @@ namespace Vision_Client.Views.InspectionWindows
             DragRect.Width = 0;
             DragRect.Height = 0;
             DragRect.Visibility = Visibility.Visible;
+
+            // 현재 모드에 따라 드래그 박스 색상 변경
+            if (_viewModel != null)
+            {
+                if (_viewModel.CurrentRoiMode == RoiMode.SearchRoi)
+                {
+                    DragRect.Stroke = BlueBrush; // 파란색
+                    DragRect.Fill = new SolidColorBrush(Color.FromArgb(0x22, 0x00, 0x7A, 0xCC));
+                }
+                else if (_viewModel.CurrentRoiMode == RoiMode.TemplateRoi)
+                {
+                    DragRect.Stroke = RedBrush; // 빨간색
+                    DragRect.Fill = new SolidColorBrush(Color.FromArgb(0x22, 0xDA, 0x36, 0x33));
+                }
+                else
+                {
+                    DragRect.Stroke = GreenBrush; // 기본 초록색
+                    DragRect.Fill = new SolidColorBrush(Color.FromArgb(0x22, 0x2E, 0xA0, 0x43));
+                }
+            }
         }
 
         private void RoiCanvas_MouseMove(object sender, MouseEventArgs e)
@@ -158,6 +249,14 @@ namespace Vision_Client.Views.InspectionWindows
         // =============================================================
         private void Roi_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
+            // 템플릿 ROI 모드일 때는 ROI 이동 기능 비활성화 (드래그로 템플릿 ROI를 그릴 수 있도록)
+            if (_viewModel != null && _viewModel.CurrentRoiMode == RoiMode.TemplateRoi)
+            {
+                // 이벤트를 처리하지 않고 캔버스로 전달
+                e.Handled = false;
+                return;
+            }
+
             var element = sender as FrameworkElement;
             
             // 클릭된 요소가 PatternItem 데이터를 가지고 있는지 확인
@@ -215,6 +314,140 @@ namespace Vision_Client.Views.InspectionWindows
             {
                 _isMovingRoi = false;
                 (sender as FrameworkElement)?.ReleaseMouseCapture();
+            }
+        }
+
+        // =============================================================
+        // [4] 템플릿 ROI 이벤트: "템플릿 ROI 이동" (Moving Template ROI)
+        // =============================================================
+        private void TemplateRoi_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            var border = sender as Border;
+            if (border?.DataContext is not PatternItem item || _viewModel == null) return;
+            if (item.TemplateRoi == null || item.SearchRoi == null) return;
+
+            _viewModel.SelectedRoi = item;
+
+            _isMovingTemplateRoi = true;
+            _moveStartTemplateMousePoint = e.GetPosition(MainImage);
+            _moveStartTemplateRoiPos = new Point(item.TemplateRoi.X, item.TemplateRoi.Y);
+
+            border.CaptureMouse();
+            e.Handled = true;
+        }
+
+        private void TemplateRoi_MouseMove(object sender, MouseEventArgs e)
+        {
+            if (!_isMovingTemplateRoi) return;
+
+            var border = sender as Border;
+            if (border?.DataContext is not PatternItem item) return;
+            if (item.TemplateRoi == null || item.SearchRoi == null) return;
+
+            var info = TransformRoiHelper.GetRenderInfo(MainImage, ImageContainer.ActualWidth, ImageContainer.ActualHeight);
+            if (!info.IsValid || info.Scale == 0) return;
+
+            // 1. 마우스 이동 거리 계산 (현재 - 시작)
+            Point current = e.GetPosition(MainImage);
+            double diffScreenX = current.X - _moveStartTemplateMousePoint.X;
+            double diffScreenY = current.Y - _moveStartTemplateMousePoint.Y;
+
+            // 2. 화면 이동량을 이미지 이동량으로 변환
+            int diffRealX = (int)(diffScreenX / info.Scale);
+            int diffRealY = (int)(diffScreenY / info.Scale);
+
+            // 3. 새 절대 좌표 계산 (템플릿 ROI의 원래 상대 좌표 + 검색 ROI의 절대 좌표 + 이동량)
+            int newAbsX = (int)_moveStartTemplateRoiPos.X + item.SearchRoi.X + diffRealX;
+            int newAbsY = (int)_moveStartTemplateRoiPos.Y + item.SearchRoi.Y + diffRealY;
+
+            // 4. 검색 ROI 경계 내로 제한
+            int searchRight = item.SearchRoi.X + item.SearchRoi.W;
+            int searchBottom = item.SearchRoi.Y + item.SearchRoi.H;
+            
+            if (newAbsX < item.SearchRoi.X) newAbsX = item.SearchRoi.X;
+            if (newAbsY < item.SearchRoi.Y) newAbsY = item.SearchRoi.Y;
+            if (newAbsX + item.TemplateRoi.W > searchRight) newAbsX = searchRight - item.TemplateRoi.W;
+            if (newAbsY + item.TemplateRoi.H > searchBottom) newAbsY = searchBottom - item.TemplateRoi.H;
+
+            // 5. 상대 좌표로 변환하여 저장
+            item.TemplateRoi.X = newAbsX - item.SearchRoi.X;
+            item.TemplateRoi.Y = newAbsY - item.SearchRoi.Y;
+        }
+
+        private void TemplateRoi_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+        {
+            if (_isMovingTemplateRoi)
+            {
+                _isMovingTemplateRoi = false;
+                (sender as FrameworkElement)?.ReleaseMouseCapture();
+                
+                // UI 업데이트 강제 (템플릿 ROI 변경사항 반영)
+                var border = sender as Border;
+                if (border?.DataContext is PatternItem item && _viewModel != null)
+                {
+                    var currentSelected = _viewModel.SelectedRoi;
+                    _viewModel.SelectedRoi = null;
+                    _viewModel.SelectedRoi = currentSelected;
+                }
+            }
+        }
+
+        // =============================================================
+        // [5] 템플릿 ROI 리사이즈 핸들 이벤트: "템플릿 ROI 크기 조절" (Resizing Template ROI)
+        // =============================================================
+        private void TemplateRoiResizeThumb_DragDelta(object sender, DragDeltaEventArgs e)
+        {
+            var thumb = sender as Thumb;
+            if (thumb?.DataContext is not PatternItem item) return;
+            if (item.TemplateRoi == null || item.SearchRoi == null) return;
+
+            var info = TransformRoiHelper.GetRenderInfo(MainImage, ImageContainer.ActualWidth, ImageContainer.ActualHeight);
+            if (!info.IsValid || info.Scale == 0) return;
+
+            // 1. 드래그 델타를 이미지 스케일로 변환
+            double dx = e.HorizontalChange / info.Scale;
+            double dy = e.VerticalChange / info.Scale;
+
+            // 2. 현재 템플릿 ROI의 절대 좌표 계산
+            int absX = item.SearchRoi.X + item.TemplateRoi.X;
+            int absY = item.SearchRoi.Y + item.TemplateRoi.Y;
+            double w = item.TemplateRoi.W;
+            double h = item.TemplateRoi.H;
+
+            // 3. 핸들 태그에 따라 동작 분기
+            string tag = thumb.Tag as string;
+            if (string.IsNullOrEmpty(tag)) return;
+
+            if (tag.Contains("L")) { double right = absX + w; absX += (int)dx; w -= dx; if (w < 10) { absX = (int)(right - 10); w = 10; } }
+            if (tag.Contains("R")) { w += dx; if (w < 10) w = 10; }
+            if (tag.Contains("T")) { double bottom = absY + h; absY += (int)dy; h -= dy; if (h < 10) { absY = (int)(bottom - 10); h = 10; } }
+            if (tag.Contains("B")) { h += dy; if (h < 10) h = 10; }
+
+            // 4. 검색 ROI 경계 내로 제한
+            int searchRight = item.SearchRoi.X + item.SearchRoi.W;
+            int searchBottom = item.SearchRoi.Y + item.SearchRoi.H;
+
+            if (absX < item.SearchRoi.X) { w += (absX - item.SearchRoi.X); absX = item.SearchRoi.X; }
+            if (absY < item.SearchRoi.Y) { h += (absY - item.SearchRoi.Y); absY = item.SearchRoi.Y; }
+            if (absX + w > searchRight) w = searchRight - absX;
+            if (absY + h > searchBottom) h = searchBottom - absY;
+
+            // 5. 최소 크기 보장
+            if (w < 10) w = 10;
+            if (h < 10) h = 10;
+
+            // 6. 상대 좌표로 변환하여 저장
+            item.TemplateRoi.X = absX - item.SearchRoi.X;
+            item.TemplateRoi.Y = absY - item.SearchRoi.Y;
+            item.TemplateRoi.W = (int)w;
+            item.TemplateRoi.H = (int)h;
+            
+            // UI 업데이트 강제 (템플릿 ROI 리사이즈 변경사항 반영)
+            if (_viewModel != null)
+            {
+                var currentSelected = _viewModel.SelectedRoi;
+                _viewModel.SelectedRoi = null;
+                _viewModel.SelectedRoi = currentSelected;
             }
         }
 
@@ -316,6 +549,12 @@ namespace Vision_Client.Views.InspectionWindows
                 _viewModel.SelectedRoi = null;
                 _viewModel.SelectedRoi = selected;
             }
+
+            // ROI HitTest 상태 업데이트
+            Dispatcher.InvokeAsync(() =>
+            {
+                UpdateRoiHitTest();
+            }, System.Windows.Threading.DispatcherPriority.Loaded);
         }
 
         // 결과 뷰 모드에서 사용할 버튼 이벤트 핸들러 (공통 헬퍼 클래스 사용)

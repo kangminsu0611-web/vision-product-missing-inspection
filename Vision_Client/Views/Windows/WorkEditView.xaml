@@ -495,6 +495,9 @@
                                     <Button Content="패턴 매칭" ToolTip="형상 인식" Tag="{StaticResource Icon_Pattern}" Style="{StaticResource ToolCardStyle}" Height="60"
                                             Command="{Binding AddToolCommand}" CommandParameter="Pattern"/>
 
+                                    <Button Content="슬라이딩 검사" ToolTip="슬라이딩 윈도우 패턴 매칭" Tag="{StaticResource Icon_Pattern}" Style="{StaticResource ToolCardStyle}" Height="60"
+                                            Command="{Binding AddToolCommand}" CommandParameter="Sliding"/>
+
                                     <Button Content="명도 검사" ToolTip="RGB 인식" Tag="{StaticResource Icon_Pattern}" Style="{StaticResource ToolCardStyle}" Height="60"
                                             Command="{Binding AddToolCommand}" CommandParameter="Brightness"/>
 

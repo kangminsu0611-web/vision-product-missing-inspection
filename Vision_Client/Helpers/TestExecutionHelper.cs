@@ -107,6 +107,12 @@ namespace Vision_Client.Helpers
         /// </summary>
         partial void OnSelectedImageItemChanged(ImageItem? value)
         {
+            // 결과 모드이고 결과 이미지가 있으면 원본 이미지로 전환하지 않음
+            if (IsResultViewMode && ResultImages != null && ResultImages.Count > 0)
+            {
+                return;
+            }
+
             if (value != null && !string.IsNullOrEmpty(value.FilePath) && value.FilePath != "Camera_Capture")
             {
                 try
@@ -282,11 +288,14 @@ namespace Vision_Client.Helpers
         /// </summary>
         public void ShowFirstResultImage()
         {
-            if (ResultImages.Count > 0)
+            Application.Current.Dispatcher.Invoke(() =>
             {
-                CurrentResultImageIndex = 0;
-                CurrentDisplayImage = ResultImages[0];
-            }
+                if (ResultImages.Count > 0)
+                {
+                    CurrentResultImageIndex = 0;
+                    CurrentDisplayImage = ResultImages[0];
+                }
+            });
         }
 
         /// <summary>

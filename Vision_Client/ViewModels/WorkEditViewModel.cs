@@ -321,6 +321,9 @@ namespace Vision_Client.ViewModels
                 case "Brightness":
                     newInfo.SetParams(new BrightnessParams());
                     break;
+                case "Sliding":
+                    newInfo.SetParams(new SlidingParams());
+                    break;
                 case "Save":
                     newInfo.SetParams(new SaveParams());
                     break;
@@ -561,6 +564,35 @@ namespace Vision_Client.ViewModels
                     System.Diagnostics.Debug.WriteLine($"[Warn] 화면 갱신 중 무시된 에러: {ex.Message}");
                 }
             }
+            else if (info.InspectionType == "Sliding")
+            {
+                try
+                {
+                    var vm = new SlidingInspectionViewModel();
+                    vm.LoadData(info, WorkList.ToList());
+                    Console.WriteLine("[Debug] SlidingInspectionViewModel 데이터 로드 완료.");
+                    var window = new SlidingInspection(vm);
+
+                    bool? result = window.ShowDialog();
+
+                    Console.WriteLine($"[Debug] SlidingInspection 창 닫힘. 결과: {result}");
+                    if (result == true)
+                    {
+                        if (WorkListView != null)
+                        {
+                            WorkListView?.Refresh();
+                        }
+                        else
+                        {
+                            System.Diagnostics.Debug.WriteLine("[Warn] WorkListView가 null이라 새로고침을 못했습니다.");
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Debug.WriteLine($"[Warn] 슬라이딩 검사 설정 열기 실패: {ex.Message}");
+                }
+            }
             else if (info.InspectionType == "Save")
             // Save 설정 창 열기
             {
@@ -598,6 +630,8 @@ namespace Vision_Client.ViewModels
                     if (result == true)
                     {
                         WorkListView?.Refresh();
+                        // 기준 이미지 변경 및 저장 후 이미지 영역 업데이트 (로컬에서 이미지 불러오기)
+                        await LoadReferenceImageAsync();
                     }
                 }
                 catch (Exception ex)
@@ -714,6 +748,7 @@ namespace Vision_Client.ViewModels
                 "Pattern" => "패턴 매칭",
                 "Save" => "결과 출력",
                 "image_alignment" => "위치 보정",
+                "Sliding" => "슬라이딩 검사",
                 _ => "알 수 없음"
             };
         }
@@ -912,7 +947,7 @@ namespace Vision_Client.ViewModels
                 }
                 else
                 {
-                    // 기준 이미지를 테스트 이미지로 사용 (기존 로직)
+                    // 기준 이미지를 테스트 이미지로 사용 (로컬 경로 우선)
                     var imageInfo = WorkList.FirstOrDefault(i => i.InspectionType == "image");
                     if (imageInfo == null)
                     {
@@ -922,15 +957,46 @@ namespace Vision_Client.ViewModels
                     }
 
                     var refParams = imageInfo.GetParams<ReferenceImageParams>();
-                    if (string.IsNullOrWhiteSpace(refParams?.TemplateImagePath))
+                    
+                    // 로컬 경로 우선 확인
+                    if (!string.IsNullOrWhiteSpace(refParams?.TemplateImageLocalPath) && 
+                        File.Exists(refParams.TemplateImageLocalPath))
+                    {
+                        // 로컬 기준 이미지를 서버에 업로드하여 백엔드가 찾을 수 있도록 함
+                        AddTestLog("로컬 기준 이미지 서버 업로드 중...");
+                        var uploadResult = await _imageUploadService.UploadReferenceImageAsync(
+                            refParams.TemplateImageLocalPath, 
+                            CurrentModelName, 
+                            CurrentRecipeName);
+                        
+                        if (uploadResult != null && uploadResult.Success && !string.IsNullOrWhiteSpace(uploadResult.FilePath))
+                        {
+                            // 업로드된 서버 경로를 임시로 TemplateImagePath에 저장 (DB에는 저장하지 않음)
+                            refParams.TemplateImagePath = uploadResult.FilePath;
+                            imageInfo.SetParams(refParams);
+                            testImagePath = refParams.TemplateImageLocalPath; // 테스트 이미지는 로컬 경로 사용
+                            AddTestLog($"로컬 기준 이미지 업로드 완료: {Path.GetFileName(uploadResult.Filename)}");
+                            AddTestLog($"로컬 기준 이미지를 테스트 이미지로 사용: {Path.GetFileName(testImagePath)}");
+                        }
+                        else
+                        {
+                            MessageBox.Show("기준 이미지 업로드에 실패했습니다.", "오류", MessageBoxButton.OK, MessageBoxImage.Error);
+                            AddTestLog("[오류] 기준 이미지 업로드 실패");
+                            return;
+                        }
+                    }
+                    else if (!string.IsNullOrWhiteSpace(refParams?.TemplateImagePath))
+                    {
+                        // 로컬 경로가 없으면 서버 경로 사용
+                        testImagePath = refParams.TemplateImagePath;
+                        AddTestLog($"서버 기준 이미지를 테스트 이미지로 사용: {Path.GetFileName(testImagePath)}");
+                    }
+                    else
                     {
                         MessageBox.Show("테스트 이미지를 선택하거나 기준 이미지 경로를 설정해주세요.", "오류", MessageBoxButton.OK, MessageBoxImage.Error);
                         AddTestLog("[오류] 기준 이미지 경로가 설정되지 않았습니다.");
                         return;
                     }
-
-                    testImagePath = refParams.TemplateImagePath;
-                    AddTestLog($"기준 이미지를 테스트 이미지로 사용: {Path.GetFileName(testImagePath)}");
                 }
 
                 // 2. 테스트 이미지가 로컬 파일인 경우 서버에 업로드

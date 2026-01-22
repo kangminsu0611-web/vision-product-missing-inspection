@@ -65,3 +65,31 @@ async def transform_rois_batch(request_data: dict):
             return response.json()
     except httpx.RequestError as e:
         raise HTTPException(status_code=503, detail=f"ROI 변환 서비스 호출 실패: {str(e)}")
+
+
+@router.post("/inspections/sliding-window/inspect")
+async def run_sliding_window_inspection(request_data: dict):
+    """슬라이딩 윈도우 검사 실행 (pattern_checker로 프록시)"""
+    try:
+        service_url = f"{SERVICE_REGISTRY['pattern']}/inspect/sliding-window"
+
+        async with httpx.AsyncClient(timeout=60.0) as client:
+            response = await client.post(service_url, json=request_data)
+            response.raise_for_status()
+            return response.json()
+    except httpx.RequestError as e:
+        raise HTTPException(status_code=503, detail=f"슬라이딩 윈도우 검사 서비스 호출 실패: {str(e)}")
+
+
+@router.post("/inspections/feature-based/inspect")
+async def run_feature_based_inspection(request_data: dict):
+    """특징점 기반 검사 실행 (회전 대응, pattern_checker로 프록시)"""
+    try:
+        service_url = f"{SERVICE_REGISTRY['pattern']}/inspect/feature-based"
+
+        async with httpx.AsyncClient(timeout=60.0) as client:
+            response = await client.post(service_url, json=request_data)
+            response.raise_for_status()
+            return response.json()
+    except httpx.RequestError as e:
+        raise HTTPException(status_code=503, detail=f"특징점 기반 검사 서비스 호출 실패: {str(e)}")

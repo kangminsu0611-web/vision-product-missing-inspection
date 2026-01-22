@@ -1,4 +1,5 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -23,7 +24,14 @@ namespace Vision_Client.Models
 
     public partial class PatternItem : ObservableObject
     {
+        // 기존 방식 호환성: 단일 ROI (하위 호환성 유지)
         [ObservableProperty] private RoiData _roi = new RoiData();
+
+        // 2단계 ROI 방식: 검색 ROI (첫 번째 ROI - 제품을 찾을 영역)
+        [ObservableProperty] private RoiData? _searchRoi;
+
+        // 2단계 ROI 방식: 템플릿 ROI (두 번째 ROI - 검색 ROI 내부 상대 좌표, 제품 형상)
+        [ObservableProperty] private RoiData? _templateRoi;
 
         // 패턴 매칭 옵션값
         [ObservableProperty] private double _minScore = 0.0;
