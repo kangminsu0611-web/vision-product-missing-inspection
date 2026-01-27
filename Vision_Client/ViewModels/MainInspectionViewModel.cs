@@ -830,6 +830,7 @@ namespace Vision_Client.ViewModels
                 await resultImageSaveService.SaveResultImageIfNeededAsync(
                     CurrentRecipe.Id,
                     CurrentModel?.Name ?? "UnknownModel",
+                    CurrentRecipe?.Name ?? "UnknownRecipe",
                     runResult,
                     testImageLocalPath);
 
