@@ -486,16 +486,13 @@
                         <TabItem Header="기본 도구">
                             <ScrollViewer Style="{StaticResource CustomScrollViewer}" Margin="0,15,0,0">
                                 <UniformGrid Columns="2" VerticalAlignment="Top">
-                                    <Button Content="카메라 촬영" ToolTip="이미지 획득" Tag="{StaticResource Icon_Camera}" Style="{StaticResource ToolCardStyle}" Height="60"
-                                            Command="{Binding AddToolCommand}" CommandParameter="Camera"/>
-
                                     <Button Content="기준 이미지" ToolTip="이미지 비교" Tag="{StaticResource Icon_Camera}" Style="{StaticResource ToolCardStyle}" Height="60"
                                             Command="{Binding AddToolCommand}" CommandParameter="image"/>
 
                                     <Button Content="패턴 매칭" ToolTip="형상 인식" Tag="{StaticResource Icon_Pattern}" Style="{StaticResource ToolCardStyle}" Height="60"
                                             Command="{Binding AddToolCommand}" CommandParameter="Pattern"/>
 
-                                    <Button Content="슬라이딩 검사" ToolTip="슬라이딩 윈도우 패턴 매칭" Tag="{StaticResource Icon_Pattern}" Style="{StaticResource ToolCardStyle}" Height="60"
+                                    <Button Content="특징점 매칭" ToolTip="특징점 매칭" Tag="{StaticResource Icon_Pattern}" Style="{StaticResource ToolCardStyle}" Height="60"
                                             Command="{Binding AddToolCommand}" CommandParameter="Sliding"/>
 
                                     <Button Content="명도 검사" ToolTip="RGB 인식" Tag="{StaticResource Icon_Pattern}" Style="{StaticResource ToolCardStyle}" Height="60"
@@ -504,10 +501,10 @@
                                     <Button Content="검사 실행" ToolTip="패턴 및 명암" Tag="{StaticResource Icon_Pattern}" Style="{StaticResource ToolCardStyle}" Height="60"
                                             Command="{Binding AddToolCommand}" CommandParameter="test"/>
 
-                                    <Button Content="치수 측정" ToolTip="길이/각도" Tag="{StaticResource Icon_Measure}" Style="{StaticResource ToolCardStyle}" Height="60"
+                                    <Button Content="치수 측정" ToolTip="현재 비활성" Tag="{StaticResource Icon_Measure}" Style="{StaticResource ToolCardStyle}" Height="60"
                                             Command="{Binding AddToolCommand}" CommandParameter="Measure"/>
 
-                                    <Button Content="결과 출력" ToolTip="데이터 전송" Tag="{StaticResource Icon_Save}" Style="{StaticResource ToolCardStyle}" Height="60"
+                                    <Button Content="결과 출력" ToolTip="로컬에 저장" Tag="{StaticResource Icon_Save}" Style="{StaticResource ToolCardStyle}" Height="60"
                                             Command="{Binding AddToolCommand}" CommandParameter="Save"/>
 
                                     <Button Content="위치 보정" ToolTip="기준점 정렬" Tag="{StaticResource Icon_Pattern}" Style="{StaticResource ToolCardStyle}" Height="60"
