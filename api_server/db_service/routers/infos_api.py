@@ -1,6 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
-from sqlalchemy.exc import IntegrityError
 from typing import List, Optional
 
 import database, crud, dependencies, tables
@@ -55,11 +54,6 @@ def update_inspection_info(info: schemas.InspectionInfoUpdate, db_info: tables.I
 
 @router.delete("/{inspection_id}", response_model=schemas.InspectionInfo)
 def delete_inspection_info(db_info: tables.InspectionInfo = Depends(dependencies.get_verified_inspection_info), db: Session = Depends(database.get_db)):
-    
-    # 검사 정보가 존재한다면 삭제 시도, 에러 발생 시 롤백처리
-    try:
-        deleted = crud.delete_inspection_info(db, inspection_id=db_info.inspection_id)
-        return deleted
-    except IntegrityError:
-        db.rollback()
-        raise HTTPException(status_code=409, detail="해당 검사 정보를 참조하는 '실행 기록'이 존재하여 삭제할 수 없습니다.")
+    # 실행 기록이 있어도 해당 검사 결과를 먼저 삭제한 뒤 검사 정보 삭제 (crud에서 처리)
+    deleted = crud.delete_inspection_info(db, inspection_id=db_info.inspection_id)
+    return deleted

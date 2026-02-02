@@ -299,6 +299,10 @@ def delete_inspection_info(db: Session, inspection_id: int):
     db_info = db.query(tables.InspectionInfo).filter(tables.InspectionInfo.inspection_id == inspection_id).first()
 
     if db_info:
+        # 각각의 검사들(패턴,명암,특징점)의 실행 기록(결과)이 있어도 삭제하는 코드
+        db.query(tables.InspectionResults).filter(
+            tables.InspectionResults.inspection_id == inspection_id
+        ).delete(synchronize_session=False)
         db.delete(db_info)
         db.commit()
 
