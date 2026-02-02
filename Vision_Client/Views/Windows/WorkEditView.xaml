@@ -358,7 +358,7 @@
 
                                                 <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13" Margin="0,4,0,0"/>
 
-                                                <TextBlock Text="여기는 설명란. 근데 굳이 필요한가?" Foreground="Gray" FontSize="12" Margin="0,6,0,0"/>
+                                                <TextBlock Text="검사에 대한 간략한 설명이 입력되는 공간입니다." Foreground="Gray" FontSize="12" Margin="0,6,0,0"/>
                                                 <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
                                                     <TextBlock x:Name="IdText" Foreground="{StaticResource TextGray}" FontSize="11" Margin="0,0,12,0">
                                                         <TextBlock.Style>
@@ -489,6 +489,9 @@
                                     <Button Content="기준 이미지" ToolTip="이미지 비교" Tag="{StaticResource Icon_Camera}" Style="{StaticResource ToolCardStyle}" Height="60"
                                             Command="{Binding AddToolCommand}" CommandParameter="image"/>
 
+                                    <Button Content="위치 보정" ToolTip="기준점 정렬" Tag="{StaticResource Icon_Pattern}" Style="{StaticResource ToolCardStyle}" Height="60"
+                                            Command="{Binding AddToolCommand}" CommandParameter="image_alignment"/>
+                                    
                                     <Button Content="패턴 매칭" ToolTip="형상 인식" Tag="{StaticResource Icon_Pattern}" Style="{StaticResource ToolCardStyle}" Height="60"
                                             Command="{Binding AddToolCommand}" CommandParameter="Pattern"/>
 
@@ -501,14 +504,12 @@
                                     <Button Content="검사 실행" ToolTip="패턴 및 명암" Tag="{StaticResource Icon_Pattern}" Style="{StaticResource ToolCardStyle}" Height="60"
                                             Command="{Binding AddToolCommand}" CommandParameter="test"/>
 
-                                    <Button Content="치수 측정" ToolTip="현재 비활성" Tag="{StaticResource Icon_Measure}" Style="{StaticResource ToolCardStyle}" Height="60"
-                                            Command="{Binding AddToolCommand}" CommandParameter="Measure"/>
-
                                     <Button Content="결과 출력" ToolTip="로컬에 저장" Tag="{StaticResource Icon_Save}" Style="{StaticResource ToolCardStyle}" Height="60"
                                             Command="{Binding AddToolCommand}" CommandParameter="Save"/>
 
-                                    <Button Content="위치 보정" ToolTip="기준점 정렬" Tag="{StaticResource Icon_Pattern}" Style="{StaticResource ToolCardStyle}" Height="60"
-                                            Command="{Binding AddToolCommand}" CommandParameter="image_alignment"/>
+                                    <Button Content="치수 측정" ToolTip="현재 비활성" Tag="{StaticResource Icon_Measure}" Style="{StaticResource ToolCardStyle}" Height="60"
+                                            Command="{Binding AddToolCommand}" CommandParameter="Measure"/>
+
                                 </UniformGrid>
                             </ScrollViewer>
                         </TabItem>
