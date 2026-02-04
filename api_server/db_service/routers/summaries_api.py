@@ -39,3 +39,16 @@ def read_summary_daily(model_id: int, start_day: datetime, end_day: datetime, db
     )
 
     return db_summaries
+
+
+@router.get("/roi_ng_counts", response_model=List[schemas.RoiNgCount])
+def read_roi_ng_counts(
+    model_id: int,
+    start_hour: datetime,
+    end_hour: datetime,
+    db: Session = Depends(database.get_db),
+):
+    ''' 기간 내 모델 NG 결과에서 ROI별 NG 건수 집계 '''
+    return crud.get_roi_ng_counts_by_model_and_time_range(
+        db, model_id=model_id, start_time=start_hour, end_time=end_hour
+    )

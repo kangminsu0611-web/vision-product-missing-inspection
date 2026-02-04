@@ -153,6 +153,12 @@ class DailySummary(BaseModel):
         from_attributes = True
 
 
+class RoiNgCount(BaseModel):
+    """ROI별 NG 건수 집계 응답용"""
+    inspection_id: int
+    roi_name: str
+    ng_count: int
+
 
 # ----- 복합 스키마 -----
 class ModelWithRecipes(Model):

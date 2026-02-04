@@ -167,6 +167,9 @@ namespace Vision_Client.ViewModels
         [ObservableProperty]
         private int _totalCount = 0; // TOTAL 카운트 (OK + NG)
 
+        /// <summary>ROI별 설정/통계 표시용 (ROI명, 검사방식, OK 구간, NG 카운트)</summary>
+        public ObservableCollection<RoiStatsItem> RoiStatsItems { get; } = new ObservableCollection<RoiStatsItem>();
+
         // 로그 컬렉션
         public ObservableCollection<LogEntry> Logs => LogService.Instance.Logs;
 
@@ -234,6 +237,8 @@ namespace Vision_Client.ViewModels
                         // Model 객체가 없어도 Recipe에 ModelId가 있으면 사용
                         r.ModelId = m.Value.ModelId;
                     }
+
+                    _ = r.LoadRoiListAsync();
                 }
             });
         }
@@ -298,10 +303,11 @@ namespace Vision_Client.ViewModels
             }
             else
             {
-                // 모델이 선택되지 않았을 때 카운트 초기화
+                // 모델이 선택되지 않았을 때 카운트 초기화 및 ROI 목록 비우기
                 OkCount = 0;
                 NgCount = 0;
                 TotalCount = 0;
+                RoiStatsItems.Clear();
             }
         }
 
@@ -913,6 +919,8 @@ namespace Vision_Client.ViewModels
                 OkCount = okCount;
                 NgCount = ngCount;
                 TotalCount = okCount + ngCount;
+
+                await LoadRoiNgCountsAsync();
             }
             catch (Exception ex)
             {
@@ -921,6 +929,142 @@ namespace Vision_Client.ViewModels
                 OkCount = 0;
                 NgCount = 0;
                 TotalCount = 0;
+            }
+        }
+
+        /// <summary>
+        /// 현재 레시피의 검사(Info)에서 ROI 목록을 수집하여 RoiStatsItems 구성 (패턴/명암/슬라이딩만)
+        /// </summary>
+        private async Task LoadRoiListAsync()
+        {
+            if (CurrentRecipe == null)
+            {
+                Application.Current.Dispatcher.Invoke(() => RoiStatsItems.Clear());
+                return;
+            }
+
+            try
+            {
+                var infoService = new InfoService();
+                var infos = await infoService.GetInfosByRecipeIdAsync(CurrentRecipe.Id);
+                var list = new List<RoiStatsItem>();
+
+                foreach (var info in infos ?? new List<Info>())
+                {
+                    var typeStr = info.InspectionType?.ToString() ?? "";
+                    var typeLower = typeStr.ToLowerInvariant();
+                    if (string.Equals(typeLower, "pattern", StringComparison.OrdinalIgnoreCase))
+                    {
+                        var p = info.GetParams<PatternParams>();
+                        foreach (var item in p?.RoiList ?? new List<PatternItem>())
+                        {
+                            var name = item.Roi?.Name ?? "";
+                            if (string.IsNullOrEmpty(name)) continue;
+                            list.Add(new RoiStatsItem
+                            {
+                                InspectionId = info.Id,
+                                RoiName = name,
+                                InspectionTypeDisplay = "패턴",
+                                OkRangeText = $"{item.MinScore:F2} ~ {item.MaxScore:F2}",
+                                NgCount = 0
+                            });
+                        }
+                    }
+                    else if (string.Equals(typeLower, "brightness", StringComparison.OrdinalIgnoreCase))
+                    {
+                        var p = info.GetParams<BrightnessParams>();
+                        foreach (var item in p?.RoiList ?? new List<BrightnessItem>())
+                        {
+                            var name = item.Roi?.Name ?? "";
+                            if (string.IsNullOrEmpty(name)) continue;
+                            list.Add(new RoiStatsItem
+                            {
+                                InspectionId = info.Id,
+                                RoiName = name,
+                                InspectionTypeDisplay = "명암",
+                                OkRangeText = $"{item.RgbMin:F0} ~ {item.RgbMax:F0}",
+                                NgCount = 0
+                            });
+                        }
+                    }
+                    else if (string.Equals(typeLower, "sliding", StringComparison.OrdinalIgnoreCase))
+                    {
+                        var p = info.GetParams<SlidingParams>();
+                        foreach (var item in p?.RoiList ?? new List<SlidingItem>())
+                        {
+                            var name = item.Roi?.Name ?? "";
+                            if (string.IsNullOrEmpty(name)) continue;
+                            list.Add(new RoiStatsItem
+                            {
+                                InspectionId = info.Id,
+                                RoiName = name,
+                                InspectionTypeDisplay = "슬라이딩",
+                                OkRangeText = $"{item.MinScore:F2} ~ {item.MaxScore:F2}",
+                                NgCount = 0
+                            });
+                        }
+                    }
+                }
+
+                Application.Current.Dispatcher.Invoke(() =>
+                {
+                    RoiStatsItems.Clear();
+                    foreach (var item in list)
+                        RoiStatsItems.Add(item);
+                });
+
+                if (ModelId > 0)
+                    await LoadRoiNgCountsAsync();
+            }
+            catch (Exception ex)
+            {
+                Log($"ROI 목록 로드 오류: {ex.Message}");
+                Application.Current.Dispatcher.Invoke(() => RoiStatsItems.Clear());
+            }
+        }
+
+        /// <summary>
+        /// 오늘/전체 모드에 맞는 기간으로 ROI별 NG 건수 API 호출 후 RoiStatsItems에 반영
+        /// </summary>
+        private async Task LoadRoiNgCountsAsync()
+        {
+            if (ModelId <= 0 || RoiStatsItems.Count == 0) return;
+
+            DateTime startTime;
+            DateTime endTime;
+            if (IsTodayMode)
+            {
+                var today = DateTime.Now.Date;
+                startTime = today;
+                endTime = today.AddDays(1);
+            }
+            else if (IsTotalMode)
+            {
+                startTime = DateTime.Now.AddYears(-10);
+                endTime = DateTime.Now.AddDays(1);
+            }
+            else
+                return;
+
+            try
+            {
+                var summaryService = new SummaryService();
+                var counts = await summaryService.GetRoiNgCountsAsync(ModelId, startTime, endTime);
+                var dict = (counts ?? new List<SummaryService.RoiNgCountDto>())
+                    .ToDictionary(x => (x.InspectionId, x.RoiName), x => x.NgCount);
+
+                Application.Current.Dispatcher.Invoke(() =>
+                {
+                    foreach (var item in RoiStatsItems)
+                    {
+                        var key = (item.InspectionId, item.RoiName);
+                        item.NgCount = dict.TryGetValue(key, out var c) ? c : 0;
+                    }
+                });
+            }
+            catch (Exception ex)
+            {
+                Log($"ROI NG 집계 로드 오류: {ex.Message}");
             }
         }
 

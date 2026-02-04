@@ -34,3 +34,16 @@ async def proxy_read_summary_daily(model_id: int, start_day: datetime, end_day: 
             path="/summaries/daily",
             params={"model_id": model_id, "start_day": start_day.isoformat(), "end_day": end_day.isoformat()}
         )
+
+
+@router.get("/roi_ng_counts", response_model=List[schemas.RoiNgCount])
+async def proxy_read_roi_ng_counts(model_id: int, start_hour: datetime, end_hour: datetime):
+    ''' [게이트웨이] 모델·기간 기준 ROI별 NG 건수 조회 요청을 'db_service'로 전달(프록시) '''
+    async with httpx.AsyncClient() as client:
+        return await forward_request(
+            client=client,
+            service="database",
+            method="GET",
+            path="/summaries/roi_ng_counts",
+            params={"model_id": model_id, "start_hour": start_hour.isoformat(), "end_hour": end_hour.isoformat()}
+        )

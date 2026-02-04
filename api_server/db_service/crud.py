@@ -435,4 +435,44 @@ def increase_summary_count(db: Session, model_id: int, hour: datetime, is_ok: bo
     db.refresh(db_summary)
 
     return db_summary
+
+
+def get_roi_ng_counts_by_model_and_time_range(db: Session, model_id: int, start_time: datetime, end_time: datetime):
+    '''
+    모델·기간 조건으로 NG 결과만 조회한 뒤, details.roi_results에서 ROI별 NG 건수를 집계하여 반환.
+    반환: [ {"inspection_id": int, "roi_name": str, "ng_count": int}, ... ]
+    '''
+    from collections import defaultdict
+    q = (
+        db.query(tables.InspectionResults)
+        .join(tables.InspectionRuns, tables.InspectionResults.run_id == tables.InspectionRuns.run_id)
+        .join(tables.Recipes, tables.InspectionRuns.recipe_id == tables.Recipes.recipe_id)
+        .filter(
+            tables.Recipes.model_id == model_id,
+            tables.InspectionResults.result == False,
+            tables.InspectionResults.result_time >= start_time,
+            tables.InspectionResults.result_time <= end_time,
+        )
+    )
+    rows = q.all()
+    # (inspection_id, roi_name) -> ng_count
+    counts = defaultdict(int)
+    for row in rows:
+        if not row.details or not isinstance(row.details, dict):
+            continue
+        roi_results = row.details.get("roi_results") or []
+        for roi in roi_results:
+            if not isinstance(roi, dict):
+                continue
+            if (roi.get("result") or "").upper() != "NG":
+                continue
+            name = roi.get("name") or roi.get("roi_name") or ""
+            if name:
+                counts[(row.inspection_id, name)] += 1
+    return [
+        {"inspection_id": ins_id, "roi_name": name, "ng_count": cnt}
+        for (ins_id, name), cnt in counts.items()
+    ]
+
+
 # ---------------------------------------------------------------------------------------------------------------------------------

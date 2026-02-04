@@ -198,7 +198,7 @@
                         <StackPanel Grid.Column="8" Orientation="Vertical">
                             <TextBlock Text="시스템 설정" Foreground="Gray" FontSize="14" FontWeight="Bold" Margin="0,0,0,5"/>
                             <StackPanel Orientation="Horizontal">
-                                
+
                                 <Button Content="I/O 모니터링" Style="{StaticResource IconButtonStyle}">
                                     <Button.Tag>
                                         <Viewbox Width="24" Height="24">
@@ -206,7 +206,7 @@
                                         </Viewbox>
                                     </Button.Tag>
                                 </Button>
-                                
+
                                 <Button Content="환경 설정" Style="{StaticResource IconButtonStyle}" Margin="0">
                                     <Button.Tag>
                                         <Viewbox Width="24" Height="24">
@@ -216,7 +216,7 @@
                                 </Button>
 
                                 <Button Content="API 테스트" Command="{Binding OpenApiTestWindowCommand}" Style="{StaticResource IconButtonStyle}" Margin="5,0,0,0"/>
-                                
+
                             </StackPanel>
                         </StackPanel>
 
@@ -503,90 +503,115 @@
                             <ToggleButton Content="전체" IsChecked="{Binding IsTotalMode}" Style="{StaticResource ModeToggleButtonStyle}" Width="70" Height="30"/>
                         </StackPanel>
                     </Grid>
-                    <Viewbox Stretch="Uniform">
-
-                        <Grid Margin="0,0,0,25">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="1.5*"/>
-                                <ColumnDefinition Width="5"/>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="5"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
-
-                            <!-- 생산 수량 영역 -->
-                            <Border Grid.Column="0" Background="#252526" CornerRadius="3" BorderBrush="#3E3E42" BorderThickness="1" Margin="0,0,5,14">
-
-                                <Grid>
+                    <!-- OK/NG/TOTAL 통계 + ROI 테이블 한 블록으로 -->
+                    <Border Background="#252526" CornerRadius="5" BorderBrush="#3E3E42" BorderThickness="1" Padding="8,8,8,8" Margin="0,2,0,0">
+                        <StackPanel>
+                            <!-- 생산 수량 카드 (OK, NG, TOTAL) -->
+                            <Viewbox Stretch="Uniform">
+                                <Grid Margin="0,0,0,0">
                                     <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="4"/>
+                                        <ColumnDefinition Width="1.5*"/>
+                                        <ColumnDefinition Width="5"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="5"/>
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
-
-                                    <Rectangle Grid.Column="0" Width="2" Fill="#00E676" Margin="0,2" RadiusX="1" RadiusY="1"/>
-
-                                    <StackPanel Grid.Column="1" Margin="8,2">
-                                        <TextBlock Text="OK" Foreground="#00E676" FontSize="14"/>
-
-                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                                            <TextBlock Text="{Binding OkCount, StringFormat=\{0:D1\}}" Foreground="White" FontSize="14" FontFamily="Consolas" Margin="10,5,2,0"/>
-                                            <TextBlock Text="EA" Foreground="Gray" FontSize="10" VerticalAlignment="Bottom" Margin="3,0,0,3"/>
-                                        </StackPanel>
-                                    </StackPanel>
+                                    <Border Grid.Column="0" Background="#2D2D30" CornerRadius="3" BorderBrush="#3E3E42" BorderThickness="1" Margin="0,0,5,0">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="4"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Rectangle Grid.Column="0" Width="2" Fill="#00E676" Margin="0,2" RadiusX="1" RadiusY="1"/>
+                                            <StackPanel Grid.Column="1" Margin="8,2">
+                                                <TextBlock Text="OK" Foreground="#00E676" FontSize="14"/>
+                                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                                    <TextBlock Text="{Binding OkCount, StringFormat=\{0:D1\}}" Foreground="White" FontSize="14" FontFamily="Consolas" Margin="10,5,2,0"/>
+                                                    <TextBlock Text="EA" Foreground="Gray" FontSize="10" VerticalAlignment="Bottom" Margin="3,0,0,3"/>
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                    <Border Grid.Column="2" Background="#2D2D30" CornerRadius="3" BorderBrush="#3E3E42" BorderThickness="1" Margin="0,0,5,0">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="4"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Rectangle Grid.Column="0" Width="2" Fill="#FF5252" Margin="0,2" RadiusX="1" RadiusY="1"/>
+                                            <StackPanel Grid.Column="1" Margin="8,2">
+                                                <TextBlock Text="NG" Foreground="#FF5252" FontSize="14"/>
+                                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                                    <TextBlock Text="{Binding NgCount, StringFormat=\{0:D1\}}" Foreground="White" FontSize="14" FontFamily="Consolas" Margin="10,5,2,0"/>
+                                                    <TextBlock Text="EA" Foreground="Gray" FontSize="10" VerticalAlignment="Bottom" Margin="3,0,0,3"/>
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                    <Border Grid.Column="4" Background="#2D2D30" CornerRadius="3" BorderBrush="#3E3E42" BorderThickness="1" Margin="0,0,0,0">
+                                        <Grid Height="45" VerticalAlignment="Top">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="4"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Rectangle Grid.Column="0" Width="2" Fill="#FFAB00" Margin="0,2" RadiusX="1" RadiusY="1"/>
+                                            <StackPanel Grid.Column="1" Margin="8,2,8,0">
+                                                <TextBlock Text="TOTAL" Foreground="#FFAB00" FontSize="14"/>
+                                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                                    <TextBlock Text="{Binding TotalCount, StringFormat=\{0:D1\}}" Foreground="White" FontSize="14" FontFamily="Consolas" Margin="10,5,2,0"/>
+                                                    <TextBlock Text="EA" Foreground="Gray" FontSize="10" VerticalAlignment="Bottom" Margin="3,0,0,3"/>
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
                                 </Grid>
+                            </Viewbox>
+
+                            <!-- ROI 설정/통계 테이블 (Viewbox로 글자·레이아웃 함께 스케일) -->
+                            <Border Background="#2D2D30" CornerRadius="3" BorderBrush="#3E3E42" BorderThickness="1" Margin="0,8,0,0" Padding="6,6">
+                                <Viewbox Stretch="Uniform">
+                                    <Grid Grid.IsSharedSizeScope="True" Width="380" Height="200">
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="0.12*"/>
+                                            <RowDefinition Height="*"/>
+                                        </Grid.RowDefinitions>
+                                        <Grid Grid.Row="0" Margin="0,0,0,4">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="3*" SharedSizeGroup="RoiCol0"/>
+                                                <ColumnDefinition Width="1.5*" SharedSizeGroup="RoiCol1"/>
+                                                <ColumnDefinition Width="4*" SharedSizeGroup="RoiCol2"/>
+                                                <ColumnDefinition Width="1*" SharedSizeGroup="RoiCol3"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Text="ROI명" Foreground="#AAAAAA" FontSize="18" FontWeight="Bold" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="1" Text="유형" Foreground="#AAAAAA" FontSize="17.5" FontWeight="Bold" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="2" Text="OK 구간" Foreground="#AAAAAA" FontSize="18" FontWeight="Bold" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="3" Text="NG" Foreground="#AAAAAA" FontSize="18" FontWeight="Bold" Margin="6,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Right"/>
+                                        </Grid>
+                                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled" MaxHeight="140" ClipToBounds="False">
+                                            <ItemsControl ItemsSource="{Binding RoiStatsItems}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Grid Margin="0,2">
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition SharedSizeGroup="RoiCol0"/>
+                                                                <ColumnDefinition SharedSizeGroup="RoiCol1"/>
+                                                                <ColumnDefinition SharedSizeGroup="RoiCol2"/>
+                                                                <ColumnDefinition SharedSizeGroup="RoiCol3"/>
+                                                            </Grid.ColumnDefinitions>
+                                                            <TextBlock Grid.Column="0" Text="{Binding RoiName}" Foreground="#E0E0E0" FontSize="18" FontFamily="Consolas" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                            <TextBlock Grid.Column="1" Text="{Binding InspectionTypeDisplay}" Foreground="#B0BEC5" FontSize="18" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                                                            <TextBlock Grid.Column="2" Text="{Binding OkRangeText}" Foreground="#81C784" FontSize="18" FontFamily="Consolas" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                                                            <TextBlock Grid.Column="3" Text="{Binding NgCount}" Foreground="#FF8A80" FontSize="18" FontFamily="Consolas" Margin="0,0,6,0" VerticalAlignment="Center" HorizontalAlignment="Right"/>
+                                                        </Grid>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </ScrollViewer>
+                                    </Grid>
+                                </Viewbox>
                             </Border>
-
-                            <Border Grid.Column="2" Background="#252526" CornerRadius="3" BorderBrush="#3E3E42" BorderThickness="1" Margin="0,0,5,14">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="4"/>
-                                        <ColumnDefinition Width="*"/>
-                                    </Grid.ColumnDefinitions>
-
-                                    <Rectangle Grid.Column="0" Width="2" Fill="#FF5252" Margin="0,2" RadiusX="1" RadiusY="1"/>
-
-                                    <StackPanel Grid.Column="1" Margin="8,2">
-                                        <TextBlock Text="NG" Foreground="#FF5252" FontSize="14"/>
-                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                                            <TextBlock Text="{Binding NgCount, StringFormat=\{0:D1\}}" Foreground="White" FontSize="14" FontFamily="Consolas" Margin="10,5,2,0"/>
-                                            <TextBlock Text="EA" Foreground="Gray" FontSize="10" VerticalAlignment="Bottom" Margin="3,0,0,3"/>
-                                        </StackPanel>
-                                    </StackPanel>
-                                </Grid>
-                            </Border>
-
-                            <Border Grid.Column="4" Background="#252526" CornerRadius="3" BorderBrush="#3E3E42" BorderThickness="1" Margin="0,0,0,14">
-                                <Grid Height="45" VerticalAlignment="Top">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="4"/>
-                                        <ColumnDefinition Width="*"/>
-                                    </Grid.ColumnDefinitions>
-
-                                    <Rectangle Grid.Column="0" Width="2" Fill="#FFAB00" Margin="0,2" RadiusX="1" RadiusY="1"/>
-
-                                    <StackPanel Grid.Column="1" Margin="8,2,8,0">
-                                        <TextBlock Text="TOTAL" Foreground="#FFAB00" FontSize="14"/>
-                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                                            <TextBlock Text="{Binding TotalCount, StringFormat=\{0:D1\}}" Foreground="White" FontSize="14" FontFamily="Consolas" Margin="10,5,2,0"/>
-                                            <TextBlock Text="EA" Foreground="Gray" FontSize="10" VerticalAlignment="Bottom" Margin="3,0,0,3"/>
-                                        </StackPanel>
-                                    </StackPanel>
-                                </Grid>
-                            </Border>
-
-                        </Grid>
-                    </Viewbox>
-
-
-
-                    <!-- 그래프 영역 -->
-                    <Viewbox>
-                        <TextBlock Text="그래프/차트 영역" FontWeight="Bold" Foreground="Gray" Margin="0" Height="Auto"/>
-                    </Viewbox>
-                    <Viewbox>
-                        <TextBlock Text="구현예정" FontWeight="Bold" Foreground="Gray" Margin="10,0,10,0" Height="Auto"/>
-                    </Viewbox>
-
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
             </Border>
 
@@ -597,7 +622,7 @@
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="120"/>
                     </Grid.RowDefinitions>
-                    
+
                     <!-- 로그 헤더 -->
                     <Border Grid.Row="0" Background="#2D2D30" CornerRadius="5,5,0,0" Padding="8,6">
                         <Grid>
@@ -610,7 +635,7 @@
                                     Height="24"/>
                         </Grid>
                     </Border>
-                    
+
                     <!-- 로그 리스트 -->
                     <ScrollViewer x:Name="LogScrollViewer"
                                   Grid.Row="1" 
