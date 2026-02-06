@@ -5,6 +5,7 @@ import numpy as np
 import os
 import uuid
 from datetime import datetime
+from common.result_visualizer import draw_roi_box, draw_final_text, save_result_image
 
 
 def load_image_from_path(image_path: str, color: bool = True) -> Optional[np.ndarray]:
@@ -35,45 +36,23 @@ def generate_result_image(test_image_path: str, roi_results: List[Any], final_re
         result_image = test_image.copy()
         img_height, img_width = result_image.shape[:2]
         
-        # ROI 결과 시각화
+        # ROI 결과 시각화 (폴리곤 우선)
         for roi_result in roi_results:
             pos = roi_result.position
-            x = int(pos.get("x", 0))
-            y = int(pos.get("y", 0))
-            w = int(pos.get("width", 0))
-            h = int(pos.get("height", 0))
-            
-            # 색상 결정
-            color = (0, 255, 0) if roi_result.result == "OK" else (0, 0, 255)
-            
-            # 직사각형 박스 그리기
-            cv2.rectangle(result_image, (x, y), (x + w, y + h), color, 2)
-            
-            # 결과 텍스트 표시
-            text = f"{roi_result.name}: {roi_result.result} (RGB={roi_result.mean_rgb:.0f})"
-            text_x = x
-            text_y = y - 10 if y > 20 else y + h + 20
-            if text_y < 20:
-                text_y = 30
-            cv2.putText(result_image, text, (text_x, text_y), cv2.FONT_HERSHEY_SIMPLEX, 0.6, color, 2)
+            print("[디버그] 결과 이미지 생성 중 pos 좌표 값 : ", pos)
+            # draw_roi_box이 폴리곤/사각형, 텍스트 배경을 알아서 처리
+            draw_roi_box(
+                result_image,
+                pos,
+                name=getattr(roi_result, 'name', None),
+                result=getattr(roi_result, 'result', None),
+                mean_sat=getattr(roi_result, 'mean_sat', None)
+            )
         
         # 최종 결과 표시
-        final_color = (0, 255, 0) if final_result == "OK" else (0, 0, 255)
-        final_text = f"Final Result: {final_result}"
-        cv2.putText(result_image, final_text, (img_width - 300, img_height - 30), 
-                   cv2.FONT_HERSHEY_SIMPLEX, 1.0, final_color, 2)
-        
-        # 결과 이미지 저장
-        result_dir = "/app/images"
-        os.makedirs(result_dir, exist_ok=True)
-        
-        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        unique_id = str(uuid.uuid4())[:8]
-        result_filename = f"result_{timestamp}_{unique_id}.jpg"
-        result_path = os.path.join(result_dir, result_filename)
-        
-        cv2.imwrite(result_path, result_image)
-        
+        # 최종 결과 표시 + 저장
+        draw_final_text(result_image, final_result)
+        result_path = save_result_image(result_image, prefix="result")
         return result_path
     except Exception as e:
         print(f"결과 이미지 생성 오류: {e}")

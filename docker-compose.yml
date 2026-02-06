@@ -16,18 +16,54 @@ services:
     container_name: pattern_checker
     volumes:
       - ./Data/images:/app/images
+      - ./common:/app/common
+    environment:
+      - PYTHONPATH=/app
+
+  sliding_checker:
+    build: ./api_server/sliding_checker
+    container_name: sliding_checker
+    volumes:
+      - ./Data/images:/app/images
+      - ./common:/app/common
+    environment:
+      - PYTHONPATH=/app
 
   brightness_checker:
     build: ./api_server/brightness_checker
     container_name: brightness_checker
     volumes:
       - ./Data/images:/app/images
+      - ./common:/app/common
+    environment:
+      - PYTHONPATH=/app
+
+  saturation_checker:
+    build: ./api_server/saturation_checker
+    container_name: saturation_checker
+    volumes:
+      - ./Data/images:/app/images
+      - ./common:/app/common
+    environment:
+      - PYTHONPATH=/app
 
   image_alignment:
     build: ./api_server/image_alignment
     container_name: image_alignment
     volumes:
       - ./Data/images:/app/images
+      - ./common:/app/common
+    environment:
+      - PYTHONPATH=/app
+
+  image_alignment2:
+    build: ./api_server/image_alignment2
+    container_name: image_alignment2
+    volumes:
+      - ./Data/images:/app/images
+      - ./common:/app/common
+    environment:
+      - PYTHONPATH=/app
 
   db_service:
     build: ./api_server/db_service

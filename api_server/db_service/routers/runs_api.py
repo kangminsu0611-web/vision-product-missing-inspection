@@ -93,10 +93,6 @@ async def run_inspection(run: schemas.InspectionRunCreate, db: Session = Depends
         execution_logs.append(log_msg)
         results_from_checkers, checker_logs = await checker_service.run_checkers(run.test_image_path, inspection_infos, correlation_id=correlation_id, seq_index=seq_index)
         execution_logs.extend(checker_logs)
-        
-        log_msg = f"[seq={seq_index}] checker_service 완료"
-        print(f"[runs_api] [cid={correlation_id}] {log_msg}")
-        execution_logs.append(log_msg)
 
         # 모든 결과 DB 저장/통계 업데이트를 서비스로 위임 (test_only가 아닐 때만)
         final_result_str = "OK"
@@ -135,9 +131,9 @@ async def run_inspection(run: schemas.InspectionRunCreate, db: Session = Depends
                 log_msg = f"[seq={seq_index}] 이미지 생성용 ROI 빌드"
                 print(f"[runs_api] [cid={correlation_id}] {log_msg}")
                 execution_logs.append(log_msg)
-                pattern_results, brightness_results, sliding_results = img_service.build_roi_lists(inspection_infos, results_from_checkers)
+                pattern_results, brightness_results, sliding_results, saturation_results = img_service.build_roi_lists(inspection_infos, results_from_checkers)
                 
-                log_msg = f"[seq={seq_index}] ROI 빌드 완료 (pattern={len(pattern_results)}, brightness={len(brightness_results)}, sliding={len(sliding_results)})"
+                log_msg = f"[seq={seq_index}] ROI 빌드 완료 (pattern={len(pattern_results)}, brightness={len(brightness_results)}, sliding={len(sliding_results)}, saturation={len(saturation_results)})"
                 print(f"[runs_api] [cid={correlation_id}] {log_msg}")
                 execution_logs.append(log_msg)
 
@@ -147,7 +143,8 @@ async def run_inspection(run: schemas.InspectionRunCreate, db: Session = Depends
                     pattern_results,
                     brightness_results,
                     final_result_str,
-                    sliding_results
+                    sliding_results,
+                    saturation_results
                     )
                 log_msg = f"[seq={seq_index}] 결과 이미지 생성 완료"
                 print(f"[runs_api] [cid={correlation_id}] {log_msg}")

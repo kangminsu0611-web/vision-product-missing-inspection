@@ -21,7 +21,7 @@ using Vision_Client.Common;
 
 namespace Vision_Client.ViewModels.InspectionSettings
 {
-    public partial class BrightnessInspectionViewModel : ObservableObject
+    public partial class BrightnessInspectionViewModel : ObservableObject, ITestExecutionViewModel
     {
         private Info? _currentInfo; // 원본 정보 (저장할 때 씀)
         private List<Info>? _workList; // WorkEditViewModel의 WorkList (로컬 메모리)

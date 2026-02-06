@@ -501,6 +501,9 @@
                                     <Button Content="명도 검사" ToolTip="RGB 인식" Tag="{StaticResource Icon_Pattern}" Style="{StaticResource ToolCardStyle}" Height="60"
                                             Command="{Binding AddToolCommand}" CommandParameter="Brightness"/>
 
+                                    <Button Content="채도 검사" ToolTip="HSV 인식" Tag="{StaticResource Icon_Pattern}" Style="{StaticResource ToolCardStyle}" Height="60"
+                                            Command="{Binding AddToolCommand}" CommandParameter="Saturation"/>
+
                                     <Button Content="검사 실행" ToolTip="패턴 및 명암" Tag="{StaticResource Icon_Pattern}" Style="{StaticResource ToolCardStyle}" Height="60"
                                             Command="{Binding AddToolCommand}" CommandParameter="test"/>
 
@@ -510,6 +513,8 @@
                                     <Button Content="치수 측정" ToolTip="현재 비활성" Tag="{StaticResource Icon_Measure}" Style="{StaticResource ToolCardStyle}" Height="60"
                                             Command="{Binding AddToolCommand}" CommandParameter="Measure"/>
 
+                                    <Button Content="위치 보정2" ToolTip="기준점 정렬" Tag="{StaticResource Icon_Pattern}" Style="{StaticResource ToolCardStyle}" Height="60"
+                                            Command="{Binding AddToolCommand}" CommandParameter="image_alignment2"/>
                                 </UniformGrid>
                             </ScrollViewer>
                         </TabItem>

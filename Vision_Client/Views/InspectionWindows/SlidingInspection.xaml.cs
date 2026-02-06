@@ -477,18 +477,13 @@ namespace Vision_Client.Views.InspectionWindows
             int absX2 = searchX + lastPoint.X;
             int absY2 = searchY + lastPoint.Y;
             
-            double x1 = TransformRoiHelper.ToScreenX(absX1, info);
-            double y1 = TransformRoiHelper.ToScreenY(absY1, info);
-            double x2 = TransformRoiHelper.ToScreenX(absX2, info);
-            double y2 = TransformRoiHelper.ToScreenY(absY2, info);
-            
             // 점선으로 연결하는 선 생성
             var line = new Line
             {
-                X1 = x1,
-                Y1 = y1,
-                X2 = x2,
-                Y2 = y2,
+                X1 = TransformRoiHelper.ToScreenX(absX1, info),
+                Y1 = TransformRoiHelper.ToScreenY(absY1, info),
+                X2 = TransformRoiHelper.ToScreenX(absX2, info),
+                Y2 = TransformRoiHelper.ToScreenY(absY2, info),
                 Stroke = Brushes.Red,
                 StrokeThickness = 1,
                 IsHitTestVisible = false,
@@ -1250,10 +1245,10 @@ namespace Vision_Client.Views.InspectionWindows
             }
         }
 
-        // 결과 뷰 모드에서 사용할 버튼 이벤트 핸들러 (공통 헬퍼 클래스 사용)
-        private void CaptureCameraButton_Click(object sender, RoutedEventArgs e)
+        // 결과 뷰 모드에서 사용할 버튼 이벤트 핸들러 (제네릭 헬퍼 사용)
+        private async void CaptureCameraButton_Click(object sender, RoutedEventArgs e)
         {
-            TestExecutionViewHelper.HandleCaptureCamera(_viewModel);
+            await TestExecutionViewHelper.HandleCaptureCameraAsync(_viewModel);
         }
 
         private void OpenFolderButton_Click(object sender, RoutedEventArgs e)

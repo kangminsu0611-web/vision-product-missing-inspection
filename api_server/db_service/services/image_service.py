@@ -45,7 +45,8 @@ def generate_result_image_base64(
     pattern_results: List[Dict],
     brightness_results: List[Dict],
     final_result: str,
-    sliding_results: List[Dict] = None
+    sliding_results: List[Dict] = None,
+    saturation_results: List[Dict] = None
 ) -> Optional[str]:
     """결과 이미지 생성 및 base64 인코딩"""
     try:
@@ -117,8 +118,8 @@ def generate_result_image_base64(
             roi_name = roi_result.get("name", "")
             roi_number_match = re.search(r'\d+', roi_name)
             roi_display = f"ROI {roi_number_match.group()}" if roi_number_match else "ROI"
-            mean_rgb = roi_result.get("mean_rgb", 0.0) or 0.0
-            text = f"{roi_display}: {result_str} (RGB={mean_rgb:.0f})"
+            mean_sat = roi_result.get("mean_sat", 0.0) or 0.0
+            text = f"{roi_display}: {result_str} (Sat={mean_sat:.0f})"
 
             text_x = x
             text_y = y - 10 if y > 20 else y + 30
@@ -129,6 +130,34 @@ def generate_result_image_base64(
                          (text_x + text_width + 2, text_y + baseline + 2),
                          (0, 0, 0), -1)
             cv2.putText(result_image, text, (text_x, text_y), cv2.FONT_HERSHEY_SIMPLEX, font_scale, color, text_thickness)
+
+        # 채도 검사 결과 시각화
+        if saturation_results:
+            for roi_result in saturation_results:
+                x = int(roi_result.get("x", 0))
+                y = int(roi_result.get("y", 0))
+                w = int(roi_result.get("width", 0))
+                h = int(roi_result.get("height", 0))
+                result_str = roi_result.get("result", "NG")
+
+                color = (0, 255, 0) if result_str == "OK" else (0, 0, 255)
+                cv2.rectangle(result_image, (x, y), (x + w, y + h), color, box_thickness)
+
+                roi_name = roi_result.get("name", "")
+                roi_number_match = re.search(r'\d+', roi_name)
+                roi_display = f"ROI {roi_number_match.group()}" if roi_number_match else "ROI"
+                mean_sat = roi_result.get("mean_sat", 0.0) or 0.0
+                text = f"{roi_display}: {result_str} (Sat={mean_sat:.0f})"
+
+                text_x = x
+                text_y = y - 10 if y > 20 else y + 30
+
+                (text_width, text_height), baseline = cv2.getTextSize(text, cv2.FONT_HERSHEY_SIMPLEX, font_scale, text_thickness)
+                cv2.rectangle(result_image,
+                             (text_x - 2, text_y - text_height - 2),
+                             (text_x + text_width + 2, text_y + baseline + 2),
+                             (0, 0, 0), -1)
+                cv2.putText(result_image, text, (text_x, text_y), cv2.FONT_HERSHEY_SIMPLEX, font_scale, color, text_thickness)
 
         # 슬라이딩 검사 결과 시각화 (검색 영역: 주황색, 원래 패턴 ROI: 파란색, 찾은 위치: 폴리곤 또는 X)
         if sliding_results:
@@ -253,14 +282,15 @@ def generate_result_image_base64(
 
 
 def build_roi_lists(inspection_infos, results_from_checkers):
-    """Checker 응답을 inspection_infos 기준으로 패턴/명암/슬라이딩 ROI 리스트로 변환하여 반환합니다.
+    """Checker 응답을 inspection_infos 기준으로 패턴/명암/슬라이딩/채도 ROI 리스트로 변환하여 반환합니다.
 
-    Returns: (pattern_results, brightness_results, sliding_results)
+    Returns: (pattern_results, brightness_results, sliding_results, saturation_results)
     각 항목은 runs_api가 기대하던 dict 리스트 형태입니다.
     """
     pattern_results = []
     brightness_results = []
     sliding_results = []
+    saturation_results = []
 
     try:
         for result_list in results_from_checkers:
@@ -403,14 +433,16 @@ def build_roi_lists(inspection_infos, results_from_checkers):
                         "height": h,
                         "result": roi_result.get("result", "NG"),
                         "score": roi_result.get("score"),
-                        "mean_rgb": roi_result.get("mean_rgb")
+                        "mean_sat": roi_result.get("mean_sat")
                     }
 
                     if inspection_type and ("pattern" in str(inspection_type).lower()):
                         pattern_results.append(roi_data_out)
                     elif inspection_type and ("bright" in str(inspection_type).lower()):
                         brightness_results.append(roi_data_out)
+                    elif inspection_type and ("saturation" in str(inspection_type).lower()):
+                        saturation_results.append(roi_data_out)
     except Exception:
         traceback.print_exc()
 
-    return pattern_results, brightness_results, sliding_results
+    return pattern_results, brightness_results, sliding_results, saturation_results

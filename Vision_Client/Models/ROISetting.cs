@@ -7,10 +7,10 @@ namespace Vision_Client.Models
     {
         public int? RoiId { get; set; }
         public string Name { get; set; } = "";
-        public int X { get; set; }
-        public int Y { get; set; }
-        public int Width { get; set; }
-        public int Height { get; set; }
+        public int? X { get; set; }
+        public int? Y { get; set; }
+        public int? Width { get; set; }
+        public int? Height { get; set; }
         public string InspectionType { get; set; } = "Pattern"; // "Pattern" or "Brightness"
         
         // 2단계 ROI 방식: 검색 ROI (첫 번째 ROI - 제품을 찾을 영역)
@@ -33,7 +33,11 @@ namespace Vision_Client.Models
         // 명암 검사용 설정
         public double? RgbMin { get; set; }
         public double? RgbMax { get; set; }
-        
+
+        // 채도 검사용 설정
+        public double? SatMin { get; set; }
+        public double? SatMax { get; set; }
+
         public bool IsSelected { get; set; } = true;
     }
 }

@@ -224,23 +224,7 @@ def multi_scale_sliding_window_match(
     return best_result
 
 
-def preprocess_for_matching(img: np.ndarray) -> np.ndarray:
-    """매칭을 위한 이미지 전처리"""
-    if img is None:
-        return None
-    
-    # 그레이스케일 변환
-    if len(img.shape) == 3:
-        img = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-    
-    # 노이즈 제거
-    img = cv2.GaussianBlur(img, (3, 3), 0)
-    
-    # CLAHE 적용
-    clahe = cv2.createCLAHE(clipLimit=3.0, tileGridSize=(8, 8))
-    img = clahe.apply(img)
-    
-    return img
+
 
 
 # ============================================================================

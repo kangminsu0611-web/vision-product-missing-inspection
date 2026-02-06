@@ -28,7 +28,7 @@ namespace Vision_Client.ViewModels.InspectionSettings
         TemplateRoi     // 템플릿 ROI 모드 (빨간색)
     }
 
-    public partial class PatternInspectionViewModel : ObservableObject
+    public partial class PatternInspectionViewModel : ObservableObject, ITestExecutionViewModel
     {
         private Info? _currentInfo; // 원본 정보 (저장할 때 씀)
         private List<Info>? _workList; // WorkEditViewModel의 WorkList (로컬 메모리)

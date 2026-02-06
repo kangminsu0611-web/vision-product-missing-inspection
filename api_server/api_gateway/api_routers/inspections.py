@@ -7,7 +7,9 @@ router = APIRouter()
 SERVICE_REGISTRY = {
     "pattern": "http://pattern_checker:8000",
     "brightness": "http://brightness_checker:8000",
+    "saturation": "http://brightness_checker:8000",  # 채도 검사도 brightness_checker 사용
     "alignment": "http://image_alignment:8000",
+    "sliding": "http://sliding_checker:8000"
 }
 
 
@@ -37,6 +39,20 @@ async def run_brightness_inspection(request_data: dict):
             return response.json()
     except httpx.RequestError as e:
         raise HTTPException(status_code=503, detail=f"명암 검사 서비스 호출 실패: {str(e)}")
+
+
+@router.post("/inspections/saturation/inspect")
+async def run_saturation_inspection(request_data: dict):
+    """채도 검사 실행 (brightness_checker로 프록시)"""
+    try:
+        service_url = f"{SERVICE_REGISTRY['saturation']}/inspect"
+
+        async with httpx.AsyncClient(timeout=60.0) as client:
+            response = await client.post(service_url, json=request_data)
+            response.raise_for_status()
+            return response.json()
+    except httpx.RequestError as e:
+        raise HTTPException(status_code=503, detail=f"채도 검사 서비스 호출 실패: {str(e)}")
 
 
 @router.post("/inspections/alignment/align")
@@ -69,9 +85,9 @@ async def transform_rois_batch(request_data: dict):
 
 @router.post("/inspections/sliding-window/inspect")
 async def run_sliding_window_inspection(request_data: dict):
-    """슬라이딩 윈도우 검사 실행 (pattern_checker로 프록시)"""
+    """슬라이딩 윈도우 검사 실행 (sliding_checker로 프록시)"""
     try:
-        service_url = f"{SERVICE_REGISTRY['pattern']}/inspect/sliding-window"
+        service_url = f"{SERVICE_REGISTRY['sliding']}/inspect/sliding-window"
 
         async with httpx.AsyncClient(timeout=60.0) as client:
             response = await client.post(service_url, json=request_data)
@@ -83,9 +99,9 @@ async def run_sliding_window_inspection(request_data: dict):
 
 @router.post("/inspections/feature-based/inspect")
 async def run_feature_based_inspection(request_data: dict):
-    """특징점 기반 검사 실행 (회전 대응, pattern_checker로 프록시)"""
+    """특징점 기반 검사 실행 (회전 대응, sliding_checker로 프록시)"""
     try:
-        service_url = f"{SERVICE_REGISTRY['pattern']}/inspect/feature-based"
+        service_url = f"{SERVICE_REGISTRY['sliding']}/inspect/feature-based"
 
         async with httpx.AsyncClient(timeout=60.0) as client:
             response = await client.post(service_url, json=request_data)

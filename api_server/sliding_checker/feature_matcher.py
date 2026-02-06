@@ -138,7 +138,7 @@ def estimate_transformation(
     template_keypoints: List[cv2.KeyPoint],
     search_keypoints: List[cv2.KeyPoint],
     matches: List[cv2.DMatch],
-    ransac_threshold: float = 5.0
+    ransac_threshold: float = 1.0
 ) -> Tuple[Optional[np.ndarray], np.ndarray, int]:
     """
     RANSAC으로 호모그래피 추정
@@ -288,7 +288,7 @@ def feature_based_match(
     detector_type: str = "ORB",
     min_match_count: int = 10,
     min_inlier_ratio: float = 0.3,
-    ransac_threshold: float = 5.0
+    ransac_threshold: float = 1.0
 ) -> FeatureMatchingResult:
     """
     특징점 기반 패턴 매칭
@@ -425,7 +425,7 @@ def feature_based_match_with_verification(
     detector_type: str = "ORB",
     min_match_count: int = 10,
     min_inlier_ratio: float = 0.3,
-    ransac_threshold: float = 5.0,
+    ransac_threshold: float = 1.0,
     use_verification: bool = True,
     verification_method: str = "TM_CCORR_NORMED",
     verification_threshold: float = 0.7

@@ -24,7 +24,7 @@ namespace Vision_Client.ViewModels.InspectionSettings
     /// 슬라이딩 윈도우 검사 설정 ViewModel
     /// 검색 영역(Search ROI)과 패턴 영역(Pattern ROI) 2개를 지정하여 검사
     /// </summary>
-    public partial class SlidingInspectionViewModel : ObservableObject
+    public partial class SlidingInspectionViewModel : ObservableObject, ITestExecutionViewModel
     {
         private Info? _currentInfo;
         private List<Info>? _workList;

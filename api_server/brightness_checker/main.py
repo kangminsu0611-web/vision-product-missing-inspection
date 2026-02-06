@@ -15,9 +15,11 @@ class ROISetting(BaseModel):
     y: float
     width: float
     height: float
-    rgb_min: float = 0.0
-    rgb_max: float = 60.0
+    rgb_min: int
+    rgb_max: int
     is_selected: bool = True
+    # 채도값 추가
+    sat_threshold: float = 30.0
 
 
 class BrightnessInspectionRequest(BaseModel):
@@ -31,12 +33,11 @@ class ROIResult(BaseModel):
     """ROI별 검사 결과"""
     roi_id: Optional[int] = None
     name: str
-    mean_rgb: float
-    mean_r: float
-    mean_g: float
-    mean_b: float
     result: str  # "OK" or "NG"
     position: Dict  # {"x": int, "y": int, "width": int, "height": int}
+    # 실제 채도값 추가
+    mean_sat: float
+    message: str
 
 
 class BrightnessInspectionResponse(BaseModel):
@@ -62,6 +63,18 @@ def load_image_from_path(image_path: str, color: bool = True) -> Optional[np.nda
     except Exception as e:
         print(f"이미지 로드 오류: {image_path}, {e}")
         return None
+    
+
+def sanitize(value):
+    """[중요] NumPy 데이터를 순수 Python float로 변환 (에러 방지용)"""
+    try:
+        if hasattr(value, 'item'):
+            return float(value.item())
+        return float(value)
+    except:
+        return 0.0
+    
+# =============================================================================
 
 
 def run_brightness_for_roi(image_bgr: np.ndarray, roi: ROISetting) -> Optional[ROIResult]:
@@ -119,6 +132,73 @@ def run_brightness_for_roi(image_bgr: np.ndarray, roi: ROISetting) -> Optional[R
         return None
 
 
+
+def run_color_inspection(image_bgr: np.ndarray, roi: ROISetting) -> Optional[ROIResult]:
+    try:
+        # [Step 1] 좌표 변환
+        # 안전하게 정수로 변환하여 소수점 문제 원천 봉쇄
+        x = int(sanitize(roi.x))
+        y = int(sanitize(roi.y))
+        width = int(sanitize(roi.width))
+        height = int(sanitize(roi.height))
+        
+        # 경계 체크: 좌표가 이미지 밖인지 확인
+        if x < 0 or y < 0 or x + width > image_bgr.shape[1] or y + height > image_bgr.shape[0]:
+            return None
+            
+        # [Step 2] 이미지 자르기 (ROI Slicing)
+        patch = image_bgr[y:y+height, x:x+width]
+        
+        # 잘라낸 게 없으면(좌표 오류 등) 중단
+        if patch is None or patch.size == 0:
+            return None
+
+        # [Step 3] 핵심: 색상(채도) 추출
+        # BGR 이미지를 HSV로 변환
+        hsv = cv2.cvtColor(patch, cv2.COLOR_BGR2HSV)
+        
+        # H, S, V 채널 중 S(채도)만 뽑아냄
+        # S값이 높을수록 "색깔이 진하다(유채색)"는 뜻
+        h, s, v = cv2.split(hsv)
+        
+        # [Step 4] 수치화 (평균 계산)
+        # S채널의 평균값을 구함 -> 이것이 우리의 '판정 점수'가 됨
+        raw_sat = np.mean(s)
+        print("[명도 체크] raw_sat : ", raw_sat)
+        mean_sat = sanitize(raw_sat) # float 변환으로 안전하게
+        print("[명도 체크] mean_sat : ", mean_sat)
+        print("[명도 체크] mean_sat=round(mean_sat, 2) : ", round(mean_sat, 2))
+
+        # [Step 5] 판정 (Thresholding)
+        # 기준값(sat_threshold)보다 높으면 제품 감지(OK)
+        rgb_min = roi.rgb_min
+        rgb_max = roi.rgb_max
+        result = 'OK' if (rgb_min <= mean_sat <= rgb_max) else 'NG'
+        msg = f"No Message"
+        
+        # if mean_sat > roi.sat_threshold:
+        #     result = "OK"
+        #     msg = f"Color Detected (Sat: {mean_sat:.1f})"
+        # else:
+        #     result = "NG"
+        #     msg = f"Low Saturation (Sat: {mean_sat:.1f})"
+
+        # 결과 포장해서 반환
+        return ROIResult(
+            roi_id=roi.roi_id,
+            name=roi.name,
+            result=result,
+            mean_sat=round(mean_sat, 2), # 소수점 2자리로 깔끔하게
+            message=msg,
+            position={"x": x, "y": y, "width": width, "height": height}
+        )
+
+    except Exception as e:
+        print(f"Logic Error: {e}")
+        return None
+
+
+
 from result_image_generator import generate_result_image
 
 
@@ -138,7 +218,7 @@ async def inspect_brightness(request: BrightnessInspectionRequest):
             if not roi_setting.is_selected:
                 continue
             
-            roi_result = run_brightness_for_roi(test_image_bgr, roi_setting)
+            roi_result = run_color_inspection(test_image_bgr, roi_setting)
             if roi_result is not None:
                 roi_results.append(roi_result)
         

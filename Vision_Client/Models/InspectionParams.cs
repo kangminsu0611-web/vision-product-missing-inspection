@@ -66,6 +66,22 @@ namespace Vision_Client.Models
         public List<BrightnessItem> RoiList { get; set; } = new List<BrightnessItem>();
     }
 
+
+    public partial class SaturationItem : ObservableObject
+    {
+        [ObservableProperty] private RoiData _roi = new RoiData();
+
+        // 명암 검사 옵션값 (RGB 범위)
+        [ObservableProperty] private double _SatMin = 0.0;
+        [ObservableProperty] private double _SatMax = 60.0;
+    }
+
+    public class SaturationParams
+    {
+        public List<SaturationItem> RoiList { get; set; } = new List<SaturationItem>();
+    }
+
+
     // 기준 이미지 설정용 파라미터 형식
     public class ReferenceImageParams
     {

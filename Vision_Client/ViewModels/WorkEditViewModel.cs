@@ -319,6 +319,9 @@ namespace Vision_Client.ViewModels
                     newInfo.SetParams(new PatternParams());
                     break;
                 case "Brightness":
+                    newInfo.SetParams(new SaturationParams());
+                    break;
+                case "Saturation":
                     newInfo.SetParams(new BrightnessParams());
                     break;
                 case "Sliding":
@@ -469,81 +472,19 @@ namespace Vision_Client.ViewModels
                     System.Diagnostics.Debug.WriteLine($"[Warn] 화면 갱신 중 무시된 에러: {ex.Message}");
                 }
             }
-            else if (info.InspectionType == "Brightness")
+            else if (info.InspectionType == "Saturation")
             {
                 try
                 {
-                    var vm = new BrightnessInspectionViewModel();
+                    var vm = new SaturationInspectionViewModel();
                     vm.LoadData(info, WorkList.ToList()); // WorkList 전달
-                    Console.WriteLine("[Debug] BrightnessInspectionViewModel 데이터 로드 완료.");
-                    var window = new BrightnessInspection();
+                    Console.WriteLine("[Debug] SaturationInspectionViewModel 데이터 로드 완료.");
+                    var window = new SaturationInspection();
                     window.DataContext = vm;
 
                     bool? result = window.ShowDialog();
 
-                    Console.WriteLine($"[Debug] BrightnessInspection 창 닫힘. 결과: {result}");
-                    if (result == true)
-                    {
-                        if (WorkListView != null)
-                        {
-                            WorkListView?.Refresh();
-                        }
-                        else
-                        {
-                            System.Diagnostics.Debug.WriteLine("[Warn] WorkListView가 null이라 새로고침을 못했습니다.");
-                        }
-                    }
-                }
-                catch (Exception ex)
-                {
-                    System.Diagnostics.Debug.WriteLine($"[Warn] 화면 갱신 중 무시된 에러: {ex.Message}");
-                }
-            }
-            else if (info.InspectionType == "Brightness")
-            {
-                try
-                {
-                    var vm = new BrightnessInspectionViewModel();
-                    vm.LoadData(info, WorkList.ToList()); // WorkList 전달
-                    Console.WriteLine("[Debug] BrightnessInspectionViewModel 데이터 로드 완료.");
-                    var window = new BrightnessInspection();
-                    window.DataContext = vm;
-
-                    bool? result = window.ShowDialog();
-
-                    Console.WriteLine($"[Debug] BrightnessInspection 창 닫힘. 결과: {result}");
-                    if (result == true)
-                    {
-                        if (WorkListView != null)
-                        {
-                            WorkListView?.Refresh();
-                        }
-                        else
-                        {
-                            // 디버깅용 로그 (나중에 원인을 찾기 위해)
-                            System.Diagnostics.Debug.WriteLine("[Warn] WorkListView가 null이라 새로고침을 못했습니다.");
-                        }
-                    }
-                }
-                catch (Exception ex)
-                {
-                    // MessageBox.Show($"패턴 검사 설정 열기 실패: {ex.Message}");
-                    System.Diagnostics.Debug.WriteLine($"[Warn] 화면 갱신 중 무시된 에러: {ex.Message}");
-                }
-            }
-            else if (info.InspectionType == "Brightness")
-            {
-                try
-                {
-                    var vm = new BrightnessInspectionViewModel();
-                    vm.LoadData(info, WorkList.ToList()); // WorkList 전달
-                    Console.WriteLine("[Debug] BrightnessInspectionViewModel 데이터 로드 완료.");
-                    var window = new BrightnessInspection();
-                    window.DataContext = vm;
-
-                    bool? result = window.ShowDialog();
-
-                    Console.WriteLine($"[Debug] BrightnessInspection 창 닫힘. 결과: {result}");
+                    Console.WriteLine($"[Debug] SaturationInspection 창 닫힘. 결과: {result}");
                     if (result == true)
                     {
                         // [수정] WorkListView가 null인지 확인 후 실행
@@ -673,6 +614,35 @@ namespace Vision_Client.ViewModels
                     System.Diagnostics.Debug.WriteLine($"[Warn] 화면 갱신 중 무시된 에러: {ex.Message}");
                 }
             }
+            else if (info.InspectionType == "image_alignment2")
+            {
+                try
+                {
+                    var vm = new ImageAlignment2ViewModel();
+                    vm.LoadData(info, WorkList.ToList());
+                    Console.WriteLine("[Debug] ImageAlignment2ViewModel 데이터 로드 완료.");
+                    var window = new ImageAlignment2(vm);
+
+                    bool? result = window.ShowDialog();
+
+                    Console.WriteLine($"[Debug] ImageAlignment2 창 닫힘. 결과: {result}");
+                    if (result == true)
+                    {
+                        if (WorkListView != null)
+                        {
+                            WorkListView?.Refresh();
+                        }
+                        else
+                        {
+                            System.Diagnostics.Debug.WriteLine("[Warn] WorkListView가 null이라 새로고침을 못했습니다.");
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Debug.WriteLine($"[Warn] 화면 갱신 중 무시된 에러: {ex.Message}");
+                }
+            }
         }
 
         [RelayCommand]
@@ -744,10 +714,12 @@ namespace Vision_Client.ViewModels
                 "image" => "기준 이미지 설정",
                 "test" => "검사 실행",
                 "Brightness" => "명도 검사",
+                "Saturation" => "채도 검사",
                 "Measure" => "치수 측정",
                 "Pattern" => "패턴 매칭",
                 "Save" => "결과 출력",
                 "image_alignment" => "위치 보정",
+                "image_alignment2" => "위치 보정(특징점)",
                 "Sliding" => "슬라이딩 검사",
                 _ => "알 수 없음"
             };

@@ -27,16 +27,16 @@ namespace Vision_Client.Services
             public string Name { get; set; } = "";
 
             [JsonProperty("x")]
-            public int X { get; set; }
+            public int? X { get; set; }
 
             [JsonProperty("y")]
-            public int Y { get; set; }
+            public int? Y { get; set; }
 
             [JsonProperty("width")]
-            public int Width { get; set; }
+            public int? Width { get; set; }
 
             [JsonProperty("height")]
-            public int Height { get; set; }
+            public int? Height { get; set; }
 
             // 2단계 ROI 방식: 검색 ROI
             [JsonProperty("search_roi_x")]
@@ -81,6 +81,13 @@ namespace Vision_Client.Services
             [JsonProperty("rgb_max")]
             public double? RgbMax { get; set; }
 
+            // 채도 검사용
+            [JsonProperty("sat_min")]
+            public double? SatMin { get; set; }
+
+            [JsonProperty("sat_max")]
+            public double? SatMax { get; set; }
+
             [JsonProperty("is_selected")]
             public bool IsSelected { get; set; } = true;
         }
@@ -106,6 +113,22 @@ namespace Vision_Client.Services
 
         // 명암 검사 요청
         public class BrightnessInspectionRequest
+        {
+            [JsonProperty("inspection_id")]
+            public int InspectionId { get; set; }
+
+            [JsonProperty("test_image_path")]
+            public string TestImagePath { get; set; } = "";
+
+            [JsonProperty("roi_settings")]
+            public List<ROISettingApi> RoiSettings { get; set; } = new();
+
+            [JsonProperty("parameters")]
+            public Dictionary<string, object>? Parameters { get; set; }
+        }
+
+        // 채도 검사 요청
+        public class SaturationInspectionRequest
         {
             [JsonProperty("inspection_id")]
             public int InspectionId { get; set; }
@@ -257,7 +280,7 @@ namespace Vision_Client.Services
             public string Result { get; set; } = "";
 
             [JsonProperty("position")]
-            public Dictionary<string, int>? Position { get; set; }
+            public Dictionary<string, object>? Position { get; set; }
         }
 
         /// <summary>
@@ -286,6 +309,8 @@ namespace Vision_Client.Services
                 Threshold = roi.Threshold,
                 RgbMin = roi.RgbMin,
                 RgbMax = roi.RgbMax,
+                SatMin = roi.SatMin,
+                SatMax = roi.SatMax,
                 IsSelected = roi.IsSelected
             };
         }
@@ -372,6 +397,45 @@ namespace Vision_Client.Services
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"명암 검사 오류: {ex.Message}");
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// 채도 검사 실행
+        /// </summary>
+        public async Task<InspectionResponse?> RunSaturationInspectionAsync(
+            string testImagePath, 
+            List<ROISetting> roiSettings,
+            int inspectionId = 1)
+        {
+            try
+            {
+                var request = new SaturationInspectionRequest
+                {
+                    InspectionId = inspectionId,
+                    TestImagePath = testImagePath,
+                    RoiSettings = roiSettings.Select(ConvertROISetting).ToList()
+                };
+
+                var jsonContent = JsonConvert.SerializeObject(request);
+                var content = new StringContent(jsonContent, Encoding.UTF8, "application/json");
+
+                // api_gateway를 통해 saturation_checker 호출
+                var response = await _client.PostAsync($"{_apiBaseUrl}/inspections/saturation/inspect", content);
+                
+                if (!response.IsSuccessStatusCode)
+                {
+                    var errorContent = await response.Content.ReadAsStringAsync();
+                    throw new HttpRequestException($"채도 검사 실패: {response.StatusCode} - {errorContent}");
+                }
+
+                var responseContent = await response.Content.ReadAsStringAsync();
+                return JsonConvert.DeserializeObject<InspectionResponse>(responseContent);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"채도 검사 오류: {ex.Message}");
                 throw;
             }
         }

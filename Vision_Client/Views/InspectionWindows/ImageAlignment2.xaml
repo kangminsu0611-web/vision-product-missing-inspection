@@ -1,0 +1,393 @@
+﻿<Window x:Class="Vision_Client.Views.InspectionWindows.ImageAlignment2"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:converters="clr-namespace:Vision_Client.Converters"
+        mc:Ignorable="d"
+        Title="위치보정 설정2" Height="700" Width="1100"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource BgDark}"
+        SizeChanged="Window_SizeChanged">
+
+    <Window.Resources>
+        <!-- 색상 정의 -->
+        <SolidColorBrush x:Key="BgDark" Color="#1E1E1E"/>
+        <SolidColorBrush x:Key="BgPanel" Color="#252526"/>
+        <SolidColorBrush x:Key="BgLight" Color="#333337"/>
+        <SolidColorBrush x:Key="AccentColor" Color="#007ACC"/>
+        <SolidColorBrush x:Key="AccentOrange" Color="#FF9800"/>
+        <SolidColorBrush x:Key="AccentGreen" Color="#2EA043"/>
+        <SolidColorBrush x:Key="TextPrimary" Color="#EEEEEE"/>
+        <SolidColorBrush x:Key="TextMuted" Color="#AAAAAA"/>
+        <SolidColorBrush x:Key="BorderBrush" Color="#3F3F46"/>
+
+        <!-- 컨버터 -->
+        <converters:RoiToScreenXConverter x:Key="RoiToScreenXConverter"/>
+        <converters:RoiToScreenYConverter x:Key="RoiToScreenYConverter"/>
+        <converters:RoiToScreenSizeConverter x:Key="RoiToScreenSizeConverter"/>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+
+        <!-- 리사이즈 핸들 스타일 -->
+        <Style x:Key="ResizeHandleStyle" TargetType="Thumb">
+            <Setter Property="Width" Value="8"/>
+            <Setter Property="Height" Value="8"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="{StaticResource AccentColor}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Thumb">
+                        <Rectangle Fill="{TemplateBinding Background}" 
+                                   Stroke="{TemplateBinding BorderBrush}" 
+                                   StrokeThickness="1"/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- GroupBox 스타일 -->
+        <Style TargetType="GroupBox">
+            <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+            <Setter Property="Padding" Value="5"/>
+        </Style>
+
+        <!-- ListBox 스타일 -->
+        <Style TargetType="ListBox">
+            <Setter Property="Background" Value="{StaticResource BgDark}"/>
+            <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="280"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- 왼쪽: 이미지 영역 -->
+        <Border Grid.Column="0" Background="{StaticResource BgDark}" Margin="10">
+            <Grid x:Name="ImageContainer">
+                <!-- 메인 이미지 -->
+                <Image x:Name="MainImage" Source="{Binding DisplayImage}" Stretch="Uniform"/>
+
+                <!-- ROI 캔버스 -->
+                <Canvas x:Name="RoiCanvas"
+                        MouseLeftButtonDown="RoiCanvas_MouseLeftButtonDown"
+                        MouseMove="RoiCanvas_MouseMove"
+                        MouseLeftButtonUp="RoiCanvas_MouseLeftButtonUp"
+                        Background="Transparent">
+
+                    <!-- 드래그 사각형 -->
+                    <Rectangle x:Name="DragRect" Visibility="Collapsed"
+                               StrokeThickness="2" StrokeDashArray="4 2"
+                               Stroke="{StaticResource AccentColor}"
+                               Fill="#22007ACC"/>
+
+                    <!-- 기준점 표시 (템플릿 영역 + 검색 영역) -->
+                    <ItemsControl ItemsSource="{Binding FiducialMarks}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <Canvas/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+
+                        <ItemsControl.ItemContainerStyle>
+                            <Style TargetType="ContentPresenter">
+                                <Setter Property="Canvas.Left" Value="0"/>
+                                <Setter Property="Canvas.Top" Value="0"/>
+                            </Style>
+                        </ItemsControl.ItemContainerStyle>
+
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Canvas>
+                                    <!-- ========== 검색 영역 (주황색, 점선) ========== -->
+                                    <Grid x:Name="SearchAreaGrid">
+                                        <Grid.Width>
+                                            <MultiBinding Converter="{StaticResource RoiToScreenSizeConverter}">
+                                                <Binding Path="Mark.SearchW"/>
+                                                <Binding ElementName="MainImage"/>
+                                                <Binding ElementName="ImageContainer" Path="ActualWidth"/>
+                                                <Binding ElementName="ImageContainer" Path="ActualHeight"/>
+                                            </MultiBinding>
+                                        </Grid.Width>
+                                        <Grid.Height>
+                                            <MultiBinding Converter="{StaticResource RoiToScreenSizeConverter}">
+                                                <Binding Path="Mark.SearchH"/>
+                                                <Binding ElementName="MainImage"/>
+                                                <Binding ElementName="ImageContainer" Path="ActualWidth"/>
+                                                <Binding ElementName="ImageContainer" Path="ActualHeight"/>
+                                            </MultiBinding>
+                                        </Grid.Height>
+                                        <Canvas.Left>
+                                            <MultiBinding Converter="{StaticResource RoiToScreenXConverter}">
+                                                <Binding Path="Mark.SearchX"/>
+                                                <Binding ElementName="MainImage"/>
+                                                <Binding ElementName="ImageContainer" Path="ActualWidth"/>
+                                                <Binding ElementName="ImageContainer" Path="ActualHeight"/>
+                                            </MultiBinding>
+                                        </Canvas.Left>
+                                        <Canvas.Top>
+                                            <MultiBinding Converter="{StaticResource RoiToScreenYConverter}">
+                                                <Binding Path="Mark.SearchY"/>
+                                                <Binding ElementName="MainImage"/>
+                                                <Binding ElementName="ImageContainer" Path="ActualWidth"/>
+                                                <Binding ElementName="ImageContainer" Path="ActualHeight"/>
+                                            </MultiBinding>
+                                        </Canvas.Top>
+
+                                        <!-- 이동용 배경 (검색 영역 편집 모드일 때만) -->
+                                        <Rectangle Fill="Transparent" Stroke="Transparent"
+                                                   MouseLeftButtonDown="SearchRoi_MouseLeftButtonDown"
+                                                   MouseLeftButtonUp="SearchRoi_MouseLeftButtonUp"
+                                                   MouseMove="SearchRoi_MouseMove"
+                                                   Cursor="SizeAll"
+                                                   Visibility="{Binding DataContext.IsEditingSearch, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}"/>
+
+                                        <!-- 검색 영역 테두리 (점선) -->
+                                        <Border BorderBrush="{StaticResource AccentOrange}" 
+                                                BorderThickness="2" 
+                                                Background="#11FF9800"
+                                                IsHitTestVisible="False">
+                                            <Border.Effect>
+                                                <DropShadowEffect Color="Black" BlurRadius="3" Opacity="0.3"/>
+                                            </Border.Effect>
+                                        </Border>
+
+                                        <!-- 라벨 -->
+                                        <StackPanel VerticalAlignment="Top" HorizontalAlignment="Left" 
+                                                    Margin="0,-20,0,0" Orientation="Horizontal" IsHitTestVisible="False">
+                                            <Border Background="{StaticResource AccentOrange}" CornerRadius="2" Padding="4,1">
+                                                <TextBlock Text="검색 영역" FontSize="10" Foreground="White"/>
+                                            </Border>
+                                        </StackPanel>
+
+                                        <!-- 리사이즈 핸들 (검색 영역 편집 모드일 때만) -->
+                                        <Thumb Tag="TL" Style="{StaticResource ResizeHandleStyle}" Cursor="SizeNWSE" 
+                                               HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-4,-4,0,0" 
+                                               DragDelta="SearchResizeThumb_DragDelta" Background="#FF9800"
+                                               Visibility="{Binding DataContext.IsEditingSearch, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}"/>
+                                        <Thumb Tag="TR" Style="{StaticResource ResizeHandleStyle}" Cursor="SizeNESW"
+                                               HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-4,-4,0"
+                                               DragDelta="SearchResizeThumb_DragDelta" Background="#FF9800"
+                                               Visibility="{Binding DataContext.IsEditingSearch, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}"/>
+                                        <Thumb Tag="BL" Style="{StaticResource ResizeHandleStyle}" Cursor="SizeNESW"
+                                               HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="-4,0,0,-4"
+                                               DragDelta="SearchResizeThumb_DragDelta" Background="#FF9800"
+                                               Visibility="{Binding DataContext.IsEditingSearch, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}"/>
+                                        <Thumb Tag="BR" Style="{StaticResource ResizeHandleStyle}" Cursor="SizeNWSE"
+                                               HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-4,-4"
+                                               DragDelta="SearchResizeThumb_DragDelta" Background="#FF9800"
+                                               Visibility="{Binding DataContext.IsEditingSearch, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}"/>
+                                    </Grid>
+
+                                    <!-- ========== 템플릿 영역 (파란색, 실선) ========== -->
+                                    <Grid x:Name="TemplateAreaGrid">
+                                        <Grid.Width>
+                                            <MultiBinding Converter="{StaticResource RoiToScreenSizeConverter}">
+                                                <Binding Path="Mark.TemplateW"/>
+                                                <Binding ElementName="MainImage"/>
+                                                <Binding ElementName="ImageContainer" Path="ActualWidth"/>
+                                                <Binding ElementName="ImageContainer" Path="ActualHeight"/>
+                                            </MultiBinding>
+                                        </Grid.Width>
+                                        <Grid.Height>
+                                            <MultiBinding Converter="{StaticResource RoiToScreenSizeConverter}">
+                                                <Binding Path="Mark.TemplateH"/>
+                                                <Binding ElementName="MainImage"/>
+                                                <Binding ElementName="ImageContainer" Path="ActualWidth"/>
+                                                <Binding ElementName="ImageContainer" Path="ActualHeight"/>
+                                            </MultiBinding>
+                                        </Grid.Height>
+                                        <Canvas.Left>
+                                            <MultiBinding Converter="{StaticResource RoiToScreenXConverter}">
+                                                <Binding Path="Mark.TemplateX"/>
+                                                <Binding ElementName="MainImage"/>
+                                                <Binding ElementName="ImageContainer" Path="ActualWidth"/>
+                                                <Binding ElementName="ImageContainer" Path="ActualHeight"/>
+                                            </MultiBinding>
+                                        </Canvas.Left>
+                                        <Canvas.Top>
+                                            <MultiBinding Converter="{StaticResource RoiToScreenYConverter}">
+                                                <Binding Path="Mark.TemplateY"/>
+                                                <Binding ElementName="MainImage"/>
+                                                <Binding ElementName="ImageContainer" Path="ActualWidth"/>
+                                                <Binding ElementName="ImageContainer" Path="ActualHeight"/>
+                                            </MultiBinding>
+                                        </Canvas.Top>
+
+                                        <!-- 이동용 배경 -->
+                                        <Rectangle Fill="Transparent" Stroke="Transparent"
+                                                   MouseLeftButtonDown="TemplateRoi_MouseLeftButtonDown"
+                                                   MouseLeftButtonUp="TemplateRoi_MouseLeftButtonUp"
+                                                   MouseMove="TemplateRoi_MouseMove"
+                                                   Cursor="SizeAll"/>
+
+                                        <!-- 템플릿 영역 테두리 -->
+                                        <Border BorderBrush="{StaticResource AccentColor}" 
+                                                BorderThickness="2" 
+                                                Background="#22007ACC" 
+                                                IsHitTestVisible="False"/>
+
+                                        <!-- 라벨 -->
+                                        <StackPanel VerticalAlignment="Top" HorizontalAlignment="Left" 
+                                                    Margin="0,-20,0,0" Orientation="Horizontal" IsHitTestVisible="False">
+                                            <Border Background="{StaticResource AccentColor}" CornerRadius="2" Padding="4,1">
+                                                <TextBlock Text="{Binding Mark.Name}" FontSize="10" Foreground="White"/>
+                                            </Border>
+                                        </StackPanel>
+
+                                        <!-- 리사이즈 핸들 -->
+                                        <Thumb Tag="TL" Style="{StaticResource ResizeHandleStyle}" Cursor="SizeNWSE" 
+                                               HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-4,-4,0,0" 
+                                               DragDelta="TemplateResizeThumb_DragDelta"/>
+                                        <Thumb Tag="TR" Style="{StaticResource ResizeHandleStyle}" Cursor="SizeNESW" 
+                                               HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-4,-4,0" 
+                                               DragDelta="TemplateResizeThumb_DragDelta"/>
+                                        <Thumb Tag="BL" Style="{StaticResource ResizeHandleStyle}" Cursor="SizeNESW" 
+                                               HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="-4,0,0,-4" 
+                                               DragDelta="TemplateResizeThumb_DragDelta"/>
+                                        <Thumb Tag="BR" Style="{StaticResource ResizeHandleStyle}" Cursor="SizeNWSE" 
+                                               HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-4,-4" 
+                                               DragDelta="TemplateResizeThumb_DragDelta"/>
+                                    </Grid>
+                                </Canvas>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Canvas>
+            </Grid>
+        </Border>
+
+        <!-- 오른쪽: 설정 패널 -->
+        <Border Grid.Column="1" Background="{StaticResource BgPanel}" Margin="0,10,10,10" CornerRadius="4">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="15">
+                    <!-- 제목 -->
+                    <TextBlock Text="위치보정 설정 (특징점)" FontSize="18" FontWeight="Bold" 
+                               Foreground="{StaticResource TextPrimary}" Margin="0,0,0,15"/>
+
+                    <!-- 이미지 불러오기 -->
+                    <GroupBox Header="이미지" Margin="0,0,0,10">
+                        <StackPanel>
+                            <Button Content="기준 이미지 불러오기" Command="{Binding LoadReferenceImageCommand}" 
+                                    Style="{StaticResource NormalButtonStyle}" Margin="0,5"/>
+                            <Button Content="이미지 파일 선택" Command="{Binding LoadImageCommand}" 
+                                    Style="{StaticResource NormalButtonStyle}" Margin="0,5"/>
+                        </StackPanel>
+                    </GroupBox>
+
+                    <!-- 편집 모드 -->
+                    <GroupBox Header="편집 모드" Margin="0,0,0,10">
+                        <StackPanel>
+                            <RadioButton Content="템플릿 영역 (파란색)" 
+                                         IsChecked="{Binding IsEditingTemplate}" 
+                                         Foreground="{StaticResource TextPrimary}" Margin="0,5"/>
+                            <RadioButton Content="검색 영역 (주황색)" 
+                                         IsChecked="{Binding IsEditingSearch}" 
+                                         Foreground="{StaticResource TextPrimary}" Margin="0,5"/>
+                        </StackPanel>
+                    </GroupBox>
+
+                    <!-- 기준점 설정 -->
+                    <GroupBox Header="기준점 설정" Margin="0,0,0,10">
+                        <StackPanel>
+                            <!-- 설정 상태 표시 -->
+                            <Border Background="{StaticResource BgDark}" CornerRadius="4" Padding="10" Margin="0,5">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding MarkStatusText}" 
+                                               Foreground="{StaticResource TextPrimary}" 
+                                               FontWeight="SemiBold" Margin="0,0,0,5"/>
+
+                                    <!-- 템플릿 영역 정보 -->
+                                    <StackPanel Visibility="{Binding HasMark, Converter={StaticResource BoolToVis}}">
+                                        <TextBlock Text="템플릿 영역" Foreground="{StaticResource AccentColor}" FontWeight="Bold" Margin="0,5,0,2"/>
+                                        <TextBlock Foreground="{StaticResource TextMuted}" FontSize="12">
+                                            <Run Text="위치: ("/><Run Text="{Binding CurrentMark.TemplateX, Mode=OneWay}"/><Run Text=", "/><Run Text="{Binding CurrentMark.TemplateY, Mode=OneWay}"/><Run Text=")"/>
+                                        </TextBlock>
+                                        <TextBlock Foreground="{StaticResource TextMuted}" FontSize="12">
+                                            <Run Text="크기: "/><Run Text="{Binding CurrentMark.TemplateW, Mode=OneWay}"/><Run Text=" x "/><Run Text="{Binding CurrentMark.TemplateH, Mode=OneWay}"/>
+                                        </TextBlock>
+
+                                        <TextBlock Text="검색 영역" Foreground="{StaticResource AccentOrange}" FontWeight="Bold" Margin="0,8,0,2"/>
+                                        <TextBlock Foreground="{StaticResource TextMuted}" FontSize="12">
+                                            <Run Text="위치: ("/><Run Text="{Binding CurrentMark.SearchX, Mode=OneWay}"/><Run Text=", "/><Run Text="{Binding CurrentMark.SearchY, Mode=OneWay}"/><Run Text=")"/>
+                                        </TextBlock>
+                                        <TextBlock Foreground="{StaticResource TextMuted}" FontSize="12">
+                                            <Run Text="크기: "/><Run Text="{Binding CurrentMark.SearchW, Mode=OneWay}"/><Run Text=" x "/><Run Text="{Binding CurrentMark.SearchH, Mode=OneWay}"/>
+                                        </TextBlock>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- 초기화 버튼 -->
+                            <Button Content="기준점 초기화" Command="{Binding ResetMarkCommand}" 
+                                    Style="{StaticResource NormalButtonStyle}" Margin="0,5"
+                                    Visibility="{Binding HasMark, Converter={StaticResource BoolToVis}}"/>
+                        </StackPanel>
+                    </GroupBox>
+
+                    <!-- 테스트 결과 -->
+                    <GroupBox Header="테스트 결과" Margin="0,0,0,10">
+                        <StackPanel>
+                            <Button Content="테스트 실행" Command="{Binding TestCommand}" 
+                                    Style="{StaticResource AccentButtonStyle}" Margin="0,5"/>
+                            <TextBlock Text="{Binding TestResult}" 
+                                       Foreground="{StaticResource TextPrimary}" 
+                                       TextWrapping="Wrap" Margin="0,5"/>
+
+                            <Grid Margin="0,5" Visibility="{Binding HasTestResult, Converter={StaticResource BoolToVis}}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition/>
+                                    <RowDefinition/>
+                                </Grid.RowDefinitions>
+                                <TextBlock Grid.Row="0" Grid.Column="0" Foreground="{StaticResource TextMuted}">
+                                    <Run Text="dx: "/><Run Text="{Binding ResultDx, StringFormat=F1}"/>
+                                </TextBlock>
+                                <TextBlock Grid.Row="0" Grid.Column="1" Foreground="{StaticResource TextMuted}">
+                                    <Run Text="dy: "/><Run Text="{Binding ResultDy, StringFormat=F1}"/>
+                                </TextBlock>
+                                <TextBlock Grid.Row="1" Grid.Column="0" Foreground="{StaticResource TextMuted}">
+                                    <Run Text="회전: "/><Run Text="{Binding ResultRotation, StringFormat=F2}"/><Run Text="°"/>
+                                </TextBlock>
+                                <TextBlock Grid.Row="1" Grid.Column="1" Foreground="{StaticResource TextMuted}">
+                                    <Run Text="신뢰도: "/><Run Text="{Binding ResultConfidence, StringFormat=F3}"/>
+                                </TextBlock>
+                            </Grid>
+                        </StackPanel>
+                    </GroupBox>
+
+                    <!-- 안내 -->
+                    <Border Background="{StaticResource BgDark}" CornerRadius="4" Padding="10" Margin="0,0,0,10">
+                        <StackPanel>
+                            <TextBlock Text="사용법" FontWeight="Bold" Foreground="{StaticResource AccentColor}"/>
+                            <TextBlock Text="1. 이미지에서 드래그하여 기준점 영역 설정" 
+                                       Foreground="{StaticResource TextMuted}" TextWrapping="Wrap"/>
+                            <TextBlock Text="2. 검색 영역은 자동 설정됨 (수동 조정 가능)" 
+                                       Foreground="{StaticResource TextMuted}" TextWrapping="Wrap"/>
+                            <TextBlock Text="3. 재설정하려면 다시 드래그하세요" 
+                                       Foreground="{StaticResource TextMuted}" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 버튼 -->
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
+                        <Button Content="저장" Command="{Binding SaveCommand}" 
+                                CommandParameter="{Binding RelativeSource={RelativeSource AncestorType=Window}}"
+                                Style="{StaticResource AccentButtonStyle}" Width="80" Margin="0,0,10,0"/>
+                        <Button Content="취소" Command="{Binding CloseCommand}"
+                                CommandParameter="{Binding RelativeSource={RelativeSource AncestorType=Window}}"
+                                Style="{StaticResource NormalButtonStyle}" Width="80"/>
+                    </StackPanel> 
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+    </Grid>
+</Window>
