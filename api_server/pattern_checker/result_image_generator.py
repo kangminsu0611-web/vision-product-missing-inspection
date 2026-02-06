@@ -9,7 +9,7 @@ from common.result_visualizer import draw_roi_box, draw_final_text, save_result_
 from utils.image_io import load_image_from_path
 
 def generate_result_image(test_image_path: str, roi_results: List[Any], final_result: str) -> Optional[str]:
-    """테스트 실행을 위한 결과 이미지 생성 (ROI 영역과 결과 표시)"""
+    """실행을 위한 결과 이미지 생성 (ROI 영역과 결과 표시)"""
     try:
         # 테스트 이미지 로드
         test_image = load_image_from_path(test_image_path)

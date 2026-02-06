@@ -194,8 +194,45 @@ async def inspect_pattern(request: PatternInspectionRequest, http_request: Reque
                     "angle_deg": rotation_deg    # 회전 각도 정보
                 }
             ))
-            
-            # # 2단계 ROI 방식인지 확인 (search_roi와 template_roi가 모두 설정되어 있으면)
+        
+        # 최종 판정 (모든 ROI가 OK면 최종 OK)
+        final_result = 'OK' if all(r.result == 'OK' for r in roi_results) else 'NG'
+
+        # 테스트 실행을 위한 결과 이미지 생성
+        result_image_path = None
+        try:
+            result_image_path = generate_result_image(
+                test_image_path=request.test_image_path,
+                roi_results=roi_results,
+                final_result=final_result
+            )
+        except Exception as e:
+            print(f"[pattern_checker] [cid={correlation_id}] 결과 이미지 생성 실패: {e}")
+        
+        print(f"[pattern_checker] [cid={correlation_id}] 결과 준비: inspection_id={request.inspection_id} final_result={final_result} roi_count={len(roi_results)} result_image={result_image_path}")
+        
+        print(f"[결과 이미지 경로] {result_image_path}")
+        return PatternInspectionResponse(
+            inspection_id=request.inspection_id,
+            roi_results=roi_results,
+            final_result=final_result,
+            result_image_path=result_image_path
+        )
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        traceback.print_exc()
+        raise HTTPException(status_code=500, detail=f"검사 실행 중 오류 발생: {str(e)}")
+
+
+@app.get("/")
+async def read_root():
+    return {"service": "pattern_checker", "status": "실행중!"}
+
+# -----------------------------------------------------------참고용 --------------------------------------------------------------------------------------------
+
+# 2단계 ROI 방식인지 확인 (search_roi와 template_roi가 모두 설정되어 있으면)
             # is_two_stage_roi = (
             #     roi_setting.search_roi_x is not None and
             #     roi_setting.search_roi_y is not None and
@@ -339,38 +376,3 @@ async def inspect_pattern(request: PatternInspectionRequest, http_request: Reque
             #     result=result,
             #     position=position
             # ))
-        
-        # 최종 판정 (모든 ROI가 OK면 최종 OK)
-        final_result = 'OK' if all(r.result == 'OK' for r in roi_results) else 'NG'
-
-        # 테스트 실행을 위한 결과 이미지 생성
-        result_image_path = None
-        try:
-            result_image_path = generate_result_image(
-                test_image_path=request.test_image_path,
-                roi_results=roi_results,
-                final_result=final_result
-            )
-        except Exception as e:
-            print(f"[pattern_checker] [cid={correlation_id}] 결과 이미지 생성 실패: {e}")
-        
-        print(f"[pattern_checker] [cid={correlation_id}] 결과 준비: inspection_id={request.inspection_id} final_result={final_result} roi_count={len(roi_results)} result_image={result_image_path}")
-        
-        print(f"[결과 이미지 경로] {result_image_path}")
-        return PatternInspectionResponse(
-            inspection_id=request.inspection_id,
-            roi_results=roi_results,
-            final_result=final_result,
-            result_image_path=result_image_path
-        )
-        
-    except HTTPException:
-        raise
-    except Exception as e:
-        traceback.print_exc()
-        raise HTTPException(status_code=500, detail=f"검사 실행 중 오류 발생: {str(e)}")
-
-
-@app.get("/")
-async def read_root():
-    return {"service": "pattern_checker", "status": "실행중!"}

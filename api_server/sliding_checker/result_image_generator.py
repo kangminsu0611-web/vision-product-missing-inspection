@@ -24,7 +24,7 @@ def load_image_from_path(image_path: str) -> Optional[np.ndarray]:
 
 
 def generate_result_image(test_image_path: str, roi_results: List[Any], final_result: str) -> Optional[str]:
-    """테스트 실행을 위한 결과 이미지 생성 (ROI 영역과 결과 표시)"""
+    """ 실행을 위한 결과 이미지 생성 (ROI 영역과 결과 표시)"""
     try:
         # 테스트 이미지 로드
         test_image = load_image_from_path(test_image_path)
@@ -72,54 +72,6 @@ def generate_result_image(test_image_path: str, roi_results: List[Any], final_re
     except Exception as e:
         print(f"결과 이미지 생성 오류: {e}")
         return None
-
-
-def generate_sliding_window_result_image(test_image_path: str, roi_results: List[Any], final_result: str) -> Optional[str]:
-    """슬라이딩 윈도우 검사 결과 이미지 생성 (검색 영역과 찾은 위치 표시)"""
-    try:
-        # 테스트 이미지 로드
-        test_image = load_image_from_path(test_image_path)
-        if test_image is None:
-            return None
-        
-        # 컬러 이미지로 변환
-        if len(test_image.shape) == 2:
-            result_image = cv2.cvtColor(test_image, cv2.COLOR_GRAY2BGR)
-        else:
-            result_image = test_image.copy()
-        
-        img_height, img_width = result_image.shape[:2]
-        
-        # ROI 결과 시각화
-        for roi_result in roi_results:
-            # 검색 영역 표시 (주황색) - search_area을 dict 형태로 전달
-            search_area = roi_result.search_area
-            draw_roi_box(result_image, {
-                "x": int(search_area.get("x", 0)),
-                "y": int(search_area.get("y", 0)),
-                "width": int(search_area.get("width", 0)),
-                "height": int(search_area.get("height", 0)),
-                # no text for search area
-            }, name=None, result=None, color=(0,165,255))
-
-            # 찾은 위치 표시 (OK: 녹색, NG: 빨간색)
-            found_pos = roi_result.found_position
-            draw_roi_box(
-                result_image,
-                found_pos,
-                name=getattr(roi_result, 'name', None),
-                result=getattr(roi_result, 'result', None),
-                score=getattr(roi_result, 'score', None)
-            )
-        
-        # 최종 결과 표시
-        draw_final_text(result_image, final_result, offset_x=200, offset_y=20)
-        result_path = save_result_image(result_image, prefix="result_sliding")
-        return result_path
-    except Exception as e:
-        print(f"슬라이딩 윈도우 결과 이미지 생성 오류: {e}")
-        return None
-
 
 def generate_feature_based_result_image(test_image_path: str, roi_results: List[Any], final_result: str) -> Optional[str]:
     """특징점 기반 검사 결과 이미지 생성 (검색 영역, 찾은 위치, 회전 정보 표시)"""
