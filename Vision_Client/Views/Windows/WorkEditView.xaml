@@ -507,7 +507,7 @@
                                     <Button Content="검사 실행" ToolTip="패턴 및 명암" Tag="{StaticResource Icon_Pattern}" Style="{StaticResource ToolCardStyle}" Height="60"
                                             Command="{Binding AddToolCommand}" CommandParameter="test"/>
 
-                                    <Button Content="결과 출력" ToolTip="로컬에 저장" Tag="{StaticResource Icon_Save}" Style="{StaticResource ToolCardStyle}" Height="60"
+                                    <Button Content="결과 저장" ToolTip="폴더 지정" Tag="{StaticResource Icon_Save}" Style="{StaticResource ToolCardStyle}" Height="60"
                                             Command="{Binding AddToolCommand}" CommandParameter="Save"/>
 
                                     <Button Content="치수 측정" ToolTip="현재 비활성" Tag="{StaticResource Icon_Measure}" Style="{StaticResource ToolCardStyle}" Height="60"

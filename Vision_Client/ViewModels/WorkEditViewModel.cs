@@ -319,10 +319,10 @@ namespace Vision_Client.ViewModels
                     newInfo.SetParams(new PatternParams());
                     break;
                 case "Brightness":
-                    newInfo.SetParams(new SaturationParams());
+                    newInfo.SetParams(new BrightnessParams());
                     break;
                 case "Saturation":
-                    newInfo.SetParams(new BrightnessParams());
+                    newInfo.SetParams(new SaturationParams());
                     break;
                 case "Sliding":
                     newInfo.SetParams(new SlidingParams());
