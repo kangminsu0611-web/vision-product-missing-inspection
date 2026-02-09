@@ -815,7 +815,7 @@ namespace Vision_Client.Views.InspectionWindows
 
             if (realW > 0 && realH > 0)
             {
-                _viewModel.AddOrUpdateRoiFromDrag(realX, realY, realW, realH);
+                _viewModel.AddNewRoiFromDrag(realX, realY, realW, realH);
             }
         }
 

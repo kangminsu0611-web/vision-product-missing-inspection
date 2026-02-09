@@ -1,23 +1,10 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Microsoft.Win32;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
-using System;
-using System.Collections.Generic;
-using System.Collections.ObjectModel;
-using System.IO;
-using System.Linq;
-using System.Threading.Tasks;
 using System.Windows;
-using System.Windows.Media.Imaging;
-using System.Windows.Media;
 using Vision_Client.Models;
 using Vision_Client.Services;
-using Vision_Client.Helpers;
-using CommunityToolkit.Mvvm.Messaging;
-using Vision_Client.Common.Messages;
-using Vision_Client.Common;
 
 namespace Vision_Client.ViewModels.InspectionSettings
 {
@@ -28,498 +15,218 @@ namespace Vision_Client.ViewModels.InspectionSettings
         TemplateRoi     // 템플릿 ROI 모드 (빨간색)
     }
 
-    public partial class PatternInspectionViewModel : ObservableObject, ITestExecutionViewModel
+    public partial class PatternInspectionViewModel : BaseInspectionViewModel<PatternItem, PatternParams>
     {
-        private Info? _currentInfo; // 원본 정보 (저장할 때 씀)
-        private List<Info>? _workList; // WorkEditViewModel의 WorkList (로컬 메모리)
-        private readonly InfoService _infoService = new InfoService();
-        private readonly InspectionService _inspectionService = new InspectionService();
-        private readonly ImageUploadService _imageUploadService = new ImageUploadService(); // LoadReferenceImage에서 사용
-        
-        // 테스트 실행 관련 Helper
-        private readonly TestExecutionHelper _testExecutionHelper = new TestExecutionHelper();
-
-        // [화면 바인딩용 속성들]
-        [ObservableProperty]
-        private BitmapSource? _displayImage;
-
-        [ObservableProperty]
-        [NotifyPropertyChangedFor(nameof(TotalRoisCount))]
-        private ObservableCollection<PatternItem> _rois = new();
-
-        [ObservableProperty] private PatternItem? _selectedRoi;
 
         // ROI 모드 (검색 ROI / 템플릿 ROI)
         [ObservableProperty] private RoiMode _currentRoiMode = RoiMode.None;
 
-        public string TotalRoisCount => $"Total: {Rois.Count}";
-
         // [글로벌 전처리 설정 (Global Preprocessing)]
         [ObservableProperty] private bool _isPreprocessingEnabled = false;
         [ObservableProperty] private int _blurLevel = 0;
-        [ObservableProperty] private int _thresholdLevel = 128;
 
-        // 테스트 실행 관련 속성들 (Helper 위임)
-        public bool IsResultViewMode
-        {
-            get => _testExecutionHelper.IsResultViewMode;
-            set => _testExecutionHelper.IsResultViewMode = value;
-        }
 
-        public ObservableCollection<TestExecutionHelper.ImageItem> ImageList => _testExecutionHelper.ImageList;
-        public TestExecutionHelper.ImageItem? SelectedImageItem
-        {
-            get => _testExecutionHelper.SelectedImageItem;
-            set => _testExecutionHelper.SelectedImageItem = value;
-        }
+        // Pattern 검사 ROI 앞 접두사 지정 : pm_01 형식
+        protected override string GetRoiIdPrefix() => "pm_";
 
-        public BitmapSource? CurrentDisplayImage
-        {
-            get => _testExecutionHelper.CurrentDisplayImage;
-            set => _testExecutionHelper.CurrentDisplayImage = value;
-        }
+        // Pattern 검사 ROI 이름 지정 : Pattern ROI 1 형식
+        protected override string GetRoiNamePrefix() => "Pattern ROI";
 
-        public bool IsInspectionRunning
-        {
-            get => _testExecutionHelper.IsInspectionRunning;
-            set => _testExecutionHelper.IsInspectionRunning = value;
-        }
 
-        public ObservableCollection<BitmapSource> ResultImages => _testExecutionHelper.ResultImages;
-        public int CurrentResultImageIndex
+        // Rois 컬렉션 → PatternParams 변환 (Save 시 호출)
+        protected override PatternParams CreateParamsFromRois()
         {
-            get => _testExecutionHelper.CurrentResultImageIndex;
-            set => _testExecutionHelper.CurrentResultImageIndex = value;
-        }
-
-        [RelayCommand]
-        private void BackToSettings()
-        {
-            _testExecutionHelper.BackToSettingsCommand.Execute(null);
-        }
-
-        [RelayCommand]
-        private void PreviousResultImage()
-        {
-            _testExecutionHelper.PreviousResultImageCommand.Execute(null);
-        }
-
-        [RelayCommand]
-        private void NextResultImage()
-        {
-            _testExecutionHelper.NextResultImageCommand.Execute(null);
-        }
-
-        /// <summary>
-        /// 패턴 검사 실행
-        /// </summary>
-        [RelayCommand]
-        private async Task RunInspectionAsync()
-        {
-            if (IsInspectionRunning)
+            return new PatternParams
             {
-                return;
-            }
+                RoiList = Rois.ToList()
+            };
+        }
 
-            // 이미지 목록 확인
-            var validImages = _testExecutionHelper.GetValidImages();
-            if (validImages.Count == 0)
-            {
-                MessageBox.Show("검사할 이미지가 없습니다. 이미지를 추가해주세요.", "알림", MessageBoxButton.OK, MessageBoxImage.Information);
-                return;
-            }
-
-            // ROI 확인
-            if (Rois == null || Rois.Count == 0)
-            {
-                MessageBox.Show("검사할 ROI 영역이 설정되지 않았습니다.", "알림", MessageBoxButton.OK, MessageBoxImage.Information);
-                return;
-            }
-
-            // 기준 이미지 확인 (LoadReferenceImage와 동일한 로직 사용)
-            if (_currentInfo == null)
-            {
-                MessageBox.Show("검사 정보를 찾을 수 없습니다.", "오류", MessageBoxButton.OK, MessageBoxImage.Error);
-                return;
-            }
-
-            string templateImagePath = null;
+        // 기준 이미지 경로 찾기 (Pattern 검사는 템플릿 경로 필요)
+        private async Task<string?> GetTemplateImagePathAsync()
+        {
+            if (_currentInfo == null) return null;
 
             try
             {
-                Info refImageStep = null;
+                Info? refImageStep = null;
 
-                // 1. 우선순위: WorkList(로컬 메모리)에서 찾기
+                // WorkList에서 찾기
                 if (_workList != null && _workList.Count > 0)
                 {
                     refImageStep = _workList.FirstOrDefault(x => x.InspectionType == "image");
                 }
 
-                // 2. WorkList에 없으면 DB에서 가져오기
+                // DB에서 찾기
                 if (refImageStep == null)
                 {
                     var allSteps = await _infoService.GetInfosByRecipeIdAsync(_currentInfo.RecipeId);
-                    refImageStep = allSteps.FirstOrDefault(x => x.InspectionType == "image");
+                    refImageStep = allSteps?.FirstOrDefault(x => x.InspectionType == "image");
                 }
 
-                if (refImageStep != null && refImageStep.Parameters is JObject obj)
+                // 경로 추출
+                if (refImageStep?.Parameters is JObject obj)
                 {
-                    if (obj.TryGetValue("TemplateImagePath", StringComparison.OrdinalIgnoreCase, out var sToken))
-                        templateImagePath = sToken.ToString();
-                }
-                else
-                {
-                    // 하위 호환성: 내 정보에서 찾기
-                    if (_currentInfo.Parameters is JObject selfObj)
-                    {
-                        if (selfObj.TryGetValue("TemplateImagePath", StringComparison.OrdinalIgnoreCase, out var sToken))
-                            templateImagePath = sToken.ToString();
-                    }
+                    if (obj.TryGetValue("TemplateImagePath", StringComparison.OrdinalIgnoreCase, out var token))
+                        return token.ToString();
                 }
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"기준 이미지 경로 탐색 실패: {ex.Message}", "오류", MessageBoxButton.OK, MessageBoxImage.Error);
-                return;
+                Console.WriteLine($"[Error] 템플릿 경로 탐색 실패: {ex.Message}");
             }
 
+            return null;
+        }
+
+        // 단일 검사 실행 (Pattern 검사)
+        protected override async Task<InspectionService.InspectionResponse?> RunSingleInspection(string testImagePath)
+        {
+            // 1. 기준 이미지 경로 찾기
+            string? templateImagePath = await GetTemplateImagePathAsync();
             if (string.IsNullOrWhiteSpace(templateImagePath))
             {
-                MessageBox.Show("기준 이미지가 설정되지 않았습니다. 기준 이미지를 먼저 설정해주세요.", "알림", MessageBoxButton.OK, MessageBoxImage.Information);
-                return;
+                return null;
             }
 
-            try
+            // 2. ROI 설정값을 ROISetting 리스트로 변환
+            var roiSettings = new List<ROISetting>();
+
+            foreach (var patternItem in Rois)
             {
-                IsInspectionRunning = true;
+                // 2단계 ROI 방식 체크
+                bool isTwoStageRoi = patternItem.SearchRoi != null && patternItem.TemplateRoi != null;
 
-                // ROI 설정값을 ROISetting 리스트로 변환
-                var roiSettings = new List<ROISetting>();
-                foreach (var patternItem in Rois)
+                if (isTwoStageRoi)
                 {
-                    // 2단계 ROI 방식인지 확인
-                    bool isTwoStageRoi = patternItem.SearchRoi != null && patternItem.TemplateRoi != null;
-
-                    if (isTwoStageRoi)
+                    // 검색 ROI + 템플릿 ROI (상대 좌표)
+                    var roiSetting = new ROISetting
                     {
-                        // 2단계 ROI 방식: 검색 ROI와 템플릿 ROI 사용
-                        if (patternItem.SearchRoi == null || patternItem.TemplateRoi == null) continue;
+                        Name = patternItem.SearchRoi.Name ?? $"ROI_{roiSettings.Count + 1}",
+                        SearchRoiX = patternItem.SearchRoi.X,
+                        SearchRoiY = patternItem.SearchRoi.Y,
+                        SearchRoiWidth = patternItem.SearchRoi.W,
+                        SearchRoiHeight = patternItem.SearchRoi.H,
+                        TemplateRoiX = patternItem.TemplateRoi.X,
+                        TemplateRoiY = patternItem.TemplateRoi.Y,
+                        TemplateRoiWidth = patternItem.TemplateRoi.W,
+                        TemplateRoiHeight = patternItem.TemplateRoi.H,
+                        InspectionType = "Pattern",
+                        OkMin = patternItem.MinScore,
+                        OkMax = patternItem.MaxScore,
+                        Threshold = patternItem.Threshold,
+                        IsSelected = true
+                    };
 
-                        var roiSetting = new ROISetting
-                        {
-                            Name = patternItem.SearchRoi.Name ?? patternItem.Roi?.Name ?? $"ROI_{roiSettings.Count + 1}",
-                            // 기존 필드도 설정 (하위 호환성)
-                            X = patternItem.SearchRoi.X,
-                            Y = patternItem.SearchRoi.Y,
-                            Width = patternItem.SearchRoi.W,
-                            Height = patternItem.SearchRoi.H,
-                            // 2단계 ROI 필드 설정
-                            SearchRoiX = patternItem.SearchRoi.X,
-                            SearchRoiY = patternItem.SearchRoi.Y,
-                            SearchRoiWidth = patternItem.SearchRoi.W,
-                            SearchRoiHeight = patternItem.SearchRoi.H,
-                            TemplateRoiX = patternItem.TemplateRoi.X,
-                            TemplateRoiY = patternItem.TemplateRoi.Y,
-                            TemplateRoiWidth = patternItem.TemplateRoi.W,
-                            TemplateRoiHeight = patternItem.TemplateRoi.H,
-                            InspectionType = "Pattern",
-                            OkMin = patternItem.MinScore,
-                            OkMax = patternItem.MaxScore,
-                            Threshold = patternItem.Threshold,
-                            IsSelected = true
-                        };
-                        
-                        // 디버깅: 서버로 전송할 ROI 설정 로그
-                        Console.WriteLine($"[RunInspection] 2단계 ROI 전송:");
-                        Console.WriteLine($"  SearchRoi: {roiSetting.SearchRoiX},{roiSetting.SearchRoiY} {roiSetting.SearchRoiWidth}x{roiSetting.SearchRoiHeight} (절대 좌표)");
-                        Console.WriteLine($"  TemplateRoi: {roiSetting.TemplateRoiX},{roiSetting.TemplateRoiY} {roiSetting.TemplateRoiWidth}x{roiSetting.TemplateRoiHeight} (상대 좌표)");
-                        
-                        roiSettings.Add(roiSetting);
-                    }
-                    else
-                    {
-                        // 기존 방식: 단일 ROI 사용
-                        if (patternItem.Roi == null) continue;
-
-                        var roiSetting = new ROISetting
-                        {
-                            Name = patternItem.Roi.Name ?? $"ROI_{roiSettings.Count + 1}",
-                            X = patternItem.Roi.X,
-                            Y = patternItem.Roi.Y,
-                            Width = patternItem.Roi.W,
-                            Height = patternItem.Roi.H,
-                            InspectionType = "Pattern",
-                            OkMin = patternItem.MinScore,
-                            OkMax = patternItem.MaxScore,
-                            Threshold = patternItem.Threshold,
-                            IsSelected = true
-                        };
-                        
-                        Console.WriteLine($"[RunInspection] 단일 ROI 전송: {roiSetting.X},{roiSetting.Y} {roiSetting.Width}x{roiSetting.Height}");
-                        
-                        roiSettings.Add(roiSetting);
-                    }
-                }
-                
-                Console.WriteLine($"[RunInspection] 총 {roiSettings.Count}개 ROI 설정 전송 준비 완료");
-
-                // 결과 이미지 목록 초기화
-                _testExecutionHelper.ClearResultImages();
-
-                // 모든 이미지 검사
-                int successCount = 0;
-                int failCount = 0;
-                
-                foreach (var imageItem in validImages)
-                {
-                    // 로컬 이미지 경로를 서버 경로로 변환
-                    if (string.IsNullOrEmpty(imageItem.FilePath) || string.IsNullOrEmpty(imageItem.FileName))
-                    {
-                        failCount++;
-                        continue;
-                    }
+                    // ★ 2단계 ROI 로그 ★
+                    Console.WriteLine($"[RunInspection] 2단계 ROI 전송:");
+                    Console.WriteLine($"  SearchRoi: {roiSetting.SearchRoiX},{roiSetting.SearchRoiY} {roiSetting.SearchRoiWidth}x{roiSetting.SearchRoiHeight} (절대 좌표)");
+                    Console.WriteLine($"  TemplateRoi: {roiSetting.TemplateRoiX},{roiSetting.TemplateRoiY} {roiSetting.TemplateRoiWidth}x{roiSetting.TemplateRoiHeight} (상대 좌표)");
                     
-                    string? testImagePath = await _testExecutionHelper.ConvertToServerPathAsync(imageItem.FilePath, imageItem.FileName);
-                    if (testImagePath == null)
-                    {
-                        failCount++;
-                        continue;
-                    }
-
-                    // 패턴 검사 실행
-                    var response = await _inspectionService.RunPatternInspectionAsync(
-                        templateImagePath: templateImagePath,
-                        testImagePath: testImagePath,
-                        roiSettings: roiSettings,
-                        inspectionId: _currentInfo?.Id ?? 1
-                    );
-
-                    if (response != null)
-                    {
-                        if (response.FinalResult == "OK")
-                            successCount++;
-                        else
-                            failCount++;
-                        
-                        // 결과 이미지가 있으면 로드하여 결과 이미지 목록에 추가
-                        if (!string.IsNullOrEmpty(response.ResultImagePath))
-                        {
-                            var resultBitmap = await _testExecutionHelper.LoadResultImageAsync(response.ResultImagePath);
-                            if (resultBitmap != null)
-                            {
-                                ResultImages.Add(resultBitmap);
-                            }
-                        }
-                    }
-                    else
-                    {
-                        failCount++;
-                    }
-                }
-                
-                // 첫 번째 결과 이미지 표시
-                _testExecutionHelper.ShowFirstResultImage();
-                
-                // 검사 완료 메시지
-                MessageBox.Show($"검사 완료\n총 {validImages.Count}개 이미지 검사\n성공: {successCount}개\n실패: {failCount}개\n결과 이미지: {ResultImages.Count}개", 
-                    "검사 완료", MessageBoxButton.OK, MessageBoxImage.Information);
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"검사 실행 실패: {ex.Message}", "오류", MessageBoxButton.OK, MessageBoxImage.Error);
-            }
-            finally
-            {
-                IsInspectionRunning = false;
-            }
-        }
-
-        // ImageItem은 TestExecutionHelper에 정의됨
-
-        // ROI 아이템을 감싸는 뷰모델 (필요 시 확장)
-        public class RoiItemViewModel : ObservableObject
-        {
-            public RoiData Roi { get; set; }
-        }
-
-        public PatternInspectionViewModel()
-        {
-            // Helper의 PropertyChanged 이벤트를 ViewModel에 전파
-            _testExecutionHelper.PropertyChanged += (s, e) =>
-            {
-                OnPropertyChanged(e.PropertyName);
-            };
-        }
-
-        // ---------------------------------------------------------------------
-        // [1] 이미지 불러오기 (Local & Server)
-        // ---------------------------------------------------------------------
-
-        [RelayCommand]
-        private void LoadImage()
-        {
-            var openFileDialog = new OpenFileDialog
-            {
-                Title = "검사 이미지 불러오기",
-                Filter = "Image Files|*.jpg;*.jpeg;*.png;*.bmp;*.tif;*.tiff|All Files|*.*",
-                Multiselect = false
-            };
-
-            if (openFileDialog.ShowDialog() == true)
-            {
-                try
-                {
-                    var bitmap = new BitmapImage();
-                    bitmap.BeginInit();
-                    bitmap.UriSource = new Uri(openFileDialog.FileName);
-                    bitmap.CacheOption = BitmapCacheOption.OnLoad; // 로드 후 파일 잠금 해제
-                    bitmap.EndInit();
-                    bitmap.Freeze(); // UI 스레드 접근 허용
-
-                    DisplayImage = bitmap;
-                }
-                catch (Exception ex)
-                {
-                    MessageBox.Show($"이미지 로드 실패: {ex.Message}", "오류", MessageBoxButton.OK, MessageBoxImage.Error);
-                }
-            }
-        }
-
-        [RelayCommand]
-        private async Task LoadReferenceImage()
-        {
-            if (_currentInfo == null)
-            {
-                MessageBox.Show("검사 정보가 설정되어 있지 않습니다.", "오류", MessageBoxButton.OK, MessageBoxImage.Warning);
-                return;
-            }
-
-            string serverPath = null;
-            string localPath = null;
-
-            try
-            {
-                Info refImageStep = null;
-
-                // 1. 우선순위: WorkList(로컬 메모리)에서 찾기
-                if (_workList != null && _workList.Count > 0)
-                {
-                    refImageStep = _workList.FirstOrDefault(x => x.InspectionType == "image");
-                }
-
-                // 2. WorkList에 없으면 DB에서 가져오기
-                if (refImageStep == null)
-                {
-                    var allSteps = await _infoService.GetInfosByRecipeIdAsync(_currentInfo.RecipeId);
-                    refImageStep = allSteps.FirstOrDefault(x => x.InspectionType == "image");
-                }
-
-                if (refImageStep != null && refImageStep.Parameters is JObject obj)
-                {
-                    if (obj.TryGetValue("TemplateImagePath", StringComparison.OrdinalIgnoreCase, out var sToken))
-                        serverPath = sToken.ToString();
-
-                    if (obj.TryGetValue("TemplateImageLocalPath", StringComparison.OrdinalIgnoreCase, out var lToken))
-                        localPath = lToken.ToString();
+                    roiSettings.Add(roiSetting);
                 }
                 else
                 {
-                    // 하위 호환성: 내 정보에서 찾기
-                    if (_currentInfo.Parameters is JObject selfObj)
+                    // 기존 방식: 단일 ROI
+                    if (patternItem.Roi == null) continue;
+
+                    var roiSetting = new ROISetting
                     {
-                        if (selfObj.TryGetValue("TemplateImagePath", StringComparison.OrdinalIgnoreCase, out var sToken))
-                            serverPath = sToken.ToString();
-                        if (selfObj.TryGetValue("TemplateImageLocalPath", StringComparison.OrdinalIgnoreCase, out var lToken))
-                            localPath = lToken.ToString();
-                    }
+                        Name = patternItem.Roi.Name ?? $"ROI_{roiSettings.Count + 1}",
+                        X = patternItem.Roi.X,
+                        Y = patternItem.Roi.Y,
+                        Width = patternItem.Roi.W,
+                        Height = patternItem.Roi.H,
+                        InspectionType = "Pattern",
+                        OkMin = patternItem.MinScore,
+                        OkMax = patternItem.MaxScore,
+                        Threshold = patternItem.Threshold,
+                        IsSelected = true
+                    };
+
+                    // ★ 단일 ROI 로그 ★
+                    Console.WriteLine($"[RunInspection] 단일 ROI 전송: {roiSetting.X},{roiSetting.Y} {roiSetting.Width}x{roiSetting.Height}");
+
+                    roiSettings.Add(roiSetting);
                 }
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"[Error] 경로 탐색 실패: {ex.Message}");
-            }
 
-            if (string.IsNullOrWhiteSpace(serverPath) && string.IsNullOrWhiteSpace(localPath))
-            {
-                return; // 조용히 종료 (아직 설정 안 된 경우)
-            }
+            // ★ 총 ROI 개수 로그 ★
+            Console.WriteLine($"[RunInspection] 총 {roiSettings.Count}개 ROI 설정 전송 준비 완료");
 
-            try
-            {
-                BitmapSource? loadedImage = null;
+            // 3. 패턴 검사 API 호출
+            return await _inspectionService.RunPatternInspectionAsync(
+                templateImagePath: templateImagePath,
+                testImagePath: testImagePath,
+                roiSettings: roiSettings,
+                inspectionId: _currentInfo?.Id ?? 1
+            );
+        }
 
-                // Priority 1: Local File
-                if (!string.IsNullOrWhiteSpace(localPath) && File.Exists(localPath))
+        // PatternParams 파싱 (Load 시 호출)
+        protected override void ParseParams(PatternParams p)
+        {
+            // null 체크
+            if (p.RoiList == null)
+                p.RoiList = new List<PatternItem>();
+
+            // ROI 리스트 파싱
+            foreach (var pattern in p.RoiList)
+            {
+                // 1. Roi 기본 객체 초기화
+                if (pattern.Roi == null)
+                    pattern.Roi = new RoiData();
+
+                // 2. ID/Name 자동 생성
+                if (string.IsNullOrWhiteSpace(pattern.Roi.Id))
+                    pattern.Roi.Id = GetNextRoiId();  // Base 메서드 사용
+                if (string.IsNullOrWhiteSpace(pattern.Roi.Name))
+                    pattern.Roi.Name = GetNextRoiName();  // Base 메서드 사용
+
+                // 3. SearchRoi ID/Name 자동 생성 (2단계 ROI 방식)
+                if (pattern.SearchRoi != null)
                 {
-                    await Application.Current.Dispatcher.InvokeAsync(() =>
-                    {
-                        loadedImage = LoadBitmapFromPath(localPath);
-                    });
-                }
-                // Priority 2: Server Download
-                else if (!string.IsNullOrWhiteSpace(serverPath))
-                {
-                    var imageBytes = await _imageUploadService.DownloadImageAsync(serverPath);
-                    if (imageBytes != null)
-                    {
-                        await Application.Current.Dispatcher.InvokeAsync(() =>
-                        {
-                            loadedImage = LoadBitmapFromBytes(imageBytes);
-                        });
-                    }
+                    if (string.IsNullOrWhiteSpace(pattern.SearchRoi.Id))
+                        pattern.SearchRoi.Id = $"search_{pattern.Roi.Id}";
+                    if (string.IsNullOrWhiteSpace(pattern.SearchRoi.Name))
+                        pattern.SearchRoi.Name = $"Search ROI {Rois.Count + 1}";
                 }
 
-                if (loadedImage != null)
+                // 4. TemplateRoi ID/Name 자동 생성
+                if (pattern.TemplateRoi != null)
                 {
-                    await Application.Current.Dispatcher.InvokeAsync(() => DisplayImage = loadedImage);
+                    if (string.IsNullOrWhiteSpace(pattern.TemplateRoi.Id))
+                        pattern.TemplateRoi.Id = $"template_{pattern.Roi.Id}";
+                    if (string.IsNullOrWhiteSpace(pattern.TemplateRoi.Name))
+                        pattern.TemplateRoi.Name = $"Template ROI {Rois.Count + 1}";
                 }
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"이미지 로드 중 오류: {ex.Message}");
+
+                // 5. Rois 컬렉션에 추가
+                Rois.Add(pattern);
             }
         }
 
-        // ---------------------------------------------------------------------
-        // [2] 데이터 로드 (DB -> ViewModel)
-        // ---------------------------------------------------------------------
-        public void LoadData(Info info, List<Info> workList = null)
+                
+        protected override void OnBeforeParse(Info info, PatternParams p)
         {
-            _currentInfo = info;
-            _workList = workList; // WorkEditViewModel의 WorkList 전달
-
-            // JSON 파싱
+            // 원본 JSON 로그
             Console.WriteLine("[Load] 원본 JSON: " + info.Parameters?.ToString(Formatting.Indented));
-            
-            var p = info.GetParams<PatternParams>();
             Console.WriteLine("[Load] GetParams 결과: " + (p != null ? $"RoiList.Count={p.RoiList?.Count}" : "null"));
 
-            if (p == null)
+            // JArray 호환성 체크 로그
+            if (info.Parameters != null && info.Parameters.Type == JTokenType.Array)
             {
-                // JArray나 다른 형식이면 호환성 처리
-                if (info.Parameters != null && info.Parameters.Type == JTokenType.Array)
-                {
-                    var list = info.Parameters.ToObject<List<PatternItem>>() ?? new List<PatternItem>();
-                    Console.WriteLine($"[Load] Array 형식으로 파싱: {list.Count}개 ROI");
-                    p = new PatternParams { RoiList = list };
-                }
-                else
-                {
-                    Console.WriteLine("[Load] 파라미터가 null이거나 빈 객체 - 새로 생성");
-                    p = new PatternParams();
-                }
+                Console.WriteLine("[Load] JArray 형식 감지 - 호환성 처리 진행");
             }
-            else if (p.RoiList == null)
-            {
-                Console.WriteLine("[Load] RoiList가 null - 빈 리스트로 초기화");
-                p.RoiList = new List<PatternItem>();
-            }
-            
-            // 디버깅: 로드된 ROI 상태 확인
+        }
+
+        protected override void OnAfterParse(PatternParams p)
+        {
+            // 파싱 완료 후 ROI 상태 로그
             if (p.RoiList != null)
             {
                 Console.WriteLine($"[Load] 로드된 ROI 개수: {p.RoiList.Count}");
-                foreach (var roi in p.RoiList)
+                foreach (var roi in Rois)  // ← Rois 컬렉션 사용 (ID/Name 자동 부여 후)
                 {
                     Console.WriteLine($"[Load] ROI: {roi.Roi?.Name}, SearchRoi: {roi.SearchRoi?.Name}, TemplateRoi: {roi.TemplateRoi?.Name}");
                     if (roi.SearchRoi != null)
@@ -532,55 +239,41 @@ namespace Vision_Client.ViewModels.InspectionSettings
                     }
                 }
             }
+        }
 
-            // Global Settings 로드 (만약 저장된 게 있다면)
-            // (p 객체에 GlobalBlurLevel 같은 속성이 있다면 여기서 _blurLevel = p.GlobalBlurLevel; 처럼 연결)
-
-            Rois.Clear();
-            if (p.RoiList != null && p.RoiList.Count > 0)
+        protected override void OnBeforeSave(PatternParams p)
+        {
+            // 저장 전 ROI 리스트 상태 로그
+            Console.WriteLine($"[Save] ROI 개수: {Rois.Count}");
+            foreach (var roi in Rois)
             {
-                foreach (var pattern in p.RoiList)
+                Console.WriteLine($"[Save] ROI: {roi.Roi?.Name}, SearchRoi: {roi.SearchRoi?.Name}, TemplateRoi: {roi.TemplateRoi?.Name}");
+                if (roi.SearchRoi != null)
                 {
-                    if (pattern.Roi == null) pattern.Roi = new RoiData();
-
-                    // ID/Name 없으면 자동 부여
-                    if (string.IsNullOrWhiteSpace(pattern.Roi.Id)) pattern.Roi.Id = GetNextRoiId();
-                    if (string.IsNullOrWhiteSpace(pattern.Roi.Name)) pattern.Roi.Name = GetNextRoiName();
-                    
-                    // SearchRoi가 있으면 ID/Name 자동 부여
-                    if (pattern.SearchRoi != null)
-                    {
-                        if (string.IsNullOrWhiteSpace(pattern.SearchRoi.Id)) 
-                            pattern.SearchRoi.Id = $"search_{pattern.Roi.Id}";
-                        if (string.IsNullOrWhiteSpace(pattern.SearchRoi.Name)) 
-                            pattern.SearchRoi.Name = $"Search ROI {Rois.Count + 1}";
-                    }
-                    
-                    // TemplateRoi가 있으면 ID/Name 자동 부여
-                    if (pattern.TemplateRoi != null)
-                    {
-                        if (string.IsNullOrWhiteSpace(pattern.TemplateRoi.Id)) 
-                            pattern.TemplateRoi.Id = $"template_{pattern.Roi.Id}";
-                        if (string.IsNullOrWhiteSpace(pattern.TemplateRoi.Name)) 
-                            pattern.TemplateRoi.Name = $"Template ROI {Rois.Count + 1}";
-                    }
-
-                    Console.WriteLine($"[Load] ROI 추가: {pattern.Roi.Name}, SearchRoi={pattern.SearchRoi != null}, TemplateRoi={pattern.TemplateRoi != null}");
-                    Rois.Add(pattern);
+                    Console.WriteLine($"[Save]   SearchRoi: {roi.SearchRoi.X},{roi.SearchRoi.Y} {roi.SearchRoi.W}x{roi.SearchRoi.H}");
+                }
+                if (roi.TemplateRoi != null)
+                {
+                    Console.WriteLine($"[Save]   TemplateRoi: {roi.TemplateRoi.X},{roi.TemplateRoi.Y} {roi.TemplateRoi.W}x{roi.TemplateRoi.H}");
                 }
             }
 
-            if (Rois.Count > 0) SelectedRoi = Rois[0];
+            // 직렬화된 JSON 로그
+            var newJson = JObject.FromObject(p);
+            Console.WriteLine("[Save] 직렬화된 JSON: " + newJson.ToString(Formatting.Indented));
+        }
 
-            // 이미지 로드 시작
-            Task.Run(async () => await LoadReferenceImage());
+        protected override void OnAfterSave(Info info)
+        {
+            // 최종 저장 JSON 로그
+            Console.WriteLine("[Save] 최종 저장 JSON: " + info.Parameters?.ToString(Formatting.Indented));
         }
 
         // ---------------------------------------------------------------------
-        // [3] ROI 관리 (추가/삭제/ID생성)
+        // ROI 관리 (추가/삭제/ID생성)
         // ---------------------------------------------------------------------
 
-        // [New] 마우스 드래그로 ROI 추가 (View에서 호출)
+        // 마우스 드래그로 ROI 추가 (View에서 호출)
         public void AddNewRoiFromDrag(int x, int y, int w, int h)
         {
             if (w <= 0 || h <= 0) return;
@@ -686,14 +379,14 @@ namespace Vision_Client.ViewModels.InspectionSettings
         }
 
         [RelayCommand]
-        private void SetSearchRoiMode()
+        private void SetSearchRoiMode()     // 검색 ROI 모드 설정
         {
             CurrentRoiMode = RoiMode.SearchRoi;
             Console.WriteLine("[ViewModel] Search ROI Mode Activated");
         }
 
         [RelayCommand]
-        private void SetTemplateRoiMode()
+        private void SetTemplateRoiMode()   // 템플릿 ROI 모드 설정
         {
             if (SelectedRoi == null || SelectedRoi.SearchRoi == null)
             {
@@ -705,164 +398,20 @@ namespace Vision_Client.ViewModels.InspectionSettings
         }
 
         [RelayCommand]
-        private void AddRoi()
+        private void AddRoi()               // 버튼으로 ROI 추가
         {
             // 버튼으로 추가 시 기본 위치(0,0)에 생성
             AddNewRoiFromDrag(50, 50, 200, 200);
         }
 
         [RelayCommand]
-        private void RemoveRoi()
+        private void RemoveRoi()            // 선택된 ROI 삭제
         {
             if (SelectedRoi != null)
             {
                 Rois.Remove(SelectedRoi);
                 SelectedRoi = Rois.FirstOrDefault();
             }
-        }
-
-        private string GetNextRoiId()
-        {
-            int max = 0;
-            foreach (var item in Rois)
-            {
-                var id = item?.Roi?.Id;
-                if (string.IsNullOrEmpty(id)) continue;
-
-                // 숫자 추출 (pm_01 -> 1)
-                var digits = new string(id.Where(char.IsDigit).ToArray());
-                if (int.TryParse(digits, out int n))
-                {
-                    if (n > max) max = n;
-                }
-            }
-            return $"pm_{max + 1:00}";
-        }
-
-        private string GetNextRoiName()
-        {
-            // ID와 동일한 로직으로 카운팅
-            int max = 0;
-            foreach (var item in Rois)
-            {
-                var name = item?.Roi?.Name;
-                if (string.IsNullOrEmpty(name)) continue;
-
-                var digits = new string(name.Where(char.IsDigit).ToArray());
-                if (int.TryParse(digits, out int n))
-                {
-                    if (n > max) max = n;
-                }
-            }
-            return $"Pattern ROI {max + 1}";
-        }
-
-        // ---------------------------------------------------------------------
-        // [4] 저장 및 닫기
-        // ---------------------------------------------------------------------
-        [RelayCommand]
-        private Task Save(Window window)
-        {
-            if (_currentInfo == null) return Task.CompletedTask;
-
-            JObject existingParams = _currentInfo.Parameters as JObject ?? new JObject();
-
-            // 1. 현재 ROI 리스트와 글로벌 설정 저장
-            var patternParams = new PatternParams
-            {
-                RoiList = Rois.ToList()
-                // 추후 GlobalBlurLevel 등도 여기에 추가
-            };
-
-            // 디버깅: ROI 리스트 상태 확인
-            Console.WriteLine($"[Save] ROI 개수: {Rois.Count}");
-            foreach (var roi in Rois)
-            {
-                Console.WriteLine($"[Save] ROI: {roi.Roi?.Name}, SearchRoi: {roi.SearchRoi?.Name}, TemplateRoi: {roi.TemplateRoi?.Name}");
-                if (roi.SearchRoi != null)
-                {
-                    Console.WriteLine($"[Save]   SearchRoi: {roi.SearchRoi.X},{roi.SearchRoi.Y} {roi.SearchRoi.W}x{roi.SearchRoi.H}");
-                }
-                if (roi.TemplateRoi != null)
-                {
-                    Console.WriteLine($"[Save]   TemplateRoi: {roi.TemplateRoi.X},{roi.TemplateRoi.Y} {roi.TemplateRoi.W}x{roi.TemplateRoi.H}");
-                }
-            }
-
-            var newJson = JObject.FromObject(patternParams);
-
-            // 디버깅: JSON 직렬화 결과 확인
-            Console.WriteLine("[Save] 직렬화된 JSON: " + newJson.ToString(Formatting.Indented));
-
-            // 2. 기존 데이터와 병합 (이미지 경로 등 유지)
-            existingParams.Merge(newJson, new JsonMergeSettings
-            {
-                MergeArrayHandling = MergeArrayHandling.Replace
-            });
-
-            _currentInfo.Parameters = existingParams;
-
-            Console.WriteLine("[Save] 최종 저장 JSON: " + _currentInfo.Parameters?.ToString(Formatting.Indented));
-
-            // TODO: 실제 DB 업데이트 호출 필요
-            // await _infoService.UpdateInfoAsync(_currentInfo); 
-
-            MessageBox.Show("설정이 저장되었습니다.");
-            WeakReferenceMessenger.Default.Send(new CloseWindowMessage(true));
-            return Task.CompletedTask;
-        }
-
-        [RelayCommand]
-        private void Close(Window window)
-        {
-            WeakReferenceMessenger.Default.Send(new CloseWindowMessage(false));
-        }
-
-        // [5] 테스트 실행 (Vision Engine 연동)
-        [RelayCommand]
-        private async Task Test()
-        {
-            // 결과 뷰 모드로 전환 (별도 창 대신 기존 창 내에서 전환)
-            await Application.Current.Dispatcher.InvokeAsync(() =>
-            {
-                _testExecutionHelper.EnterTestMode();
-            });
-        }
-
-        // ---------------------------------------------------------------------
-        // [Helpers] 이미지 로드 유틸
-        // ---------------------------------------------------------------------
-        private BitmapImage? LoadBitmapFromPath(string path)
-        {
-            try
-            {
-                var bmp = new BitmapImage();
-                bmp.BeginInit();
-                bmp.UriSource = new Uri(path, UriKind.Absolute);
-                bmp.CacheOption = BitmapCacheOption.OnLoad;
-                bmp.EndInit();
-                bmp.Freeze();
-                return bmp;
-            }
-            catch { return null; }
-        }
-
-        private BitmapImage? LoadBitmapFromBytes(byte[] bytes)
-        {
-            try
-            {
-                using (var ms = new MemoryStream(bytes))
-                {
-                    var bmp = new BitmapImage();
-                    bmp.BeginInit();
-                    bmp.StreamSource = ms;
-                    bmp.CacheOption = BitmapCacheOption.OnLoad;
-                    bmp.EndInit();
-                    bmp.Freeze();
-                    return bmp;
-                }
-            }
-            catch { return null; }
         }
     }
 }

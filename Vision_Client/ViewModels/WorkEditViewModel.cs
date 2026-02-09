@@ -54,59 +54,32 @@ namespace Vision_Client.ViewModels
         [ObservableProperty]
         private int _currentInspectionId;
 
-        /// <summary>
-        /// 작업 수정 화면에 표시할 기준 이미지 (서버에서 다운로드)
-        /// </summary>
         [ObservableProperty]
-        private BitmapSource? _referenceImage;
+        private BitmapSource? _referenceImage;                          // 작업 수정 화면에 표시할 기준 이미지 (서버에서 다운로드)
 
-        /// <summary>
-        /// 테스트 실행 결과 이미지 (검사 결과 표시용)
-        /// </summary>
         [ObservableProperty]
-        private BitmapSource? _resultImage;
+        private BitmapSource? _resultImage;                             // 테스트 실행 결과 이미지 (검사 결과 표시용)
 
-        /// <summary>
-        /// 최종 검사 결과 (OK/NG)
-        /// </summary>
         [ObservableProperty]
-        private string _testResult = "";
+        private string _testResult = "";                                // 최종 검사 결과 (OK/NG)
 
-        /// <summary>
-        /// 테스트 실행 중 여부
-        /// </summary>
         [ObservableProperty]
-        private bool _isTesting = false;
+        private bool _isTesting = false;                                // 테스트 실행 중 여부
 
-        /// <summary>
-        /// 테스트 로그 메시지
-        /// </summary>
         [ObservableProperty]
-        private ObservableCollection<string> _testLogs = new();
+        private ObservableCollection<string> _testLogs = new();         // 테스트 로그 메시지
 
-        /// <summary>
-        /// 테스트에 사용할 이미지 경로 (사용자가 선택하거나 촬영한 이미지)
-        /// </summary>
         [ObservableProperty]
-        private string? _testImagePath;
+        private string? _testImagePath;                                 // 테스트에 사용할 이미지 경로 (사용자가 선택하거나 촬영한 이미지)
 
-        /// <summary>
-        /// 테스트 이미지가 설정되었는지 여부
-        /// </summary>
         [ObservableProperty]
-        private bool _hasTestImage;
+        private bool _hasTestImage;                                     // 테스트 이미지가 설정되었는지 여부
 
-        /// <summary>
-        /// 테스트 이미지 파일명 (UI 표시용)
-        /// </summary>
         [ObservableProperty]
-        private string _testImageName = "";
+        private string _testImageName = "";                             // 테스트 이미지 파일명 (UI 표시용)
 
-        /// <summary>
-        /// 테스트용 이미지 (사용자가 불러오거나 촬영한 이미지)
-        /// </summary>
         [ObservableProperty]
-        private BitmapSource? _testImage;
+        private BitmapSource? _testImage;                               // 테스트용 이미지 (사용자가 불러오거나 촬영한 이미지)
 
         private ProductModel _currentModel;
         private Recipe _currentRecipe;
