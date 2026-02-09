@@ -42,47 +42,10 @@ namespace Vision_Client.ViewModels.InspectionSettings
             };
         }
 
-        // 기준 이미지 경로 찾기 (Pattern 검사는 템플릿 경로 필요)
-        private async Task<string?> GetTemplateImagePathAsync()
-        {
-            if (_currentInfo == null) return null;
-
-            try
-            {
-                Info? refImageStep = null;
-
-                // WorkList에서 찾기
-                if (_workList != null && _workList.Count > 0)
-                {
-                    refImageStep = _workList.FirstOrDefault(x => x.InspectionType == "image");
-                }
-
-                // DB에서 찾기
-                if (refImageStep == null)
-                {
-                    var allSteps = await _infoService.GetInfosByRecipeIdAsync(_currentInfo.RecipeId);
-                    refImageStep = allSteps?.FirstOrDefault(x => x.InspectionType == "image");
-                }
-
-                // 경로 추출
-                if (refImageStep?.Parameters is JObject obj)
-                {
-                    if (obj.TryGetValue("TemplateImagePath", StringComparison.OrdinalIgnoreCase, out var token))
-                        return token.ToString();
-                }
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"[Error] 템플릿 경로 탐색 실패: {ex.Message}");
-            }
-
-            return null;
-        }
-
         // 단일 검사 실행 (Pattern 검사)
         protected override async Task<InspectionService.InspectionResponse?> RunSingleInspection(string testImagePath)
         {
-            // 1. 기준 이미지 경로 찾기
+            // 1. 기준 이미지 경로 찾기 (Base의 공통 메서드 사용)
             string? templateImagePath = await GetTemplateImagePathAsync();
             if (string.IsNullOrWhiteSpace(templateImagePath))
             {

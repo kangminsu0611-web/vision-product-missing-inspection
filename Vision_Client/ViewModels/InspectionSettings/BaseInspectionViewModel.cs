@@ -400,6 +400,47 @@ namespace Vision_Client.ViewModels.InspectionSettings
         protected virtual void OnAfterSave(Info info) { }
 
         // ========== 6. 공통 헬퍼 (30줄 제거 × 4 = 120줄) ==========
+        
+        /// <summary>
+        /// 템플릿 이미지 경로 찾기 (Pattern, Sliding 등에서 사용)
+        /// - WorkList 또는 DB에서 "image" 타입 Info를 찾아 TemplateImagePath 추출
+        /// </summary>
+        protected async Task<string?> GetTemplateImagePathAsync()
+        {
+            if (_currentInfo == null) return null;
+
+            try
+            {
+                Info? refImageStep = null;
+
+                // 1. WorkList에서 찾기
+                if (_workList != null && _workList.Count > 0)
+                {
+                    refImageStep = _workList.FirstOrDefault(x => x.InspectionType == "image");
+                }
+
+                // 2. DB에서 찾기
+                if (refImageStep == null)
+                {
+                    var allSteps = await _infoService.GetInfosByRecipeIdAsync(_currentInfo.RecipeId);
+                    refImageStep = allSteps?.FirstOrDefault(x => x.InspectionType == "image");
+                }
+
+                // 3. 경로 추출
+                if (refImageStep?.Parameters is JObject obj)
+                {
+                    if (obj.TryGetValue("TemplateImagePath", StringComparison.OrdinalIgnoreCase, out var token))
+                        return token.ToString();
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[Base] 템플릿 경로 탐색 실패: {ex.Message}");
+            }
+
+            return null;
+        }
+        
         protected BitmapImage? LoadBitmapFromPath(string path)
         {
             try

@@ -109,7 +109,7 @@ namespace Vision_Client.ViewModels.InspectionSettings
 
         protected override async Task<InspectionResponse?> RunSingleInspection(string testImagePath)
         {
-            // 1. 템플릿 이미지 경로 찾기
+            // 1. 템플릿 이미지 경로 찾기 (Base의 공통 메서드 사용)
             string? templateImagePath = await GetTemplateImagePathAsync();
             if (string.IsNullOrWhiteSpace(templateImagePath))
             {
@@ -128,51 +128,9 @@ namespace Vision_Client.ViewModels.InspectionSettings
         // ========== 고유 메서드 (Sliding 전용) ==========
 
         /// <summary>
-        /// 템플릿 이미지 경로 찾기 (Sliding도 템플릿 필요)
-        /// </summary>
-        private async Task<string?> GetTemplateImagePathAsync()
-        {
-            if (_currentInfo == null) return null;
-
-            try
-            {
-                Info? refImageStep = null;
-
-                if (_workList != null && _workList.Count > 0)
-                {
-                    refImageStep = _workList.FirstOrDefault(x => x.InspectionType == "image");
-                }
-
-                if (refImageStep == null)
-                {
-                    var allSteps = await _infoService.GetInfosByRecipeIdAsync(_currentInfo.RecipeId);
-                    refImageStep = allSteps?.FirstOrDefault(x => x.InspectionType == "image");
-                }
-
-                if (refImageStep?.Parameters is JObject obj)
-                {
-                    if (obj.TryGetValue("TemplateImagePath", StringComparison.OrdinalIgnoreCase, out var token))
-                        return token.ToString();
-                }
-
-                if (_currentInfo?.Parameters is JObject selfObj)
-                {
-                    if (selfObj.TryGetValue("TemplateImagePath", StringComparison.OrdinalIgnoreCase, out var token))
-                        return token.ToString();
-                }
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"[Sliding] 템플릿 경로 탐색 실패: {ex.Message}");
-            }
-
-            return null;
-        }
-
-        /// <summary>
         /// 마우스 드래그로 검색 ROI 추가 (View에서 호출)
         /// </summary>
-        public void AddNewRoiFromDrag(int x, int y, int w, int h)
+        public void AddNewRoiFromDrag(int x, int y, int w, int h)  // ← AddOrUpdateRoiFromDrag에서 통일
         {
             if (w <= 0 || h <= 0) return;
             if (!IsEditingSearchRoi) return;
