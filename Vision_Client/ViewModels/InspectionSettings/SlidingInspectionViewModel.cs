@@ -130,7 +130,7 @@ namespace Vision_Client.ViewModels.InspectionSettings
         /// <summary>
         /// 마우스 드래그로 검색 ROI 추가 (View에서 호출)
         /// </summary>
-        public void AddNewRoiFromDrag(int x, int y, int w, int h)  // ← AddOrUpdateRoiFromDrag에서 통일
+        public override void AddNewRoiFromDrag(int x, int y, int w, int h)  // ← AddOrUpdateRoiFromDrag에서 통일
         {
             if (w <= 0 || h <= 0) return;
             if (!IsEditingSearchRoi) return;

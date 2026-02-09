@@ -237,7 +237,7 @@ namespace Vision_Client.ViewModels.InspectionSettings
         // ---------------------------------------------------------------------
 
         // 마우스 드래그로 ROI 추가 (View에서 호출)
-        public void AddNewRoiFromDrag(int x, int y, int w, int h)
+        public override void AddNewRoiFromDrag(int x, int y, int w, int h)
         {
             if (w <= 0 || h <= 0) return;
 

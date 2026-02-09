@@ -14,24 +14,13 @@ using Vision_Client.Helpers;
 using CommunityToolkit.Mvvm.Messaging;
 using Vision_Client.Common.Messages;
 using System.Collections.ObjectModel;
-using Vision_Client.Views.InspectionWindows;
 
 namespace Vision_Client.Views.InspectionWindows
 {
-    /// <summary>
-    /// 슬라이딩 윈도우 검사 설정 창
-    /// </summary>
     public partial class SlidingInspection : Window
     {
-        // 새 영역 그리기
-        private bool _isDragging;
-        private Point _startPoint;
-
-        // 검색 영역 이동
-        private bool _isMovingSearchRoi = false;
-        private Point _searchMoveStartMouse;
-        private Point _searchMoveStartPos;
-        private Point _searchRoiOriginalPos; // 검색 ROI 이동 시작 시점의 원래 위치
+        private RoiInteractionHelper.DragState _dragState = new();
+        private RoiInteractionHelper.MoveState _searchMoveState = new();
 
         // 패턴 영역 이동
         private bool _isMovingPatternRoi = false;
@@ -40,12 +29,7 @@ namespace Vision_Client.Views.InspectionWindows
 
         // 폴리곤 포인트 UI 요소 딕셔너리
         private System.Collections.Generic.Dictionary<PolygonPoint, Ellipse> _pointEllipses = new();
-        
-        // 점들 사이를 연결하는 선들 (점선)
         private System.Collections.Generic.List<Line> _polygonLines = new();
-        
-        // 실시간 마우스 연결선 (마지막 점과 마우스 포인트를 연결)
-        private Line? _previewLine = null;
 
         // 새 폴더 방식: 폴리곤 그리기 관련
         private bool _isDrawingPolygon = false;
@@ -60,7 +44,6 @@ namespace Vision_Client.Views.InspectionWindows
             _viewModel = viewModel;
             DataContext = viewModel;
 
-            // 창 닫기 메시지 수신
             WeakReferenceMessenger.Default.Register<CloseWindowMessage>(this, (r, m) =>
             {
                 if (m.Value.HasValue)
@@ -70,68 +53,41 @@ namespace Vision_Client.Views.InspectionWindows
                 }
             });
 
-            // ViewModel 속성 변경 감지
             _viewModel.PropertyChanged += ViewModel_PropertyChanged;
             
-            // CompletePatternPolygonCommand 실행 감지 (간단한 방법: IsEditingPatternRoi가 false로 변경될 때)
-            
-            // 초기 ROI 선택 시 포인트 표시
             if (_viewModel.SelectedRoi != null)
             {
                 UpdatePatternPoints();
             }
             
-            // 이미지 컨테이너 크기 변경 시 ROI 위치 업데이트
             ImageContainer.SizeChanged += ImageContainer_SizeChanged;
-            
-            // 이미지 로드 완료 시 ROI 위치 업데이트
             MainImage.Loaded += MainImage_Loaded;
         }
         
         private void ImageContainer_SizeChanged(object sender, SizeChangedEventArgs e)
-        {
-            // 이미지 컨테이너 크기가 변경되면 ROI 위치 업데이트
-            UpdateAllPatternPointPositions();
-        }
+            => UpdateAllPatternPointPositions();
         
         private void MainImage_Loaded(object sender, RoutedEventArgs e)
         {
-            // 이미지가 로드되면 ROI 위치 업데이트
             Dispatcher.BeginInvoke(new Action(() =>
             {
                 UpdateAllPatternPointPositions();
-                // 검색 ROI 위치도 강제로 업데이트하기 위해 Rois 컬렉션을 재설정하여 바인딩 갱신
-                if (_viewModel.Rois != null && _viewModel.Rois.Count > 0)
-                {
-                    // 컬렉션을 재설정하여 모든 바인딩 갱신
-                    var roisCopy = _viewModel.Rois.ToList();
-                    _viewModel.Rois.Clear();
-                    foreach (var roi in roisCopy)
-                    {
-                        _viewModel.Rois.Add(roi);
-                    }
-                }
+                RoiInteractionHelper.RefreshRois<SlidingInspectionViewModel, SlidingItem>(_viewModel);
             }), System.Windows.Threading.DispatcherPriority.Loaded);
         }
         
-        /// <summary>
-        /// 저장 버튼 클릭 시 점선을 실선으로 변경하고 마지막 점과 첫 번째 점을 연결
-        /// </summary>
         private void ConvertLinesToSolid()
         {
-            // 모든 폴리곤 선을 실선으로 변경
             foreach (var line in _polygonLines)
             {
-                line.StrokeDashArray = null; // 점선 제거 = 실선
+                line.StrokeDashArray = null;
             }
             
-            // 마지막 점과 첫 번째 점을 연결하는 선 추가 (폴리곤 닫기)
             if (_viewModel.SelectedRoi?.Roi?.PatternPolygonPoints != null)
             {
                 var points = _viewModel.SelectedRoi.Roi.PatternPolygonPoints;
                 if (points.Count >= 3)
                 {
-                    // 이미 닫는 선이 있는지 확인
                     bool hasClosingLine = false;
                     foreach (var line in _polygonLines)
                     {
@@ -173,16 +129,11 @@ namespace Vision_Client.Views.InspectionWindows
                             // 마지막 점과 첫 번째 점을 연결하는 실선 추가
                             var closingLine = new Line
                             {
-                                X1 = x1,
-                                Y1 = y1,
-                                X2 = x2,
-                                Y2 = y2,
-                                Stroke = Brushes.Red,
-                                StrokeThickness = 1,
+                                X1 = x1, Y1 = y1, X2 = x2, Y2 = y2,
+                                Stroke = Brushes.Red, StrokeThickness = 1,
                                 IsHitTestVisible = false,
                                 Tag = new { StartPoint = lastPoint, EndPoint = firstPoint }
                             };
-                            // 실선 (점선 없음)
                             
                             _polygonLines.Add(closingLine);
                             RoiCanvas.Children.Add(closingLine);
@@ -190,32 +141,18 @@ namespace Vision_Client.Views.InspectionWindows
                     }
                 }
             }
-            
-            // 미리보기 선 제거 (기존 점선 방식 제거됨)
         }
 
         private void ViewModel_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
         {
             if (e.PropertyName == nameof(_viewModel.DisplayImage))
             {
-                // 이미지가 로드되면 ROI 위치 업데이트
                 if (_viewModel.DisplayImage != null)
                 {
-                    // 이미지 로드 후 약간의 지연을 두고 ROI 위치 업데이트
                     Dispatcher.BeginInvoke(new Action(() =>
                     {
                         UpdateAllPatternPointPositions();
-                        // 검색 ROI 위치도 강제로 업데이트하기 위해 Rois 컬렉션을 재설정하여 바인딩 갱신
-                        if (_viewModel.Rois != null && _viewModel.Rois.Count > 0)
-                        {
-                            // 컬렉션을 재설정하여 모든 바인딩 갱신
-                            var roisCopy = _viewModel.Rois.ToList();
-                            _viewModel.Rois.Clear();
-                            foreach (var roi in roisCopy)
-                            {
-                                _viewModel.Rois.Add(roi);
-                            }
-                        }
+                        RoiInteractionHelper.RefreshRois<SlidingInspectionViewModel, SlidingItem>(_viewModel);
                     }), System.Windows.Threading.DispatcherPriority.Loaded);
                 }
             }
@@ -242,19 +179,16 @@ namespace Vision_Client.Views.InspectionWindows
                 }
                 else
                 {
-                    // 편집 모드 재진입 시 저장 상태가 아니면 점선으로 복원
                     if (_viewModel.SelectedRoi?.Roi?.IsPolygonSaved != true)
                     {
-                        UpdateAllPolygonLines(); // 모든 선을 다시 그리면서 점선으로 설정
+                        UpdateAllPolygonLines();
                     }
                 }
             }
             else if (e.PropertyName == nameof(_viewModel.IsPolygonMode))
             {
-                // 폴리곤 모드 변경 시
                 if (!_viewModel.IsPolygonMode)
                 {
-                    // 폴리곤 모드 종료 시 정리
                     ClearCurrentPolygon();
                 }
             }
@@ -319,9 +253,6 @@ namespace Vision_Client.Views.InspectionWindows
             }
         }
         
-        /// <summary>
-        /// 모든 폴리곤 선의 위치 업데이트
-        /// </summary>
         private void UpdateAllPolygonLines()
         {
             if (_viewModel.SelectedRoi?.Roi?.PatternPolygonPoints == null) return;
@@ -337,10 +268,8 @@ namespace Vision_Client.Views.InspectionWindows
             int searchX = _viewModel.SelectedRoi.Roi.SearchX;
             int searchY = _viewModel.SelectedRoi.Roi.SearchY;
             
-            // 모든 선을 제거하고 다시 생성
             ClearPolygonLines();
             
-            // 점들 사이를 연결하는 선 생성
             for (int i = 0; i < points.Count - 1; i++)
             {
                 var p1 = points[i];
@@ -359,17 +288,12 @@ namespace Vision_Client.Views.InspectionWindows
                 
                 var line = new Line
                 {
-                    X1 = x1,
-                    Y1 = y1,
-                    X2 = x2,
-                    Y2 = y2,
-                    Stroke = Brushes.Red,
-                    StrokeThickness = 1,
+                    X1 = x1, Y1 = y1, X2 = x2, Y2 = y2,
+                    Stroke = Brushes.Red, StrokeThickness = 1,
                     IsHitTestVisible = false,
                     Tag = new { StartPoint = p1, EndPoint = p2 }
                 };
                 
-                // 저장되지 않았으면 점선, 저장되었으면 실선
                 if (_viewModel.SelectedRoi?.Roi?.IsPolygonSaved != true)
                 {
                     line.StrokeDashArray = new DoubleCollection(new[] { 4.0, 2.0 });
@@ -398,16 +322,11 @@ namespace Vision_Client.Views.InspectionWindows
                 
                 var closingLine = new Line
                 {
-                    X1 = x1,
-                    Y1 = y1,
-                    X2 = x2,
-                    Y2 = y2,
-                    Stroke = Brushes.Red,
-                    StrokeThickness = 1,
+                    X1 = x1, Y1 = y1, X2 = x2, Y2 = y2,
+                    Stroke = Brushes.Red, StrokeThickness = 1,
                     IsHitTestVisible = false,
                     Tag = new { StartPoint = lastPoint, EndPoint = firstPoint }
                 };
-                // 실선 (저장된 상태이므로 점선 없음)
                 
                 _polygonLines.Add(closingLine);
                 RoiCanvas.Children.Add(closingLine);
@@ -418,15 +337,11 @@ namespace Vision_Client.Views.InspectionWindows
         {
             if (point == null) return;
 
-            // 작은 점 (4x4)
             var ellipse = new Ellipse
             {
-                Width = 4,
-                Height = 4,
-                Fill = Brushes.Red,
-                Stroke = Brushes.Red,
-                StrokeThickness = 1,
-                Cursor = Cursors.Hand,
+                Width = 4, Height = 4,
+                Fill = Brushes.Red, Stroke = Brushes.Red,
+                StrokeThickness = 1, Cursor = Cursors.Hand,
                 Tag = point
             };
 
@@ -439,19 +354,11 @@ namespace Vision_Client.Views.InspectionWindows
             ellipse.MouseRightButtonDown += PolygonPoint_MouseRightButtonDown;
 
             _pointEllipses[point] = ellipse;
-
             UpdatePatternPointPosition(point, grid);
-            
-            // RoiCanvas에 직접 추가
             RoiCanvas.Children.Add(grid);
-            
-            // 이전 점과 새 점을 연결하는 선 추가
             ConnectPointsWithLine();
         }
         
-        /// <summary>
-        /// 마지막 두 점을 연결하는 선 추가
-        /// </summary>
         private void ConnectPointsWithLine()
         {
             if (_viewModel.SelectedRoi?.Roi?.PatternPolygonPoints == null) return;
@@ -484,40 +391,18 @@ namespace Vision_Client.Views.InspectionWindows
                 Y1 = TransformRoiHelper.ToScreenY(absY1, info),
                 X2 = TransformRoiHelper.ToScreenX(absX2, info),
                 Y2 = TransformRoiHelper.ToScreenY(absY2, info),
-                Stroke = Brushes.Red,
-                StrokeThickness = 1,
+                Stroke = Brushes.Red, StrokeThickness = 1,
                 IsHitTestVisible = false,
-                Tag = new { StartPoint = prevPoint, EndPoint = lastPoint } // 나중에 위치 업데이트를 위해 태그 저장
+                Tag = new { StartPoint = prevPoint, EndPoint = lastPoint }
             };
             
-                // 저장되지 않았으면 점선, 저장되었으면 실선
-                if (_viewModel.SelectedRoi?.Roi?.IsPolygonSaved != true)
-                {
-                    line.StrokeDashArray = new DoubleCollection(new[] { 4.0, 2.0 });
-                }
+            if (_viewModel.SelectedRoi?.Roi?.IsPolygonSaved != true)
+            {
+                line.StrokeDashArray = new DoubleCollection(new[] { 4.0, 2.0 });
+            }
             
             _polygonLines.Add(line);
             RoiCanvas.Children.Add(line);
-        }
-
-        private Canvas FindRoiItemCanvas()
-        {
-            // RoiCanvas를 직접 사용
-            return RoiCanvas;
-        }
-
-        private T? FindVisualChild<T>(DependencyObject parent) where T : DependencyObject
-        {
-            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
-            {
-                var child = VisualTreeHelper.GetChild(parent, i);
-                if (child is T t)
-                    return t;
-                var childOfChild = FindVisualChild<T>(child);
-                if (childOfChild != null)
-                    return childOfChild;
-            }
-            return null;
         }
 
         private void RemovePatternPointEllipse(PolygonPoint point)
@@ -536,9 +421,6 @@ namespace Vision_Client.Views.InspectionWindows
             RemoveLinesConnectedToPoint(point);
         }
         
-        /// <summary>
-        /// 특정 점과 연결된 선들 제거
-        /// </summary>
         private void RemoveLinesConnectedToPoint(PolygonPoint point)
         {
             var linesToRemove = new List<Line>();
@@ -628,11 +510,11 @@ namespace Vision_Client.Views.InspectionWindows
         }
 
         // =============================================================
-        // [1] 캔버스 배경 이벤트: "새 영역 그리기" (Rubber-band 또는 폴리곤 포인트 추가)
+        // [1] 캔버스 배경 이벤트: "검색 ROI 그리기 or 폴리곤 포인트 추가"
         // =============================================================
         private void RoiCanvas_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
-            // 폴리곤 모드일 때는 폴리곤 그리기 (패턴 ROI 편집 모드에서만)
+            // 폴리곤 모드 (패턴 ROI 편집 모드에서만)
             if (_viewModel.IsEditingPatternRoi && _viewModel.IsPolygonMode)
             {
                 if (_viewModel.SelectedRoi == null || _viewModel.SelectedRoi.Roi == null)
@@ -717,32 +599,30 @@ namespace Vision_Client.Views.InspectionWindows
                 }
             }
 
-            // 검색 영역 편집 모드일 때는 배경 클릭만 처리
+            // 검색 영역 편집 모드 - 헬퍼 사용
             if (_viewModel.IsEditingSearchRoi)
             {
-                if (e.Source != RoiCanvas) return; // 배경 클릭만 처리
+                if (e.Source != RoiCanvas) return;
 
-                // 드래그 시작 - ROI는 드래그 완료 시 AddOrUpdateRoiFromDrag에서 생성됨
-                _isDragging = true;
-                _startPoint = e.GetPosition(RoiCanvas);
+                _dragState.IsDrawing = true;
+                _dragState.StartPoint = e.GetPosition(RoiCanvas);
+                RoiCanvas.CaptureMouse();
 
-                DragRect.Visibility = Visibility.Visible;
-                Canvas.SetLeft(DragRect, _startPoint.X);
-                Canvas.SetTop(DragRect, _startPoint.Y);
+                Canvas.SetLeft(DragRect, _dragState.StartPoint.X);
+                Canvas.SetTop(DragRect, _dragState.StartPoint.Y);
                 DragRect.Width = 0;
                 DragRect.Height = 0;
+                DragRect.Visibility = Visibility.Visible;
 
                 DragRect.Stroke = new SolidColorBrush(Color.FromRgb(0xFF, 0x98, 0x00));
                 DragRect.Fill = new SolidColorBrush(Color.FromArgb(0x22, 0xFF, 0x98, 0x00));
-
-                RoiCanvas.CaptureMouse();
                 e.Handled = true;
             }
         }
 
         private void RoiCanvas_MouseMove(object sender, MouseEventArgs e)
         {
-            // 폴리곤 모드에서는 마우스 이동 시 미리보기 선 표시
+            // 폴리곤 모드 미리보기
             if (_viewModel.IsEditingPatternRoi && _viewModel.IsPolygonMode && _isDrawingPolygon)
             {
                 var polygonMousePoint = e.GetPosition(RoiCanvas);
@@ -761,80 +641,28 @@ namespace Vision_Client.Views.InspectionWindows
                 return;
             }
             
-            // 검색 ROI 드래그 처리
-            if (!_isDragging) return;
-            if (!_viewModel.IsEditingSearchRoi) return; // 검색 영역 편집 모드일 때만
-
-            var currentPoint = e.GetPosition(RoiCanvas);
-
-            double x = Math.Min(_startPoint.X, currentPoint.X);
-            double y = Math.Min(_startPoint.Y, currentPoint.Y);
-            double width = Math.Abs(currentPoint.X - _startPoint.X);
-            double height = Math.Abs(currentPoint.Y - _startPoint.Y);
-
-            Canvas.SetLeft(DragRect, x);
-            Canvas.SetTop(DragRect, y);
-            DragRect.Width = width;
-            DragRect.Height = height;
+            // 검색 ROI 드래그 - 헬퍼 사용
+            RoiInteractionHelper.HandleCanvasMouseMove(DragRect, _dragState, e, RoiCanvas);
         }
 
         private void RoiCanvas_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
-        {
-            if (!_isDragging) return;
-            if (!_viewModel.IsEditingSearchRoi) return; // 검색 영역 편집 모드일 때만
-
-            _isDragging = false;
-            RoiCanvas.ReleaseMouseCapture();
-            DragRect.Visibility = Visibility.Collapsed;
-
-            double screenX = Canvas.GetLeft(DragRect);
-            double screenY = Canvas.GetTop(DragRect);
-            double screenW = DragRect.Width;
-            double screenH = DragRect.Height;
-
-            if (screenW < 10 || screenH < 10) return;
-
-            // [핵심] 화면 좌표 -> 이미지 좌표로 변환
-            var info = TransformRoiHelper.GetRenderInfo(MainImage, ImageContainer.ActualWidth, ImageContainer.ActualHeight);
-            if (!info.IsValid) return;
-
-            int realX = TransformRoiHelper.ToImageX(screenX, info);
-            int realY = TransformRoiHelper.ToImageY(screenY, info);
-            int realW = TransformRoiHelper.ToImageSize(screenW, info);
-            int realH = TransformRoiHelper.ToImageSize(screenH, info);
-
-            // 이미지 범위 벗어남 방지
-            var bmp = MainImage.Source as BitmapSource;
-            if (bmp != null)
-            {
-                if (realX < 0) realX = 0;
-                if (realY < 0) realY = 0;
-                if (realX + realW > bmp.PixelWidth) realW = bmp.PixelWidth - realX;
-                if (realY + realH > bmp.PixelHeight) realH = bmp.PixelHeight - realY;
-            }
-
-            if (realW > 0 && realH > 0)
-            {
-                _viewModel.AddNewRoiFromDrag(realX, realY, realW, realH);
-            }
-        }
+            => RoiInteractionHelper.HandleCanvasMouseUp<SlidingInspectionViewModel>(
+                RoiCanvas, DragRect, MainImage, ImageContainer, _dragState, _viewModel, e);
 
         // =============================================================
-        // [2] 검색 영역 이동
+        // [2] 검색 영역 이동 - 패턴 포인트도 함께 이동
         // =============================================================
         private void SearchRoi_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
-            // 패턴 영역 편집 모드일 때는 검색 ROI 이동 비활성화
             if (_viewModel.IsEditingPatternRoi) return;
 
             var element = sender as FrameworkElement;
             if (element?.DataContext is SlidingItem item && _viewModel != null)
             {
                 _viewModel.SelectedRoi = item;
-                _isMovingSearchRoi = true;
-                _searchMoveStartMouse = e.GetPosition(MainImage);
-                _searchMoveStartPos = new Point(item.Roi.SearchX, item.Roi.SearchY);
-                _searchRoiOriginalPos = new Point(item.Roi.SearchX, item.Roi.SearchY); // 원래 위치 저장
+                _searchMoveState.IsMoving = true;
+                _searchMoveState.MouseStart = e.GetPosition(MainImage);
+                _searchMoveState.RoiStart = new Point(item.Roi.SearchX, item.Roi.SearchY);
                 element.CaptureMouse();
                 e.Handled = true;
             }
@@ -842,8 +670,7 @@ namespace Vision_Client.Views.InspectionWindows
 
         private void SearchRoi_MouseMove(object sender, MouseEventArgs e)
         {
-            if (!_isMovingSearchRoi) return;
-            // 패턴 영역 편집 모드일 때는 검색 ROI 이동 비활성화
+            if (!_searchMoveState.IsMoving) return;
             if (_viewModel.IsEditingPatternRoi) return;
 
             var element = sender as FrameworkElement;
@@ -856,15 +683,15 @@ namespace Vision_Client.Views.InspectionWindows
 
             // 마우스 이동 거리 계산
             Point current = e.GetPosition(MainImage);
-            double diffScreenX = current.X - _searchMoveStartMouse.X;
-            double diffScreenY = current.Y - _searchMoveStartMouse.Y;
+            double diffScreenX = current.X - _searchMoveState.MouseStart.X;
+            double diffScreenY = current.Y - _searchMoveState.MouseStart.Y;
 
             // 화면 이동량을 이미지 이동량으로 변환
             int diffRealX = (int)(diffScreenX / info.Scale);
             int diffRealY = (int)(diffScreenY / info.Scale);
 
-            int newX = (int)_searchMoveStartPos.X + diffRealX;
-            int newY = (int)_searchMoveStartPos.Y + diffRealY;
+            int newX = (int)_searchMoveState.RoiStart.X + diffRealX;
+            int newY = (int)_searchMoveState.RoiStart.Y + diffRealY;
 
             if (newX < 0) newX = 0;
             if (newY < 0) newY = 0;
@@ -877,7 +704,7 @@ namespace Vision_Client.Views.InspectionWindows
             item.Roi.SearchX = newX;
             item.Roi.SearchY = newY;
 
-            // 패턴 ROI 점들도 같은 거리만큼 이동 (검색 ROI와 함께 이동)
+            // 패턴 폴리곤 포인트도 함께 이동
             if (item.Roi.PatternPolygonPoints != null && item.Roi.PatternPolygonPoints.Count > 0)
             {
                 // 이동 거리 계산
@@ -901,9 +728,9 @@ namespace Vision_Client.Views.InspectionWindows
 
         private void SearchRoi_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
         {
-            if (_isMovingSearchRoi)
+            if (_searchMoveState.IsMoving)
             {
-                _isMovingSearchRoi = false;
+                _searchMoveState.IsMoving = false;
                 (sender as FrameworkElement)?.ReleaseMouseCapture();
             }
         }
@@ -1016,7 +843,6 @@ namespace Vision_Client.Views.InspectionWindows
             }
         }
 
-
         private void PolygonPoint_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
         {
             if (_isMovingPatternRoi)
@@ -1084,16 +910,16 @@ namespace Vision_Client.Views.InspectionWindows
         
         private void RoiCanvas_MouseLeave(object sender, MouseEventArgs e)
         {
-            // 폴리곤 모드에서 마우스가 캔버스 밖으로 나가면 처리할 필요 없음 (새 폴더 방식에서는 미리보기가 폴리곤 Shape 내부에서 처리됨)
+            // 폴리곤 모드 마우스 이탈 처리 (필요시 구현)
         }
         
         private void RoiCanvas_MouseEnter(object sender, MouseEventArgs e)
         {
-            // 폴리곤 모드에서 마우스가 캔버스로 들어오면 처리할 필요 없음 (새 폴더 방식에서는 미리보기가 폴리곤 Shape 내부에서 처리됨)
+            // 폴리곤 모드 마우스 진입 처리 (필요시 구현)
         }
 
         // =============================================================
-        // [7] 새 폴더 방식: 폴리곤 그리기 관련 메서드
+        // [7] 폴리곤 그리기 관련 메서드
         // =============================================================
         private void ClearCurrentPolygon()
         {
@@ -1240,49 +1066,33 @@ namespace Vision_Client.Views.InspectionWindows
             }
             else
             {
-                // 기존 방식: 저장된 폴리곤 취소
                 _viewModel.CancelPatternPolygonCommand.Execute(null);
             }
         }
 
-        // 결과 뷰 모드에서 사용할 버튼 이벤트 핸들러 (제네릭 헬퍼 사용)
+        // =============================================================
+        // [8] 결과 뷰 모드 버튼 이벤트 핸들러
+        // =============================================================
         private async void CaptureCameraButton_Click(object sender, RoutedEventArgs e)
-        {
-            await TestExecutionViewHelper.HandleCaptureCameraAsync(_viewModel);
-        }
+            => await TestExecutionViewHelper.HandleCaptureCameraAsync(_viewModel);
 
         private void OpenFolderButton_Click(object sender, RoutedEventArgs e)
-        {
-            TestExecutionViewHelper.HandleOpenFolder(_viewModel);
-        }
+            => TestExecutionViewHelper.HandleOpenFolder(_viewModel);
 
-        // 검사 실행 버튼 이벤트 핸들러
         private async void RunInspectionButton_Click(object sender, RoutedEventArgs e)
-        {
-            await TestExecutionViewHelper.HandleRunInspection(_viewModel);
-        }
+            => await TestExecutionViewHelper.HandleRunInspection(_viewModel);
 
-        // 이미지 네비게이션 버튼 이벤트 핸들러 (결과 뷰 모드일 때는 결과 이미지, 아니면 원본 이미지)
         private void PreviousImageButton_Click(object sender, RoutedEventArgs e)
-        {
-            TestExecutionViewHelper.HandlePreviousImage(_viewModel);
-        }
+            => TestExecutionViewHelper.HandlePreviousImage(_viewModel);
 
         private void NextImageButton_Click(object sender, RoutedEventArgs e)
-        {
-            TestExecutionViewHelper.HandleNextImage(_viewModel);
-        }
+            => TestExecutionViewHelper.HandleNextImage(_viewModel);
 
-        // 이미지 삭제 버튼 이벤트 핸들러
         private void DeleteSelectedImageButton_Click(object sender, RoutedEventArgs e)
-        {
-            TestExecutionViewHelper.HandleDeleteSelectedImage(_viewModel);
-        }
+            => TestExecutionViewHelper.HandleDeleteSelectedImage(_viewModel);
 
         private void DeleteAllImagesButton_Click(object sender, RoutedEventArgs e)
-        {
-            TestExecutionViewHelper.HandleDeleteAllImages(_viewModel);
-        }
+            => TestExecutionViewHelper.HandleDeleteAllImages(_viewModel);
 
         protected override void OnClosed(EventArgs e)
         {
@@ -1294,7 +1104,6 @@ namespace Vision_Client.Views.InspectionWindows
                 {
                     _viewModel.PropertyChanged -= ViewModel_PropertyChanged;
                 }
-                // 포인트 이벤트 구독 해제
                 if (_viewModel?.SelectedRoi?.Roi?.PatternPolygonPoints != null)
                 {
                     _viewModel.SelectedRoi.Roi.PatternPolygonPoints.CollectionChanged -= PatternPoints_CollectionChanged;

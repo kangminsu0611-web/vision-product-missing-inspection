@@ -20,9 +20,10 @@ using static Vision_Client.Services.InspectionService;
 
 namespace Vision_Client.ViewModels.InspectionSettings
 {
-    public abstract partial class BaseInspectionViewModel<TItem, TParams> : ObservableObject, ITestExecutionViewModel
+    public abstract partial class BaseInspectionViewModel<TItem, TParams> : ObservableObject, ITestExecutionViewModel, IRoiDraggable
         where TItem : ObservableObject, new()
         where TParams : class, new()
+
     {
         // ========== 1. 공통 필드 (20줄 제거 × 4 = 80줄) ==========
         protected Info? _currentInfo;
@@ -43,7 +44,7 @@ namespace Vision_Client.ViewModels.InspectionSettings
 
         public string TotalRoisCount => $"Total: {Rois.Count}";
 
-
+        public abstract void AddNewRoiFromDrag(int x, int y, int w, int h);
 
         // TestExecutionHelper 위임 (모든 자식이 공통으로 사용)
         public bool IsResultViewMode
