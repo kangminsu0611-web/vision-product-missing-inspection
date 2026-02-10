@@ -1,43 +1,43 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
+using Microsoft.Win32;
+using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.IO;
 using System.Linq;
+using System.Net.Http;
 using System.Security.Cryptography.Pkcs;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
-using Vision_Client.Common.Messages;
 using System.Windows.Data;
+using System.Windows.Media.Imaging;
+using Vision_Client.Common;
+using Vision_Client.Common.Messages;
+using Vision_Client.Helpers;
 using Vision_Client.Models;
+using Vision_Client.Models.Domain;
+using Vision_Client.Models.Inspection.Brightness;
+using Vision_Client.Models.Inspection.Others;
+using Vision_Client.Models.Inspection.Pattern;
+using Vision_Client.Models.Inspection.Saturation;
 using Vision_Client.Services;
 using Vision_Client.ViewModels.InspectionSettings;
 using Vision_Client.Views.InspectionWindows;
-using System.Windows.Media.Imaging;
-using System.IO;
-using System.Net.Http;
-using Newtonsoft.Json;
-using Vision_Client.Common;
-using Microsoft.Win32;
 using Vision_Client.Views.Windows.InspectionWindows;
-using Vision_Client.Models.Domain;
-using Vision_Client.Models.Inspection.Brightness;
-using Vision_Client.Models.Inspection.Pattern;
-using Vision_Client.Models.Inspection.Saturation;
-using Vision_Client.Models.Inspection.Others;
 
 namespace Vision_Client.ViewModels
 {
     public partial class WorkEditViewModel : ObservableObject
     {
-        
+        // ========== 서비스 ==========
         private readonly InfoService _infoService = new InfoService();
         private readonly ImageUploadService _imageUploadService = new ImageUploadService();
-        private readonly InspectionService _inspectionService = new InspectionService();
 
         // ========== 1. 검사 순서 관리 ==========
         [ObservableProperty] private ObservableCollection<Info> _workList = new();
@@ -56,25 +56,50 @@ namespace Vision_Client.ViewModels
 
         // ========== 4. 이미지 관리 ==========
         [ObservableProperty] private BitmapSource? _referenceImage;     // 작업 수정 화면에 표시할 기준 이미지 (서버에서 다운로드)
-        [ObservableProperty] private BitmapSource? _testImage;          // 테스트용 이미지 (사용자가 불러오거나 촬영한 이미지)
-        [ObservableProperty] private BitmapSource? _resultImage;        // 검사 결과 이미지 (테스트 실행 후 표시)
-
-        // ========== 5. 테스트 실행 ==========
-        [ObservableProperty] private bool _isTesting = false;           // 테스트 실행 중 여부
-        [ObservableProperty] private string _testResult = "";           // 최종 검사 결과 (OK/NG)
-        [ObservableProperty] private ObservableCollection<string> _testLogs = new();         // 테스트 로그 메시지
-
-
-        [ObservableProperty] private string _testImageName = "";        // 테스트 이미지 파일명 (UI 표시용)
-        [ObservableProperty] private string? _testImagePath;            // 테스트에 사용할 이미지 경로 (사용자가 선택하거나 촬영한 이미지)
-        [ObservableProperty] private bool _hasTestImage;                // 테스트 이미지가 설정되었는지 여부
         [ObservableProperty] private int _currentInspectionId;          // 현재 검사 ID (서버에서 부여된 최대 ID 기준으로 새 검사 항목에 할당)
+
+        // ========== 5. 테스트 실행 Helper ==========
+        private readonly WorkEditTestHelper _testHelper = new WorkEditTestHelper();
+
+        // TestHelper 속성 (바인딩용)
+        public BitmapSource? TestImage => _testHelper.TestImage;
+        public BitmapSource? ResultImage => _testHelper.ResultImage;
+        public bool IsTesting => _testHelper.IsTesting;
+        public string TestResult => _testHelper.TestResult;
+        public ObservableCollection<string> TestLogs => _testHelper.TestLogs;
+        public string TestImageName => _testHelper.TestImageName;
+        public string? TestImagePath
+        {
+            get => _testHelper.TestImagePath;
+            set => _testHelper.TestImagePath = value;
+        }
+        public bool HasTestImage => _testHelper.HasTestImage;
 
         public WorkEditViewModel()
         {
             SelectedCamera = "CAM 01";
             _workListView = CollectionViewSource.GetDefaultView(WorkList);
             _workListView.Filter = CameraFilter;
+
+            // TestHelper PropertyChanged 이벤트 전달 (바인딩 업데이트)
+            _testHelper.PropertyChanged += (s, e) =>
+            {
+                // TestHelper의 속성 변경을 WorkEditViewModel에 전파
+                if (e.PropertyName == nameof(WorkEditTestHelper.TestImage))
+                    OnPropertyChanged(nameof(TestImage));
+                else if (e.PropertyName == nameof(WorkEditTestHelper.ResultImage))
+                    OnPropertyChanged(nameof(ResultImage));
+                else if (e.PropertyName == nameof(WorkEditTestHelper.IsTesting))
+                    OnPropertyChanged(nameof(IsTesting));
+                else if (e.PropertyName == nameof(WorkEditTestHelper.TestResult))
+                    OnPropertyChanged(nameof(TestResult));
+                else if (e.PropertyName == nameof(WorkEditTestHelper.TestImageName))
+                    OnPropertyChanged(nameof(TestImageName));
+                else if (e.PropertyName == nameof(WorkEditTestHelper.TestImagePath))
+                    OnPropertyChanged(nameof(TestImagePath));
+                else if (e.PropertyName == nameof(WorkEditTestHelper.HasTestImage))
+                    OnPropertyChanged(nameof(HasTestImage));
+            };
         }
 
         partial void OnSelectedCameraChanged(string value)
@@ -684,343 +709,45 @@ namespace Vision_Client.ViewModels
             };
         }
 
-
-
-
-
-
-
-
-
-        partial void OnTestImagePathChanged(string? value)
-        {
-            HasTestImage = !string.IsNullOrWhiteSpace(value);
-            TestImageName = HasTestImage ? Path.GetFileName(value) : "";
-        }
+        // ========== 테스트 실행 명령 (Helper 위임) ==========
 
         /// <summary>
-        /// 파일에서 테스트 이미지 불러오기
+        /// 파일에서 테스트 이미지 불러오기 (Helper 위임)
         /// </summary>
         [RelayCommand]
         private void LoadTestImage()
         {
-            try
-            {
-                var dialog = new OpenFileDialog
-                {
-                    Title = "테스트 이미지 선택",
-                    Filter = "이미지 파일|*.jpg;*.jpeg;*.png;*.bmp|모든 파일|*.*",
-                    InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyPictures)
-                };
-
-                if (dialog.ShowDialog() == true)
-                {
-                    TestImagePath = dialog.FileName;
-
-                    // 이미지 로드하여 미리보기
-                    var bitmap = new BitmapImage();
-                    bitmap.BeginInit();
-                    bitmap.UriSource = new Uri(TestImagePath, UriKind.Absolute);
-                    bitmap.CacheOption = BitmapCacheOption.OnLoad;
-                    bitmap.EndInit();
-                    bitmap.Freeze();
-
-                    TestImage = bitmap;
-                    ResultImage = null; // 기존 결과 이미지 초기화
-                    TestResult = ""; // 결과 초기화
-
-                    AddTestLog($"테스트 이미지 로드: {TestImageName}");
-                }
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"이미지 로드 실패: {ex.Message}", "오류", MessageBoxButton.OK, MessageBoxImage.Error);
-                AddTestLog($"[오류] 이미지 로드 실패: {ex.Message}");
-            }
+            _testHelper.LoadTestImageCommand.Execute(null);
         }
 
         /// <summary>
-        /// 카메라로 테스트 이미지 촬영
+        /// 카메라로 테스트 이미지 촬영 (Helper 위임)
         /// </summary>
         [RelayCommand]
         private async Task CaptureTestImage()
         {
-            try
-            {
-                var cameraService = MainViewModel.SharedCameraService;
-                if (cameraService == null || !cameraService.IsConnected)
-                {
-                    MessageBox.Show("카메라가 연결되어 있지 않습니다.", "오류", MessageBoxButton.OK, MessageBoxImage.Error);
-                    AddTestLog("[오류] 카메라 연결 안됨");
-                    return;
-                }
-
-                AddTestLog("카메라 촬영 중...");
-
-                // TaskCompletionSource를 사용하여 비동기 촬영 대기
-                var tcs = new TaskCompletionSource<BitmapSource?>();
-                
-                void OnFrameCaptured(object? sender, VisionSystem.Models.Frame.VisionFrame frame)
-                {
-                    try
-                    {
-                        if (frame?.DisplayImage != null)
-                        {
-                            // UI 스레드에서 Freeze 처리
-                            Application.Current.Dispatcher.Invoke(() =>
-                            {
-                                if (frame.DisplayImage.CanFreeze && !frame.DisplayImage.IsFrozen)
-                                {
-                                    frame.DisplayImage.Freeze();
-                                }
-                                tcs.TrySetResult(frame.DisplayImage);
-                            });
-                        }
-                        else
-                        {
-                            tcs.TrySetResult(null);
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        tcs.TrySetException(ex);
-                    }
-                }
-
-                // 이벤트 구독
-                cameraService.FrameCaptured += OnFrameCaptured;
-
-                try
-                {
-                    // 촬영 트리거
-                    await cameraService.TriggerOnceAsync();
-
-                    // 타임아웃 5초
-                    var capturedImage = await Task.WhenAny(tcs.Task, Task.Delay(5000)) == tcs.Task 
-                        ? await tcs.Task 
-                        : null;
-
-                    if (capturedImage == null)
-                    {
-                        MessageBox.Show("카메라 촬영에 실패했거나 타임아웃되었습니다.", "오류", MessageBoxButton.OK, MessageBoxImage.Error);
-                        AddTestLog("[오류] 카메라 촬영 실패/타임아웃");
-                        return;
-                    }
-
-                    // 임시 파일로 저장
-                    string tempFolder = Path.Combine(Path.GetTempPath(), "VisionTest");
-                    Directory.CreateDirectory(tempFolder);
-                    string tempFileName = $"test_{DateTime.Now:yyyyMMdd_HHmmss}.png";
-                    string tempFilePath = Path.Combine(tempFolder, tempFileName);
-
-                    // BitmapSource를 파일로 저장
-                    using (var fileStream = new FileStream(tempFilePath, FileMode.Create))
-                    {
-                        var encoder = new PngBitmapEncoder();
-                        encoder.Frames.Add(BitmapFrame.Create(capturedImage));
-                        encoder.Save(fileStream);
-                    }
-
-                    TestImagePath = tempFilePath;
-                    TestImage = capturedImage;
-                    ResultImage = null; // 기존 결과 이미지 초기화
-                    TestResult = ""; // 결과 초기화
-
-                    AddTestLog($"카메라 촬영 완료: {TestImageName}");
-                }
-                finally
-                {
-                    // 이벤트 구독 해제
-                    cameraService.FrameCaptured -= OnFrameCaptured;
-                }
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"카메라 촬영 실패: {ex.Message}", "오류", MessageBoxButton.OK, MessageBoxImage.Error);
-                AddTestLog($"[오류] 카메라 촬영 실패: {ex.Message}");
-            }
+            await _testHelper.CaptureTestImageCommand.ExecuteAsync(null);
         }
 
-        private readonly RunService _runService = new RunService();
-
         /// <summary>
-        /// 전체 테스트 실행 (RunService를 통해 백엔드에서 Pattern + Brightness 검사 실행)
+        /// 전체 테스트 실행 (Helper 위임)
         /// </summary>
         [RelayCommand]
         private async Task RunFullTest()
         {
-            if (IsTesting)
-            {
-                MessageBox.Show("이미 테스트가 실행 중입니다.", "알림", MessageBoxButton.OK, MessageBoxImage.Information);
-                return;
-            }
-
             if (_currentRecipe == null)
             {
-                MessageBox.Show("레시피 정보가 없습니다.", "오류", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show("레시피 정보가 없습니다.", "오류", 
+                    MessageBoxButton.OK, MessageBoxImage.Error);
                 return;
             }
 
-            try
-            {
-                IsTesting = true;
-                TestLogs.Clear();
-                AddTestLog("=== 전체 테스트 시작 ===");
-
-                // 1. 테스트 이미지 경로 결정 (사용자가 선택한 이미지 우선, 없으면 기준 이미지 사용)
-                string testImagePath;
-
-                if (!string.IsNullOrWhiteSpace(TestImagePath) && File.Exists(TestImagePath))
-                {
-                    // 사용자가 선택하거나 촬영한 테스트 이미지 사용
-                    testImagePath = TestImagePath;
-                    AddTestLog($"사용자 테스트 이미지 사용: {Path.GetFileName(testImagePath)}");
-                }
-                else
-                {
-                    // 기준 이미지를 테스트 이미지로 사용 (로컬 경로 우선)
-                    var imageInfo = WorkList.FirstOrDefault(i => i.InspectionType == "image");
-                    if (imageInfo == null)
-                    {
-                        MessageBox.Show("테스트 이미지를 선택하거나 기준 이미지를 설정해주세요.", "오류", MessageBoxButton.OK, MessageBoxImage.Error);
-                        AddTestLog("[오류] 테스트 이미지가 없습니다.");
-                        return;
-                    }
-
-                    var refParams = imageInfo.GetParams<ReferenceImageParams>();
-                    
-                    // 로컬 경로 우선 확인
-                    if (!string.IsNullOrWhiteSpace(refParams?.TemplateImageLocalPath) && 
-                        File.Exists(refParams.TemplateImageLocalPath))
-                    {
-                        // 로컬 기준 이미지를 서버에 업로드하여 백엔드가 찾을 수 있도록 함
-                        AddTestLog("로컬 기준 이미지 서버 업로드 중...");
-                        var uploadResult = await _imageUploadService.UploadReferenceImageAsync(
-                            refParams.TemplateImageLocalPath, 
-                            CurrentModelName, 
-                            CurrentRecipeName);
-                        
-                        if (uploadResult != null && uploadResult.Success && !string.IsNullOrWhiteSpace(uploadResult.FilePath))
-                        {
-                            // 업로드된 서버 경로를 임시로 TemplateImagePath에 저장 (DB에는 저장하지 않음)
-                            refParams.TemplateImagePath = uploadResult.FilePath;
-                            imageInfo.SetParams(refParams);
-                            testImagePath = refParams.TemplateImageLocalPath; // 테스트 이미지는 로컬 경로 사용
-                            AddTestLog($"로컬 기준 이미지 업로드 완료: {Path.GetFileName(uploadResult.Filename)}");
-                            AddTestLog($"로컬 기준 이미지를 테스트 이미지로 사용: {Path.GetFileName(testImagePath)}");
-                        }
-                        else
-                        {
-                            MessageBox.Show("기준 이미지 업로드에 실패했습니다.", "오류", MessageBoxButton.OK, MessageBoxImage.Error);
-                            AddTestLog("[오류] 기준 이미지 업로드 실패");
-                            return;
-                        }
-                    }
-                    else if (!string.IsNullOrWhiteSpace(refParams?.TemplateImagePath))
-                    {
-                        // 로컬 경로가 없으면 서버 경로 사용
-                        testImagePath = refParams.TemplateImagePath;
-                        AddTestLog($"서버 기준 이미지를 테스트 이미지로 사용: {Path.GetFileName(testImagePath)}");
-                    }
-                    else
-                    {
-                        MessageBox.Show("테스트 이미지를 선택하거나 기준 이미지 경로를 설정해주세요.", "오류", MessageBoxButton.OK, MessageBoxImage.Error);
-                        AddTestLog("[오류] 기준 이미지 경로가 설정되지 않았습니다.");
-                        return;
-                    }
-                }
-
-                // 2. 테스트 이미지가 로컬 파일인 경우 서버에 업로드
-                string serverTestImagePath = testImagePath;
-
-                if (File.Exists(testImagePath))
-                {
-                    AddTestLog("테스트 이미지 서버 업로드 중...");
-                    var uploadResult = await _imageUploadService.UploadImageAsync(testImagePath);
-                    if (uploadResult != null && uploadResult.Success)
-                    {
-                        serverTestImagePath = uploadResult.FilePath;
-                        AddTestLog($"업로드 완료: {uploadResult.Filename}");
-                    }
-                    else
-                    {
-                        AddTestLog("[경고] 이미지 업로드 실패, 로컬 경로로 시도합니다.");
-                    }
-                }
-
-                // 3. 백엔드 검사 실행 API 호출 (RunService 사용, testOnly=true로 DB 저장/통계 스킵)
-                AddTestLog("백엔드 검사 API 호출 중... (테스트 모드)");
-                var runResult = await _runService.RunInspectionAsync(_currentRecipe.Id, serverTestImagePath, testOnly: true);
-
-                if (runResult == null)
-                {
-                    AddTestLog("[오류] 검사 실행 결과가 null입니다.");
-                    MessageBox.Show("검사 실행에 실패했습니다.", "오류", MessageBoxButton.OK, MessageBoxImage.Error);
-                    return;
-                }
-
-                // 4. 백엔드 실행 로그 표시
-                if (runResult.ExecutionLogs != null)
-                {
-                    foreach (var log in runResult.ExecutionLogs)
-                    {
-                        AddTestLog($"[Backend] {log}");
-                    }
-                }
-
-                // 5. 최종 결과 표시
-                string finalResult = runResult.OverallResult == true ? "OK" : "NG";
-                TestResult = finalResult;
-                AddTestLog($"=== 최종 결과: {finalResult} ===");
-
-                // 6. 결과 이미지 표시 (백엔드에서 base64로 반환)
-                if (!string.IsNullOrWhiteSpace(runResult.ResultImageData))
-                {
-                    AddTestLog("결과 이미지 로드 중...");
-                    try
-                    {
-                        byte[] imageBytes = Convert.FromBase64String(runResult.ResultImageData);
-                        using (var ms = new MemoryStream(imageBytes))
-                        {
-                            var bitmap = new BitmapImage();
-                            bitmap.BeginInit();
-                            bitmap.CacheOption = BitmapCacheOption.OnLoad;
-                            bitmap.StreamSource = ms;
-                            bitmap.EndInit();
-                            bitmap.Freeze();
-                            ResultImage = bitmap;
-                        }
-                        AddTestLog("결과 이미지 로드 완료");
-                    }
-                    catch (Exception imgEx)
-                    {
-                        AddTestLog($"[경고] 결과 이미지 로드 실패: {imgEx.Message}");
-                    }
-                }
-                else
-                {
-                    AddTestLog("[경고] 결과 이미지 데이터가 없습니다.");
-                }
-
-                MessageBox.Show($"테스트 완료!\n\n최종 결과: {finalResult}", "테스트 완료", MessageBoxButton.OK, 
-                    finalResult == "OK" ? MessageBoxImage.Information : MessageBoxImage.Warning);
-            }
-            catch (Exception ex)
-            {
-                AddTestLog($"[오류] {ex.Message}");
-                MessageBox.Show($"테스트 실행 중 오류가 발생했습니다:\n{ex.Message}", "오류", MessageBoxButton.OK, MessageBoxImage.Error);
-            }
-            finally
-            {
-                IsTesting = false;
-            }
-        }
-
-        private void AddTestLog(string message)
-        {
-            string timestamp = DateTime.Now.ToString("HH:mm:ss");
-            TestLogs.Add($"[{timestamp}] {message}");
-            System.Diagnostics.Debug.WriteLine($"[TEST] {message}");
+            await _testHelper.RunFullTestAsync(
+                recipe: _currentRecipe,
+                workList: WorkList,
+                currentModelName: CurrentModelName,
+                currentRecipeName: CurrentRecipeName
+            );
         }
     }
 }

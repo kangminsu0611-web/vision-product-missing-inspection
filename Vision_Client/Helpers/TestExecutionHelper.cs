@@ -20,36 +20,18 @@ namespace Vision_Client.Helpers
     {
         private readonly ImageUploadService _imageUploadService = new ImageUploadService();
 
-        // 뷰 모드: Settings(설정) 또는 Results(결과)
-        [ObservableProperty]
-        private bool _isResultViewMode = false;
+        // ========== 역할 1: 상태 관리 ==========
+        [ObservableProperty] private bool _isResultViewMode = false;                    // 뷰 모드
+        [ObservableProperty] private ObservableCollection<ImageItem> _imageList;        // 이미지 리스트
+        [ObservableProperty] private ImageItem? _selectedImageItem;                     // 선택된 이미지
+        [ObservableProperty] private BitmapSource? _currentDisplayImage;                // 현재 이미지
+        [ObservableProperty] private bool _isInspectionRunning = false;                 // 검사 중 상태
+        [ObservableProperty] private ObservableCollection<BitmapSource> _resultImages;  // 결과 이미지
+        [ObservableProperty] private int _currentResultImageIndex = -1;                 // 결과 인덱스
 
-        // 이미지 리스트 (폴더 열기 또는 카메라 취득으로 추가된 이미지들)
-        [ObservableProperty]
-        private ObservableCollection<ImageItem> _imageList = new();
 
-        [ObservableProperty]
-        private ImageItem? _selectedImageItem;
-
-        // 결과 뷰에 표시할 현재 이미지
-        [ObservableProperty]
-        private BitmapSource? _currentDisplayImage;
-
-        // 검사 실행 중 상태
-        [ObservableProperty]
-        private bool _isInspectionRunning = false;
-
-        // 검사 결과 이미지 목록
-        [ObservableProperty]
-        private ObservableCollection<BitmapSource> _resultImages = new();
-
-        // 현재 표시 중인 결과 이미지 인덱스
-        [ObservableProperty]
-        private int _currentResultImageIndex = -1;
-
-        /// <summary>
-        /// 테스트 실행 모드 진입
-        /// </summary>
+        // ========== 역할 2: 모드 전환 ==========
+        // 테스트 실행 모드 진입
         public void EnterTestMode()
         {
             Application.Current.Dispatcher.Invoke(() =>
@@ -58,9 +40,7 @@ namespace Vision_Client.Helpers
             });
         }
 
-        /// <summary>
-        /// 설정 모드로 복귀 (데이터 초기화)
-        /// </summary>
+        // 설정 모드로 복귀 (데이터 초기화)
         [RelayCommand]
         public void BackToSettings()
         {
@@ -72,9 +52,8 @@ namespace Vision_Client.Helpers
             IsResultViewMode = false;
         }
 
-        /// <summary>
-        /// 결과 이미지 이전 버튼
-        /// </summary>
+        // ========== 역할 3: 이미지 네비게이션 ==========
+        // 결과 이미지 이전 버튼
         [RelayCommand]
         public void PreviousResultImage()
         {
@@ -87,9 +66,7 @@ namespace Vision_Client.Helpers
             }
         }
 
-        /// <summary>
-        /// 결과 이미지 다음 버튼
-        /// </summary>
+        // 결과 이미지 다음 버튼
         [RelayCommand]
         public void NextResultImage()
         {
@@ -143,9 +120,9 @@ namespace Vision_Client.Helpers
             }
         }
 
-        /// <summary>
-        /// 로컬 이미지 경로를 서버 경로로 변환 (업로드 포함)
-        /// </summary>
+
+        // ========== 역할 4: 데이터 처리 ==========
+        // 로컬 이미지 경로를 서버 경로로 변환 (업로드 포함)
         public async Task<string?> ConvertToServerPathAsync(string? localPath, string? fileName)
         {
             if (string.IsNullOrEmpty(localPath) ||
@@ -197,9 +174,7 @@ namespace Vision_Client.Helpers
             return null;
         }
 
-        /// <summary>
-        /// 결과 이미지 경로에서 BitmapSource 로드
-        /// </summary>
+        // 결과 이미지 경로에서 BitmapSource 로드
         public async Task<BitmapSource?> LoadResultImageAsync(string resultImagePath)
         {
             if (string.IsNullOrEmpty(resultImagePath))
@@ -270,9 +245,7 @@ namespace Vision_Client.Helpers
             }
         }
 
-        /// <summary>
-        /// 유효한 이미지 목록 필터링
-        /// </summary>
+        // 유효한 이미지 목록 필터링
         public System.Collections.Generic.List<ImageItem> GetValidImages()
         {
             return ImageList.Where(img =>
@@ -283,9 +256,7 @@ namespace Vision_Client.Helpers
             ).ToList();
         }
 
-        /// <summary>
-        /// 검사 완료 후 첫 번째 결과 이미지 표시
-        /// </summary>
+        // 검사 완료 후 첫 번째 결과 이미지 표시
         public void ShowFirstResultImage()
         {
             Application.Current.Dispatcher.Invoke(() =>
@@ -298,18 +269,15 @@ namespace Vision_Client.Helpers
             });
         }
 
-        /// <summary>
-        /// 결과 이미지 목록 초기화
-        /// </summary>
+        // 결과 이미지 목록 초기화
         public void ClearResultImages()
         {
             ResultImages.Clear();
             CurrentResultImageIndex = -1;
         }
 
-        /// <summary>
-        /// 이미지 아이템 클래스
-        /// </summary>
+        // ========== 역할 5: 이미지 아이템 모델 ==========
+        // 이미지 아이템 클래스
         public class ImageItem : ObservableObject
         {
             private string? _filePath;
