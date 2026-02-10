@@ -1,15 +1,4 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
-using System;
-using System.Collections.Generic;
-using System.Collections.ObjectModel;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using System.Windows;
-using Vision_Client.Models;
-using Vision_Client.Services;
-using Vision_Client.Views;
 using VisionSystem.Services.Interfaces;
 using VisionSystem.Services.Implementations;
 
@@ -51,16 +40,12 @@ namespace Vision_Client.ViewModels
             ProductVM.Cleanup();
             RecipeVM.Cleanup();
             PartVM.Cleanup();
-            InfoVM.Cleanup();
         }
 
-        // 작업 수정 뷰모델
-        public WorkEditViewModel WorkEditVM { get; } = new WorkEditViewModel();
 
         public ProductViewModel ProductVM { get; } = new ProductViewModel();
         public RecipeViewModel RecipeVM { get; } = new RecipeViewModel();
         public PartViewModel PartVM { get; } = new PartViewModel();
-        public InfoViewModel InfoVM { get; } = new InfoViewModel();
 
     }
 }

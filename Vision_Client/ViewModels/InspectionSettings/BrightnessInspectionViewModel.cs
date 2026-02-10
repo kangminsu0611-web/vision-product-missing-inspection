@@ -1,6 +1,8 @@
 using CommunityToolkit.Mvvm.Input;
-using Vision_Client.Models;
-using Vision_Client.Services;
+using Vision_Client.Models.Inspection.Brightness;
+using Vision_Client.Models.Inspection.Common;
+using Vision_Client.Models.Domain;
+using Vision_Client.Services.DTOs;
 
 namespace Vision_Client.ViewModels.InspectionSettings
 {
@@ -23,33 +25,12 @@ namespace Vision_Client.ViewModels.InspectionSettings
         }
 
         // 단일 검사 실행 (Brightness 검사)
-        protected override async Task<InspectionService.InspectionResponse?> RunSingleInspection(string testImagePath)
+        protected override async Task<InspectionResponse?> RunSingleInspection(string testImagePath)
         {
-            // 1. ROI 설정값을 ROISetting 리스트로 변환
-            var roiSettings = new List<ROISetting>();
-
-            foreach (var brightnessItem in Rois)  // ← brightnessItem 변수명
-            {
-                if (brightnessItem.Roi == null) continue;
-
-                roiSettings.Add(new ROISetting
-                {
-                    Name = brightnessItem.Roi.Name ?? $"ROI_{roiSettings.Count + 1}",
-                    X = brightnessItem.Roi.X,
-                    Y = brightnessItem.Roi.Y,
-                    Width = brightnessItem.Roi.W,
-                    Height = brightnessItem.Roi.H,
-                    InspectionType = "Brightness",
-                    RgbMin = brightnessItem.RgbMin,  // Brightness 전용 속성 : RGB 최소값
-                    RgbMax = brightnessItem.RgbMax,  // Brightness 전용 속성 : RGB 최대값
-                    IsSelected = true
-                });
-            }
-
-            // 2. 명암 검사 API 호출 (템플릿 이미지 불필요)
+            // Brightness 검사 API 호출 (Rois를 직접 전달!)
             return await _inspectionService.RunBrightnessInspectionAsync(
                 testImagePath: testImagePath,
-                roiSettings: roiSettings,
+                brightnessItems: Rois.ToList(),
                 inspectionId: _currentInfo?.Id ?? 1
             );
         }

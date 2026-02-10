@@ -12,7 +12,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 using Vision_Client.ViewModels;
-using Vision_Client.Models;
+using Vision_Client.Models.Domain;
 
 namespace Vision_Client.Views.Windows
 {

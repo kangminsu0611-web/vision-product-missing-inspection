@@ -21,6 +21,10 @@ using Vision_Client.Views.Windows;
 using VisionSystem.Models.Frame;
 using VisionSystem.Services.Interfaces;
 using System.Collections.ObjectModel;
+using Vision_Client.Models.Domain;
+using Vision_Client.Models.Inspection.Brightness;
+using Vision_Client.Models.Inspection.Pattern;
+using Vision_Client.Models.Inspection.Saturation;
 
 namespace Vision_Client.ViewModels
 {
@@ -355,16 +359,6 @@ namespace Vision_Client.ViewModels
                     Log("[OnCameraFrameReceived] 스트리밍 모드 아님 - 프레임 무시\n");
                 }
             });
-        }
-
-        // [API 테스트 버튼 명령]
-        [RelayCommand]
-        private void OpenApiTestWindow()
-        {
-            // 새 창 생성
-            var testWindow = new APITEST();
-
-            testWindow.Show();
         }
 
         // [모델 변경 버튼 명령]

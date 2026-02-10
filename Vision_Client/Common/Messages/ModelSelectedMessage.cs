@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-using Vision_Client.Models;
+using Vision_Client.Models.Domain;
 
 namespace Vision_Client.Common.Messages
 {

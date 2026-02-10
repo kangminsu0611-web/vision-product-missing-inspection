@@ -8,18 +8,17 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
-using Vision_Client.Models;
+using Vision_Client.Models.Domain;
 
 namespace Vision_Client.ViewModels
 {
     public abstract partial class BaseCrudViewModel<T> : ObservableObject where T : class, IModel, new()
     {
-        [ObservableProperty] private int _idInput;
-        [ObservableProperty] private string _nameInput;
-
-        [ObservableProperty] private ObservableCollection<T> _items = new ObservableCollection<T>();
-
-        [ObservableProperty] private T _selectedItem;
+        // ========== 공통 속성 ==========
+        [ObservableProperty] private ObservableCollection<T> _items = new ObservableCollection<T>();    // 데이터 리스트
+        [ObservableProperty] private T _selectedItem;                                                   // 선택된 아이템
+        [ObservableProperty] private int _idInput;                                                      // 입력창 : ID
+        [ObservableProperty] private string _nameInput;                                                 // 입력창 : 이름
 
         partial void OnSelectedItemChanged(T value)
         {
@@ -40,10 +39,11 @@ namespace Vision_Client.ViewModels
             WeakReferenceMessenger.Default.UnregisterAll(this);
         }
 
-        protected abstract Task<System.Collections.Generic.List<T>> FetchFromApi();
-        protected virtual Task<bool> CreateToApi(T item) { return Task.FromResult(false); }
-        protected virtual Task<bool> UpdateToApi(T item) { return Task.FromResult(false); }
-        protected virtual Task<bool> DeleteToApi(int id) { return Task.FromResult(false); }
+        // ========== 추상 메서드 (자식이 구현) ==========
+        protected abstract Task<System.Collections.Generic.List<T>> FetchFromApi();             // API 조회
+        protected virtual Task<bool> CreateToApi(T item) { return Task.FromResult(false); }     // API 생성
+        protected virtual Task<bool> UpdateToApi(T item) { return Task.FromResult(false); }     // API 수정
+        protected virtual Task<bool> DeleteToApi(int id) { return Task.FromResult(false); }     // API 삭제
 
         // 생성
         [RelayCommand]

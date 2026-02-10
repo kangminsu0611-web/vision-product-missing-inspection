@@ -2,7 +2,8 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
-using Vision_Client.Models;
+using Vision_Client.Models.Inspection.Others;
+using Vision_Client.Models.Domain;
 
 namespace Vision_Client.Services
 {

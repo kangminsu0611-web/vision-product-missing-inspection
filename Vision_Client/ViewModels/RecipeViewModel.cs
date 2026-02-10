@@ -1,17 +1,9 @@
-using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
-using Newtonsoft.Json.Linq;
-using System;
-using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows;
-using Vision_Client.Common;
 using Vision_Client.Common.Messages;
-using Vision_Client.Models;
+using Vision_Client.Models.Domain;
 using Vision_Client.Services;
 using Vision_Client.Views;
 
@@ -19,6 +11,12 @@ namespace Vision_Client.ViewModels
 {
     public partial class RecipeViewModel : BaseCrudViewModel<Recipe>
     {
+        // [역할]
+        // - 레시피(Recipe) CRUD 관리
+        // - 모델 선택 메시지 수신(ModelSelectedMessage)
+        // - 레시피 선택 시 메시지 발송(RecipeSelectedMessage)
+        // - WorkEditViewModel 열기(OpenEditor 명령)
+
         private readonly RecipeService _recipeService = new RecipeService();
 
         private int _currentModelId = 0;

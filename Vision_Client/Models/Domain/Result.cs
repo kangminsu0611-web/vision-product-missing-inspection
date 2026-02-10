@@ -6,7 +6,7 @@ using System.Text;
 using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 
-namespace Vision_Client.Models
+namespace Vision_Client.Models.Domain
 {
     // 검사 결과 정보
     public class Result

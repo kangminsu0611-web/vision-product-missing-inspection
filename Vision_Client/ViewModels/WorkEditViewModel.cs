@@ -24,65 +24,51 @@ using Newtonsoft.Json;
 using Vision_Client.Common;
 using Microsoft.Win32;
 using Vision_Client.Views.Windows.InspectionWindows;
+using Vision_Client.Models.Domain;
+using Vision_Client.Models.Inspection.Brightness;
+using Vision_Client.Models.Inspection.Pattern;
+using Vision_Client.Models.Inspection.Saturation;
+using Vision_Client.Models.Inspection.Others;
 
 namespace Vision_Client.ViewModels
 {
     public partial class WorkEditViewModel : ObservableObject
     {
+        
         private readonly InfoService _infoService = new InfoService();
         private readonly ImageUploadService _imageUploadService = new ImageUploadService();
         private readonly InspectionService _inspectionService = new InspectionService();
 
-        [ObservableProperty]
-        private ObservableCollection<Info> _workList = new();
-
+        // ========== 1. 검사 순서 관리 ==========
+        [ObservableProperty] private ObservableCollection<Info> _workList = new();
         private ICollectionView _workListView;
         public ICollectionView WorkListView => _workListView ??= CollectionViewSource.GetDefaultView(WorkList);
+        
+        // ========== 2. 카메라 필터링 ==========
+        [ObservableProperty] private string _selectedCamera;            // 선택된 카메라 (콤보박스)
+        [ObservableProperty] private int _currentCameraId;              // 선택된 카메라 ID (숫자)
 
-        [ObservableProperty]
-        private string _selectedCamera;
-
-        [ObservableProperty]
-        private string _currentModelName;
-
-        [ObservableProperty]
-        private string _currentRecipeName;
-
-        [ObservableProperty]
-        private int _currentCameraId;
-
-        [ObservableProperty]
-        private int _currentInspectionId;
-
-        [ObservableProperty]
-        private BitmapSource? _referenceImage;                          // 작업 수정 화면에 표시할 기준 이미지 (서버에서 다운로드)
-
-        [ObservableProperty]
-        private BitmapSource? _resultImage;                             // 테스트 실행 결과 이미지 (검사 결과 표시용)
-
-        [ObservableProperty]
-        private string _testResult = "";                                // 최종 검사 결과 (OK/NG)
-
-        [ObservableProperty]
-        private bool _isTesting = false;                                // 테스트 실행 중 여부
-
-        [ObservableProperty]
-        private ObservableCollection<string> _testLogs = new();         // 테스트 로그 메시지
-
-        [ObservableProperty]
-        private string? _testImagePath;                                 // 테스트에 사용할 이미지 경로 (사용자가 선택하거나 촬영한 이미지)
-
-        [ObservableProperty]
-        private bool _hasTestImage;                                     // 테스트 이미지가 설정되었는지 여부
-
-        [ObservableProperty]
-        private string _testImageName = "";                             // 테스트 이미지 파일명 (UI 표시용)
-
-        [ObservableProperty]
-        private BitmapSource? _testImage;                               // 테스트용 이미지 (사용자가 불러오거나 촬영한 이미지)
-
+        // ========== 3. 모델/레시피 정보 ==========
+        [ObservableProperty] private string _currentModelName;          // 현재 선택된 모델 이름
+        [ObservableProperty] private string _currentRecipeName;         // 현재 선택된 레시피 이름
         private ProductModel _currentModel;
         private Recipe _currentRecipe;
+
+        // ========== 4. 이미지 관리 ==========
+        [ObservableProperty] private BitmapSource? _referenceImage;     // 작업 수정 화면에 표시할 기준 이미지 (서버에서 다운로드)
+        [ObservableProperty] private BitmapSource? _testImage;          // 테스트용 이미지 (사용자가 불러오거나 촬영한 이미지)
+        [ObservableProperty] private BitmapSource? _resultImage;        // 검사 결과 이미지 (테스트 실행 후 표시)
+
+        // ========== 5. 테스트 실행 ==========
+        [ObservableProperty] private bool _isTesting = false;           // 테스트 실행 중 여부
+        [ObservableProperty] private string _testResult = "";           // 최종 검사 결과 (OK/NG)
+        [ObservableProperty] private ObservableCollection<string> _testLogs = new();         // 테스트 로그 메시지
+
+
+        [ObservableProperty] private string _testImageName = "";        // 테스트 이미지 파일명 (UI 표시용)
+        [ObservableProperty] private string? _testImagePath;            // 테스트에 사용할 이미지 경로 (사용자가 선택하거나 촬영한 이미지)
+        [ObservableProperty] private bool _hasTestImage;                // 테스트 이미지가 설정되었는지 여부
+        [ObservableProperty] private int _currentInspectionId;          // 현재 검사 ID (서버에서 부여된 최대 ID 기준으로 새 검사 항목에 할당)
 
         public WorkEditViewModel()
         {

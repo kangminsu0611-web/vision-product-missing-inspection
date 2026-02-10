@@ -5,15 +5,16 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace Vision_Client.Models
+namespace Vision_Client.Models.Domain
 {
-    // 부품 정보
-    public class Part : IModel
+    // 레시피 정보
+    public class Recipe : IModel
     {
-        [JsonProperty("part_id")]
+        [JsonProperty("recipe_id")]
         public int Id { get; set; }
-        [JsonProperty("part_name")]
-        public string Name { get; set; } = String.Empty;
+
+        [JsonProperty("recipe_name")]
+        public  string Name { get; set; } = string.Empty;
         [JsonProperty("model_id")]
         public int ModelId { get; set; }
     }

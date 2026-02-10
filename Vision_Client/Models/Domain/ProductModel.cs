@@ -5,7 +5,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace Vision_Client.Models
+namespace Vision_Client.Models.Domain
 {
     // 제품 모델 정보
     public class ProductModel : IModel
@@ -13,7 +13,7 @@ namespace Vision_Client.Models
         [JsonProperty("model_id")]
         public int Id { get; set; }
         [JsonProperty("model_name")]
-        public string Name { get; set; } = String.Empty;
+        public string Name { get; set; } = string.Empty;
     }
 
     

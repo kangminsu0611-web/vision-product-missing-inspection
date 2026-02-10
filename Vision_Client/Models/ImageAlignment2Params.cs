@@ -1,12 +1,10 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using Newtonsoft.Json;
-using System;
-using System.Collections.Generic;
 
 namespace Vision_Client.Models
 {
     /// <summary>
-    /// 기준점 (Fiducial Mark) 데이터
+    /// 기준점 (Fiducial Mark2) 데이터
     /// 위치보정에 사용되는 기준점 영역 정의
     /// </summary>
     public partial class FiducialMark2 : ObservableObject
@@ -59,7 +57,7 @@ namespace Vision_Client.Models
     /// </summary>
     public partial class AlignmentItem2 : ObservableObject
     {
-        [ObservableProperty] private FiducialMark _mark = new FiducialMark();
+        [ObservableProperty] private FiducialMark2 _mark = new FiducialMark2();
     }
 
     /// <summary>
@@ -67,7 +65,7 @@ namespace Vision_Client.Models
     /// </summary>
     public class ImageAlignment2Params
     {
-        public List<FiducialMark> FiducialMarks { get; set; } = new List<FiducialMark>();
+        public List<FiducialMark2> FiducialMarks2 { get; set; } = new List<FiducialMark2>();
         public bool Enabled { get; set; } = true;
     }
 
@@ -81,7 +79,7 @@ namespace Vision_Client.Models
         public double Dy { get; set; }
         public double RotationDeg { get; set; }
         public double Confidence { get; set; }
-        public List<FoundPoint> FoundPoints { get; set; } = new List<FoundPoint>();
+        public List<FoundPoint2> FoundPoints2 { get; set; } = new List<FoundPoint2>();
         public string? Message { get; set; }
     }
 

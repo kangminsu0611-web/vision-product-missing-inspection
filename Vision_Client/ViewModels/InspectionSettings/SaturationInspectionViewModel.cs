@@ -1,6 +1,8 @@
 ﻿using CommunityToolkit.Mvvm.Input;
-using Vision_Client.Models;
-using Vision_Client.Services;
+using Vision_Client.Models.Inspection.Saturation;
+using Vision_Client.Models.Inspection.Common;
+using Vision_Client.Models.Domain;
+using Vision_Client.Services.DTOs;
 
 namespace Vision_Client.ViewModels.InspectionSettings
 {
@@ -43,34 +45,13 @@ namespace Vision_Client.ViewModels.InspectionSettings
             }
         }
 
-        // 단일 검사 실행 (Pattern 검사)
-        protected override async Task<InspectionService.InspectionResponse?> RunSingleInspection(string testImagePath)
+        // 단일 검사 실행 (Saturation 검사)
+        protected override async Task<InspectionResponse?> RunSingleInspection(string testImagePath)
         {
-            // 1. ROI 설정값을 ROISetting 리스트로 변환
-            var roiSettings = new List<ROISetting>();
-
-            foreach (var saturationItem in Rois)  // ← saturationItem 변수명
-            {
-                if (saturationItem.Roi == null) continue;
-
-                roiSettings.Add(new ROISetting
-                {
-                    Name = saturationItem.Roi.Name ?? $"ROI_{roiSettings.Count + 1}",
-                    X = saturationItem.Roi.X,
-                    Y = saturationItem.Roi.Y,
-                    Width = saturationItem.Roi.W,
-                    Height = saturationItem.Roi.H,
-                    InspectionType = "Saturation",
-                    SatMin = saturationItem.SatMin,  // Saturation 전용 속성 : 채도 최소값
-                    SatMax = saturationItem.SatMax,  // Saturation 전용 속성 : 채도 최대값
-                    IsSelected = true
-                });
-            }
-
-            // 2. 채도 검사 API 호출 (템플릿 이미지 불필요)
+            // Saturation 검사 API 호출 (Rois를 직접 전달!)
             return await _inspectionService.RunSaturationInspectionAsync(
                 testImagePath: testImagePath,
-                roiSettings: roiSettings,
+                saturationItems: Rois.ToList(),
                 inspectionId: _currentInfo?.Id ?? 1
             );
         }

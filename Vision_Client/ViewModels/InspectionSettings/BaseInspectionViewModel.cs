@@ -7,16 +7,13 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Media.Imaging;
 using Vision_Client.Common.Messages;
 using Vision_Client.Helpers;
-using Vision_Client.Models;
+using Vision_Client.Models.Domain;
 using Vision_Client.Services;
-using static Vision_Client.Services.InspectionService;
+using Vision_Client.Services.DTOs;
 
 namespace Vision_Client.ViewModels.InspectionSettings
 {

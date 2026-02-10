@@ -5,7 +5,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace Vision_Client.Models
+namespace Vision_Client.Models.Domain
 {
     // 검사 실행 정보
     public class Run

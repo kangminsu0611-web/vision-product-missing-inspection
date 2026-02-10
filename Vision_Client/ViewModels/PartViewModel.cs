@@ -1,18 +1,17 @@
 ﻿using CommunityToolkit.Mvvm.Messaging;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using Vision_Client.Common;
 using Vision_Client.Common.Messages;
-using Vision_Client.Models;
+using Vision_Client.Models.Domain;
 using Vision_Client.Services;
 
 namespace Vision_Client.ViewModels
 {
     public partial class PartViewModel : BaseCrudViewModel<Part>
     {
+        // [역할]
+        // - 부품(Part) CRUD 관리
+        // - 모델 선택 메시지 수신(ModelSelectedMessage)
+        // *** 현재 미사용중임 ***
+
         private readonly PartService _partService = new PartService();
 
         private int _currentModelId = 0;

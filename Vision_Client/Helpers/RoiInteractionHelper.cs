@@ -5,7 +5,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
-using Vision_Client.Models;
+using Vision_Client.Models.Inspection.Common;
 
 namespace Vision_Client.Helpers
 {

@@ -8,6 +8,7 @@ using System.Windows.Data;
 using System.Windows.Media;
 using Vision_Client.Helpers;
 using Vision_Client.Models;
+using Vision_Client.Models.Inspection.Common;
 
 namespace Vision_Client.Converters
 {
@@ -175,7 +176,7 @@ namespace Vision_Client.Converters
             // values[4]: ImageContainer.ActualHeight (double)
 
             if (values == null || values.Length < 5 ||
-                values[1] is not Models.RoiData templateRoi ||
+                values[1] is not RoiData templateRoi ||
                 values[2] is not Image img ||
                 values[3] is not double w ||
                 values[4] is not double h ||

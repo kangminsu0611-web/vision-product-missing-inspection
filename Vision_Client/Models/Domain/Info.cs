@@ -1,12 +1,8 @@
 ﻿using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using Vision_Client.Models.Inspection.Pattern;
 
-namespace Vision_Client.Models
+namespace Vision_Client.Models.Domain
 {
     // 검사 정보
     public class Info : IModel
@@ -14,7 +10,7 @@ namespace Vision_Client.Models
         [JsonProperty("inspection_id")]
         public int Id { get; set; }
         [JsonProperty("inspection_name")]
-        public string Name { get; set; } = String.Empty;
+        public string Name { get; set; } = string.Empty;
         [JsonProperty("recipe_id")]
         public int RecipeId { get; set; }
         [JsonProperty("part_id")]
@@ -22,28 +18,11 @@ namespace Vision_Client.Models
         [JsonProperty("inspection_index")]
         public int InspectionIndex { get; set; }
         [JsonProperty("inspection_type")]
-        public string InspectionType { get; set; } = String.Empty;
+        public string InspectionType { get; set; } = string.Empty;
         [JsonProperty("camera_id")]
         public int CameraId { get; set; }
         [JsonProperty("parameters")]
         public JToken Parameters { get; set; } = "{}";
-
-
-        [JsonIgnore]
-        public List<ParameterItem> ParameterList { get; set; } = new List<ParameterItem>();
-
-        // [UI] 아이콘 키: InspectionType에 따라 자동 결정
-        [JsonIgnore]
-        public string IconKey => InspectionType switch
-        {
-            "Camera" => "Icon_Camera",
-            "image" => "Icon_Camera",
-            "Measure" => "Icon_Measure",
-            "Pattern" => "Icon_Pattern",
-            "Save" => "Icon_Save",
-            "test" => "Icon_Pattern", // 검사 실행 아이콘 (패턴과 동일한 아이콘 사용)
-            _ => "Icon_File" // 기본값
-        };
 
         // JSON -> 객체 역직렬화 : 특정 파라미터 객체로 꺼내기 (예: PatternParams p = info.GetParams<PatternParams>();)
         public T GetParams<T>() where T : new()

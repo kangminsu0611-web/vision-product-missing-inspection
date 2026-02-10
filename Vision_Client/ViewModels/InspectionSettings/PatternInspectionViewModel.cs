@@ -3,8 +3,10 @@ using CommunityToolkit.Mvvm.Input;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using System.Windows;
-using Vision_Client.Models;
-using Vision_Client.Services;
+using Vision_Client.Models.Inspection.Pattern;
+using Vision_Client.Models.Inspection.Common;
+using Vision_Client.Models.Domain;
+using Vision_Client.Services.DTOs;
 
 namespace Vision_Client.ViewModels.InspectionSettings
 {
@@ -43,7 +45,7 @@ namespace Vision_Client.ViewModels.InspectionSettings
         }
 
         // 단일 검사 실행 (Pattern 검사)
-        protected override async Task<InspectionService.InspectionResponse?> RunSingleInspection(string testImagePath)
+        protected override async Task<InspectionResponse?> RunSingleInspection(string testImagePath)
         {
             // 1. 기준 이미지 경로 찾기 (Base의 공통 메서드 사용)
             string? templateImagePath = await GetTemplateImagePathAsync();
@@ -52,76 +54,11 @@ namespace Vision_Client.ViewModels.InspectionSettings
                 return null;
             }
 
-            // 2. ROI 설정값을 ROISetting 리스트로 변환
-            var roiSettings = new List<ROISetting>();
-
-            foreach (var patternItem in Rois)
-            {
-                // 2단계 ROI 방식 체크
-                bool isTwoStageRoi = patternItem.SearchRoi != null && patternItem.TemplateRoi != null;
-
-                if (isTwoStageRoi)
-                {
-                    // 검색 ROI + 템플릿 ROI (상대 좌표)
-                    var roiSetting = new ROISetting
-                    {
-                        Name = patternItem.SearchRoi.Name ?? $"ROI_{roiSettings.Count + 1}",
-                        SearchRoiX = patternItem.SearchRoi.X,
-                        SearchRoiY = patternItem.SearchRoi.Y,
-                        SearchRoiWidth = patternItem.SearchRoi.W,
-                        SearchRoiHeight = patternItem.SearchRoi.H,
-                        TemplateRoiX = patternItem.TemplateRoi.X,
-                        TemplateRoiY = patternItem.TemplateRoi.Y,
-                        TemplateRoiWidth = patternItem.TemplateRoi.W,
-                        TemplateRoiHeight = patternItem.TemplateRoi.H,
-                        InspectionType = "Pattern",
-                        OkMin = patternItem.MinScore,
-                        OkMax = patternItem.MaxScore,
-                        Threshold = patternItem.Threshold,
-                        IsSelected = true
-                    };
-
-                    // ★ 2단계 ROI 로그 ★
-                    Console.WriteLine($"[RunInspection] 2단계 ROI 전송:");
-                    Console.WriteLine($"  SearchRoi: {roiSetting.SearchRoiX},{roiSetting.SearchRoiY} {roiSetting.SearchRoiWidth}x{roiSetting.SearchRoiHeight} (절대 좌표)");
-                    Console.WriteLine($"  TemplateRoi: {roiSetting.TemplateRoiX},{roiSetting.TemplateRoiY} {roiSetting.TemplateRoiWidth}x{roiSetting.TemplateRoiHeight} (상대 좌표)");
-                    
-                    roiSettings.Add(roiSetting);
-                }
-                else
-                {
-                    // 기존 방식: 단일 ROI
-                    if (patternItem.Roi == null) continue;
-
-                    var roiSetting = new ROISetting
-                    {
-                        Name = patternItem.Roi.Name ?? $"ROI_{roiSettings.Count + 1}",
-                        X = patternItem.Roi.X,
-                        Y = patternItem.Roi.Y,
-                        Width = patternItem.Roi.W,
-                        Height = patternItem.Roi.H,
-                        InspectionType = "Pattern",
-                        OkMin = patternItem.MinScore,
-                        OkMax = patternItem.MaxScore,
-                        Threshold = patternItem.Threshold,
-                        IsSelected = true
-                    };
-
-                    // ★ 단일 ROI 로그 ★
-                    Console.WriteLine($"[RunInspection] 단일 ROI 전송: {roiSetting.X},{roiSetting.Y} {roiSetting.Width}x{roiSetting.Height}");
-
-                    roiSettings.Add(roiSetting);
-                }
-            }
-
-            // ★ 총 ROI 개수 로그 ★
-            Console.WriteLine($"[RunInspection] 총 {roiSettings.Count}개 ROI 설정 전송 준비 완료");
-
-            // 3. 패턴 검사 API 호출
+            // 2. 패턴 검사 API 호출 (Rois를 직접 전달!)
             return await _inspectionService.RunPatternInspectionAsync(
                 templateImagePath: templateImagePath,
                 testImagePath: testImagePath,
-                roiSettings: roiSettings,
+                patternItems: Rois.ToList(),
                 inspectionId: _currentInfo?.Id ?? 1
             );
         }

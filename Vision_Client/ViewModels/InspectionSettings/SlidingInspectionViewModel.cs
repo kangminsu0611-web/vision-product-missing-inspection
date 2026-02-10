@@ -1,10 +1,9 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Newtonsoft.Json.Linq;
 using System.Collections.ObjectModel;
 using System.Windows;
 using Vision_Client.Models;
-using static Vision_Client.Services.InspectionService;
+using Vision_Client.Services.DTOs;
 
 namespace Vision_Client.ViewModels.InspectionSettings
 {

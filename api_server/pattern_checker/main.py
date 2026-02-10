@@ -125,8 +125,8 @@ async def inspect_pattern(request: PatternInspectionRequest, http_request: Reque
             raise HTTPException(status_code=400, detail=f"테스트 이미지를 로드할 수 없습니다: {request.test_image_path}")
         
         # 3. 이미지 전처리
-        template_image = preprocess_image(template_image)
-        test_image = preprocess_image(test_image)
+        # template_image = preprocess_image(template_image)
+        # test_image = preprocess_image(test_image)
         
         rotation_deg = 0.0
         if request.alignment:

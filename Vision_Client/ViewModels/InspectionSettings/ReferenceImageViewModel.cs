@@ -7,7 +7,8 @@ using System.IO;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Media.Imaging;
-using Vision_Client.Models;
+using Vision_Client.Models.Domain;
+using Vision_Client.Models.Inspection.Others;
 using Vision_Client.Services;
 using VisionSystem.Services.Interfaces;
 

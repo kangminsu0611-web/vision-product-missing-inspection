@@ -8,7 +8,7 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Media.Media3D;
 using Vision_Client.Common;
-using Vision_Client.Models;
+using Vision_Client.Models.Domain;
 
 namespace Vision_Client.Services
 {

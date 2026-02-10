@@ -2,7 +2,7 @@ import cv2
 import numpy as np
 
 def preprocess_image(img: np.ndarray) -> np.ndarray:
-    """이미지 전처리 (EX 파일의 _preprocess_image 로직) - 전처리 강화 버전"""
+    """이미지 전처리 - 전처리 강화 버전"""
     try:
         # 타입 확인 및 변환
         if img.dtype != np.uint8:
