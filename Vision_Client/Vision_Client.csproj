@@ -10,6 +10,13 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Remove="ViewModels\Cameras\**" />
+    <EmbeddedResource Remove="ViewModels\Cameras\**" />
+    <None Remove="ViewModels\Cameras\**" />
+    <Page Remove="ViewModels\Cameras\**" />
+  </ItemGroup>
+
+  <ItemGroup>
     <None Remove="Resources\Fonts\PretendardVariable.ttf" />
     <None Remove="Views\Windows\Login_image.png" />
     <None Remove="제목 없음.png" />
@@ -35,8 +42,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="Models\Inspection\Alignment\" />
-    <Folder Include="Models\Inspection\Sliding\" />
+    <Folder Include="ViewModels\Display\" />
   </ItemGroup>
 
 </Project>

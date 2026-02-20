@@ -1,24 +1,11 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using CommunityToolkit.Mvvm.Messaging;
-using Microsoft.Win32;
-using Newtonsoft.Json;
-using System;
-using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.IO;
-using System.Linq;
-using System.Net.Http;
-using System.Security.Cryptography.Pkcs;
-using System.Security.Cryptography.X509Certificates;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Data;
 using System.Windows.Media.Imaging;
-using Vision_Client.Common;
-using Vision_Client.Common.Messages;
 using Vision_Client.Helpers;
 using Vision_Client.Models;
 using Vision_Client.Models.Domain;
@@ -26,7 +13,8 @@ using Vision_Client.Models.Inspection.Brightness;
 using Vision_Client.Models.Inspection.Others;
 using Vision_Client.Models.Inspection.Pattern;
 using Vision_Client.Models.Inspection.Saturation;
-using Vision_Client.Services;
+using Vision_Client.Services.Domain;
+using Vision_Client.Services.Media;
 using Vision_Client.ViewModels.InspectionSettings;
 using Vision_Client.Views.InspectionWindows;
 using Vision_Client.Views.Windows.InspectionWindows;
@@ -268,6 +256,23 @@ namespace Vision_Client.ViewModels
             }
         }
 
+        private object CreateDefaultParams(string inspectionType)
+        {
+            return inspectionType switch
+            {
+                "image" => new ReferenceImageParams(),
+                "Pattern" => new PatternParams(),
+                "Brightness" => new BrightnessParams(),
+                "Saturation" => new SaturationParams(),
+                "Sliding" => new SlidingParams(),
+                "Save" => new SaveParams(),
+                "test" => new TestParams(),
+                "image_alignment" => new ImageAlignmentParams(),
+                "image_alignment2" => new ImageAlignment2Params(),
+                _ => new object()  // 기본값
+            };
+        }
+
         [RelayCommand]
         private void AddTool(string InspectionType)
         {
@@ -294,36 +299,29 @@ namespace Vision_Client.ViewModels
                 CameraId = CurrentCameraId
             };
 
-            switch (InspectionType)
-            {
-                case "image":
-                    newInfo.SetParams(new ReferenceImageParams());
-                    break;
-                case "Pattern":
-                    newInfo.SetParams(new PatternParams());
-                    break;
-                case "Brightness":
-                    newInfo.SetParams(new BrightnessParams());
-                    break;
-                case "Saturation":
-                    newInfo.SetParams(new SaturationParams());
-                    break;
-                case "Sliding":
-                    newInfo.SetParams(new SlidingParams());
-                    break;
-                case "Save":
-                    newInfo.SetParams(new SaveParams());
-                    break;
-                case "test":
-                    newInfo.SetParams(new TestParams());
-                    break;
-                case "image_alignment":
-                    newInfo.SetParams(new ImageAlignmentParams());
-                    break;
-            }
+            newInfo.SetParams(CreateDefaultParams(InspectionType));
 
             WorkList.Add(newInfo);
             WorkListView.Refresh();
+        }
+
+        private string GetNameByType(string type)
+        {
+            return type switch
+            {
+                "Camera" => "카메라 촬영",
+                "image" => "기준 이미지 설정",
+                "test" => "검사 실행",
+                "Brightness" => "명도 검사",
+                "Saturation" => "채도 검사",
+                "Measure" => "치수 측정",
+                "Pattern" => "패턴 매칭",
+                "Save" => "결과 출력",
+                "image_alignment" => "위치 보정",
+                "image_alignment2" => "위치 보정(특징점)",
+                "Sliding" => "특징점 매칭",
+                _ => "알 수 없음"
+            };
         }
 
         // 현재 선택된 카메라에서 다음 인덱스 계산 (카메라별 1부터 연속)
@@ -396,236 +394,116 @@ namespace Vision_Client.ViewModels
         {
             if (info == null) return;
 
-            if (info.InspectionType == "Pattern")
+            try
             {
-                try
+                bool? result = null;
+
+                switch (info.InspectionType)
                 {
-                    var vm = new PatternInspectionViewModel();
-                    vm.LoadData(info, WorkList.ToList()); // WorkList 전달
-                    Console.WriteLine("[Debug] PatternInspectionViewModel 데이터 로드 완료.");
-                    var window = new PatternInspection();
-                    window.DataContext = vm;
-
-                    bool? result = window.ShowDialog();
-
-                    Console.WriteLine($"[Debug] PatternInspection 창 닫힘. 결과: {result}");
-                    if (result == true)
-                    {
-                        if (WorkListView != null)
+                    case "Pattern":
                         {
-                            WorkListView?.Refresh();
+                            var vm = new PatternInspectionViewModel();
+                            vm.LoadData(info, WorkList.ToList());
+                            var window = new PatternInspection { DataContext = vm };
+                            result = window.ShowDialog();
                         }
-                        else
+                        break;
+
+                    case "Brightness":
                         {
-                            System.Diagnostics.Debug.WriteLine("[Warn] WorkListView가 null이라 새로고침을 못했습니다.");
+                            var vm = new BrightnessInspectionViewModel();
+                            vm.LoadData(info, WorkList.ToList());
+                            var window = new BrightnessInspection { DataContext = vm };
+                            result = window.ShowDialog();
                         }
-                    }
+                        break;
+
+                    case "Saturation":
+                        {
+                            var vm = new SaturationInspectionViewModel();
+                            vm.LoadData(info, WorkList.ToList());
+                            var window = new SaturationInspection { DataContext = vm };
+                            result = window.ShowDialog();
+                        }
+                        break;
+
+                    case "Sliding":
+                        {
+                            var vm = new SlidingInspectionViewModel();
+                            vm.LoadData(info, WorkList.ToList());
+                            var window = new SlidingInspection(vm);
+                            result = window.ShowDialog();
+                        }
+                        break;
+
+                    case "image_alignment":
+                        {
+                            var vm = new ImageAlignmentViewModel();
+                            vm.LoadData(info, WorkList.ToList());
+                            var window = new ImageAlignment(vm);
+                            result = window.ShowDialog();
+                        }
+                        break;
+
+                    case "image_alignment2":
+                        {
+                            var vm = new ImageAlignment2ViewModel();
+                            vm.LoadData(info, WorkList.ToList());
+                            var window = new ImageAlignment2(vm);
+                            result = window.ShowDialog();
+                        }
+                        break;
+
+                    case "Save":
+                        {
+                            var vm = new SaveInspectionViewModel();
+                            vm.LoadData(info);
+                            var window = new SaveInspection { DataContext = vm };
+                            window.ShowDialog();
+                        }
+                        break;
+
+                    case "image":
+                        {
+                            var vm = new ReferenceImageViewModel(MainViewModel.SharedCameraService);
+                            vm.LoadData(info, CurrentModelName, CurrentRecipeName);
+                            var window = new ReferenceImageWindow { DataContext = vm };
+                            result = window.ShowDialog();
+
+                            if (result == true)
+                            {
+                                await LoadReferenceImageAsync();
+                            }
+                        }
+                        break;
+
+                    case "test":
+                        MessageBox.Show(
+                            "검사 실행 항목은 별도 설정이 필요하지 않습니다.\nRecipe의 Pattern 및 Brightness 설정을 사용합니다.",
+                            "알림", MessageBoxButton.OK, MessageBoxImage.Information);
+                        break;
+
+                    default:
+                        System.Diagnostics.Debug.WriteLine($"[OpenSettings] 미지원 타입: {info.InspectionType}");
+                        break;
                 }
-                catch (Exception ex)
+
+                // 공통 후처리
+                if (result == true)
                 {
-                    System.Diagnostics.Debug.WriteLine($"[Warn] 화면 갱신 중 무시된 에러: {ex.Message}");
+                    WorkListView?.Refresh();
                 }
             }
-            else if (info.InspectionType == "Brightness")
+            catch (Exception ex)
             {
-                try
-                {
-                    var vm = new BrightnessInspectionViewModel();
-                    vm.LoadData(info, WorkList.ToList()); // WorkList 전달
-                    Console.WriteLine("[Debug] BrightnessInspectionViewModel 데이터 로드 완료.");
-                    var window = new BrightnessInspection();
-                    window.DataContext = vm;
+                System.Diagnostics.Debug.WriteLine($"[OpenSettings] {info.InspectionType} 설정 열기 실패: {ex.Message}");
 
-                    bool? result = window.ShowDialog();
-
-                    Console.WriteLine($"[Debug] BrightnessInspection 창 닫힘. 결과: {result}");
-                    if (result == true)
-                    {
-                        if (WorkListView != null)
-                        {
-                            WorkListView?.Refresh();
-                        }
-                        else
-                        {
-                            System.Diagnostics.Debug.WriteLine("[Warn] WorkListView가 null이라 새로고침을 못했습니다.");
-                        }
-                    }
-                }
-                catch (Exception ex)
-                {
-                    System.Diagnostics.Debug.WriteLine($"[Warn] 화면 갱신 중 무시된 에러: {ex.Message}");
-                }
-            }
-            else if (info.InspectionType == "Saturation")
-            {
-                try
-                {
-                    var vm = new SaturationInspectionViewModel();
-                    vm.LoadData(info, WorkList.ToList()); // WorkList 전달
-                    Console.WriteLine("[Debug] SaturationInspectionViewModel 데이터 로드 완료.");
-                    var window = new SaturationInspection();
-                    window.DataContext = vm;
-
-                    bool? result = window.ShowDialog();
-
-                    Console.WriteLine($"[Debug] SaturationInspection 창 닫힘. 결과: {result}");
-                    if (result == true)
-                    {
-                        // [수정] WorkListView가 null인지 확인 후 실행
-                        if (WorkListView != null)
-                        {
-                            WorkListView?.Refresh();
-                        }
-                        else
-                        {
-                            // 디버깅용 로그 (나중에 원인을 찾기 위해)
-                            System.Diagnostics.Debug.WriteLine("[Warn] WorkListView가 null이라 새로고침을 못했습니다.");
-                        }
-                    }
-                }
-                catch (Exception ex)
-                {
-                    // MessageBox.Show($"명암 검사 설정 열기 실패: {ex.Message}");
-                    System.Diagnostics.Debug.WriteLine($"[Warn] 화면 갱신 중 무시된 에러: {ex.Message}");
-                }
-            }
-            else if (info.InspectionType == "Sliding")
-            {
-                try
-                {
-                    var vm = new SlidingInspectionViewModel();
-                    vm.LoadData(info, WorkList.ToList());
-                    Console.WriteLine("[Debug] SlidingInspectionViewModel 데이터 로드 완료.");
-                    var window = new SlidingInspection(vm);
-
-                    bool? result = window.ShowDialog();
-
-                    Console.WriteLine($"[Debug] SlidingInspection 창 닫힘. 결과: {result}");
-                    if (result == true)
-                    {
-                        if (WorkListView != null)
-                        {
-                            WorkListView?.Refresh();
-                        }
-                        else
-                        {
-                            System.Diagnostics.Debug.WriteLine("[Warn] WorkListView가 null이라 새로고침을 못했습니다.");
-                        }
-                    }
-                }
-                catch (Exception ex)
-                {
-                    System.Diagnostics.Debug.WriteLine($"[Warn] 슬라이딩 검사 설정 열기 실패: {ex.Message}");
-                }
-            }
-            else if (info.InspectionType == "Save")
-            // Save 설정 창 열기
-            {
-                try
-                {
-                    var vm = new SaveInspectionViewModel();
-                    vm.LoadData(info);
-                    Console.WriteLine("[Debug] SaveInspectionViewModel 데이터 로드 완료.");
-                    var window = new SaveInspection();
-                    window.DataContext = vm;
-
-                    bool? result = window.ShowDialog();
-
-                    Console.WriteLine($"[Debug] SaveInspection 창 닫힘. 결과: {result}");
-                    
-                }
-                catch (Exception ex)
-                {
-                    MessageBox.Show($"결과 출력 설정 열기 실패: {ex.Message}");
-                }
-            }
-            else if (info.InspectionType == "image")
-            {
-                try
-                {
-                    // 카메라 서비스를 MainViewModel의 SharedCameraService에서 가져와서 전달
-                    var vm = new ReferenceImageViewModel(MainViewModel.SharedCameraService);
-                    vm.LoadData(info, CurrentModelName, CurrentRecipeName);
-
-                    var window = new ReferenceImageWindow();
-                    window.DataContext = vm;
-
-                    bool? result = window.ShowDialog();
-
-                    if (result == true)
-                    {
-                        WorkListView?.Refresh();
-                        // 기준 이미지 변경 및 저장 후 이미지 영역 업데이트 (로컬에서 이미지 불러오기)
-                        await LoadReferenceImageAsync();
-                    }
-                }
-                catch (Exception ex)
-                {
-                    MessageBox.Show($"기준 이미지 설정 열기 실패: {ex.Message}");
-                }
-            }
-            else if (info.InspectionType == "test")
-            {
-                MessageBox.Show("검사 실행 항목은 별도 설정이 필요하지 않습니다.\nRecipe의 Pattern 및 Brightness 설정을 사용합니다.", 
-                    "알림", MessageBoxButton.OK, MessageBoxImage.Information);
-            }
-            else if (info.InspectionType == "image_alignment")
-            {
-                try
-                {
-                    var vm = new ImageAlignmentViewModel();
-                    vm.LoadData(info, WorkList.ToList());
-                    Console.WriteLine("[Debug] ImageAlignmentViewModel 데이터 로드 완료.");
-                    var window = new ImageAlignment(vm);
-
-                    bool? result = window.ShowDialog();
-
-                    Console.WriteLine($"[Debug] ImageAlignment 창 닫힘. 결과: {result}");
-                    if (result == true)
-                    {
-                        if (WorkListView != null)
-                        {
-                            WorkListView?.Refresh();
-                        }
-                        else
-                        {
-                            System.Diagnostics.Debug.WriteLine("[Warn] WorkListView가 null이라 새로고침을 못했습니다.");
-                        }
-                    }
-                }
-                catch (Exception ex)
-                {
-                    System.Diagnostics.Debug.WriteLine($"[Warn] 화면 갱신 중 무시된 에러: {ex.Message}");
-                }
-            }
-            else if (info.InspectionType == "image_alignment2")
-            {
-                try
-                {
-                    var vm = new ImageAlignment2ViewModel();
-                    vm.LoadData(info, WorkList.ToList());
-                    Console.WriteLine("[Debug] ImageAlignment2ViewModel 데이터 로드 완료.");
-                    var window = new ImageAlignment2(vm);
-
-                    bool? result = window.ShowDialog();
-
-                    Console.WriteLine($"[Debug] ImageAlignment2 창 닫힘. 결과: {result}");
-                    if (result == true)
-                    {
-                        if (WorkListView != null)
-                        {
-                            WorkListView?.Refresh();
-                        }
-                        else
-                        {
-                            System.Diagnostics.Debug.WriteLine("[Warn] WorkListView가 null이라 새로고침을 못했습니다.");
-                        }
-                    }
-                }
-                catch (Exception ex)
-                {
-                    System.Diagnostics.Debug.WriteLine($"[Warn] 화면 갱신 중 무시된 에러: {ex.Message}");
-                }
+                // 사용자에게 알림 추가
+                MessageBox.Show(
+                    $"{GetNameByType(info.InspectionType)} 설정 창을 열 수 없습니다.\n\n오류: {ex.Message}",
+                    "설정 열기 실패",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
             }
         }
 
@@ -690,24 +568,7 @@ namespace Vision_Client.ViewModels
                 window?.Close();
             }
         }
-        private string GetNameByType(string type)
-        {
-            return type switch
-            {
-                "Camera" => "카메라 촬영",
-                "image" => "기준 이미지 설정",
-                "test" => "검사 실행",
-                "Brightness" => "명도 검사",
-                "Saturation" => "채도 검사",
-                "Measure" => "치수 측정",
-                "Pattern" => "패턴 매칭",
-                "Save" => "결과 출력",
-                "image_alignment" => "위치 보정",
-                "image_alignment2" => "위치 보정(특징점)",
-                "Sliding" => "슬라이딩 검사",
-                _ => "알 수 없음"
-            };
-        }
+        
 
         // ========== 테스트 실행 명령 (Helper 위임) ==========
 

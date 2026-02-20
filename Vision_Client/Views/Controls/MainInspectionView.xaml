@@ -1,4 +1,4 @@
-<UserControl x:Class="Vision_Client.Views.MainInspectionView"
+﻿<UserControl x:Class="Vision_Client.Views.MainInspectionView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
@@ -55,7 +55,7 @@
                         </Border>
 
                         <TextBlock Grid.Column="1" 
-                           Text="{Binding ModelName}" 
+                           Text="{Binding CurrentModel.Name}" 
                            Foreground="#F5F5F5" 
                            FontSize="16" 
                            VerticalAlignment="Center" 
@@ -80,7 +80,7 @@
                         </Border>
 
                         <TextBlock Grid.Column="1" 
-                           Text="{Binding RecipeName}" 
+                           Text="{Binding CurrentRecipe.Name}" 
                            Foreground="#F5F5F5" 
                            FontSize="16" 
                            VerticalAlignment="Center" 
@@ -188,7 +188,7 @@
 
                                 <Button Content="조명 설정" Style="{StaticResource IconButtonStyle}"/>
                                 <Button Content="카메라 설정" Style="{StaticResource IconButtonStyle}"/>
-                                <Button Content="{Binding StreamButtonText}" Command="{Binding StreamCameraCommand}" Style="{StaticResource IconButtonStyle}" Margin="0"/>
+                                <Button Content="{Binding Camera.StreamButtonText}" Command="{Binding StreamCameraCommand}" Style="{StaticResource IconButtonStyle}" Margin="0"/>
                             </StackPanel>
                         </StackPanel>
 
@@ -265,10 +265,10 @@
                                                HorizontalAlignment="Center" VerticalAlignment="Center"
                                                Visibility="{Binding ShowNoSignal, Converter={StaticResource BoolToVis}}" />
 
-                                    <Image Source="{Binding LiveImageSource}" Stretch="Uniform" Visibility="{Binding ShowLive, Converter={StaticResource BoolToVis}}" />
-                                    <Image Source="{Binding SnapShotImage}" Stretch="Uniform" Visibility="{Binding ShowSnapshot, Converter={StaticResource BoolToVis}}" />
+                                    <Image Source="{Binding Camera.LiveImageSource}" Stretch="Uniform" Visibility="{Binding Camera.ShowLive, Converter={StaticResource BoolToVis}}" />
+                                    <Image Source="{Binding Camera.SnapShotImage}" Stretch="Uniform" Visibility="{Binding ShowSnapshot, Converter={StaticResource BoolToVis}}" />
                                     <!-- 테스트 이미지 표시 (수동 모드에서 사진 촬영으로 선택한 이미지) -->
-                                    <Image Source="{Binding TestImageDisplay}" Stretch="Uniform" Visibility="{Binding ShowTestImage, Converter={StaticResource BoolToVis}}" />
+                                    <Image Source="{Binding Camera.TestImageDisplay}" Stretch="Uniform" Visibility="{Binding ShowTestImage, Converter={StaticResource BoolToVis}}" />
 
                                     <Image x:Name="ResultImageControl" Source="{Binding ResultImage}" Stretch="Uniform" Visibility="{Binding ShowResultImage, Converter={StaticResource BoolToVis}}" />
 
@@ -498,8 +498,8 @@
 
                         <!-- 토글 버튼 -->
                         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,5,0">
-                            <ToggleButton Content="오늘" IsChecked="{Binding IsTodayMode}" Style="{StaticResource ModeToggleButtonStyle}" Margin="0,0,5,0" Width="70" Height="30"/>
-                            <ToggleButton Content="전체" IsChecked="{Binding IsTotalMode}" Style="{StaticResource ModeToggleButtonStyle}" Width="70" Height="30"/>
+                            <ToggleButton Content="오늘" IsChecked="{Binding Statistics.IsTodayMode}" Style="{StaticResource ModeToggleButtonStyle}" Margin="0,0,5,0" Width="70" Height="30"/>
+                            <ToggleButton Content="전체" IsChecked="{Binding Statistics.IsTotalMode}" Style="{StaticResource ModeToggleButtonStyle}" Width="70" Height="30"/>
                         </StackPanel>
                     </Grid>
                     <!-- OK/NG/TOTAL 통계 + ROI 테이블 한 블록으로 -->
@@ -532,7 +532,7 @@
                                                         <ColumnDefinition Width="Auto"/>
                                                     </Grid.ColumnDefinitions>
                                                     <TextBlock Grid.Column="0" 
-                                                               Text="{Binding OkCount, StringFormat=\{0:N0\}}" 
+                                                               Text="{Binding Statistics.OkCount, StringFormat=\{0:N0\}}" 
                                                                Foreground="White" 
                                                                FontSize="26" 
                                                                FontFamily="Consolas" 
@@ -566,7 +566,7 @@
                                                         <ColumnDefinition Width="Auto"/>
                                                     </Grid.ColumnDefinitions>
                                                     <TextBlock Grid.Column="0" 
-                                                               Text="{Binding NgCount, StringFormat=\{0:N0\}}" 
+                                                               Text="{Binding Statistics.NgCount, StringFormat=\{0:N0\}}" 
                                                                Foreground="White" 
                                                                FontSize="26" 
                                                                FontFamily="Consolas" 
@@ -600,7 +600,7 @@
                                                         <ColumnDefinition Width="Auto"/>
                                                     </Grid.ColumnDefinitions>
                                                     <TextBlock Grid.Column="0" 
-                                                               Text="{Binding TotalCount, StringFormat=\{0:N0\}}" 
+                                                               Text="{Binding Statistics.TotalCount, StringFormat=\{0:N0\}}" 
                                                                Foreground="White" 
                                                                FontSize="26" 
                                                                FontFamily="Consolas" 
@@ -653,7 +653,7 @@
                                         <ScrollViewer Grid.Row="1" 
                                                       VerticalScrollBarVisibility="Hidden" 
                                                       HorizontalScrollBarVisibility="Disabled">
-                                            <ItemsControl ItemsSource="{Binding RoiStatsItems}">
+                                            <ItemsControl ItemsSource="{Binding Statistics.RoiStatsItems}">
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate>
                                                         <Grid Margin="0,4">

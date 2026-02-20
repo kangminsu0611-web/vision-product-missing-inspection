@@ -9,10 +9,10 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Interop;
 using Vision_Client.Models.Inspection.Others;
-using Vision_Client.Services;
 using CommunityToolkit.Mvvm.Messaging;
 using Vision_Client.Common.Messages;
 using Vision_Client.Models.Domain;
+using Vision_Client.Services.Domain;
 
 namespace Vision_Client.ViewModels.InspectionSettings
 {

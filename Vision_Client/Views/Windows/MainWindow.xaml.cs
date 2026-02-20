@@ -11,7 +11,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
-using Vision_Client.Views;
+using Vision_Client.Services.InfraStructure;
 
 namespace Vision_Client.Views
 {

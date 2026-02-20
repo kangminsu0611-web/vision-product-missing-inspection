@@ -14,11 +14,12 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Media.Imaging;
 using Vision_Client.Models;
-using Vision_Client.Services;
 using CommunityToolkit.Mvvm.Messaging;
 using Vision_Client.Common.Messages;
 using Vision_Client.Common;
 using Vision_Client.Models.Domain;
+using Vision_Client.Services.Domain;
+using Vision_Client.Services.Media;
 
 namespace Vision_Client.ViewModels.InspectionSettings
 {

@@ -2,7 +2,7 @@
 using Vision_Client.Models.Inspection.Saturation;
 using Vision_Client.Models.Inspection.Common;
 using Vision_Client.Models.Domain;
-using Vision_Client.Services.DTOs;
+using Vision_Client.Models.DTOs;
 
 namespace Vision_Client.ViewModels.InspectionSettings
 {

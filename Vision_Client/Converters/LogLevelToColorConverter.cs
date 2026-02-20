@@ -2,7 +2,7 @@ using System;
 using System.Globalization;
 using System.Windows.Data;
 using System.Windows.Media;
-using Vision_Client.Models;
+using Vision_Client.Models.UI;
 
 namespace Vision_Client.Converters
 {

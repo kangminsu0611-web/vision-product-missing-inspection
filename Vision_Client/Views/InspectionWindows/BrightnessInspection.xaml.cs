@@ -10,7 +10,8 @@ using Vision_Client.ViewModels.InspectionSettings;
 using Vision_Client.Models.Inspection.Brightness;
 using CommunityToolkit.Mvvm.Messaging;
 using Vision_Client.Common.Messages;
-using Vision_Client.Helpers;
+using Vision_Client.Helpers.ROI;
+using Vision_Client.Helpers.Testing;
 
 namespace Vision_Client.Views.InspectionWindows
 {

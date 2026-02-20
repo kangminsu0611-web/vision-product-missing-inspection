@@ -6,7 +6,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Media;
-using Vision_Client.Helpers;
+using Vision_Client.Helpers.ROI;
 using Vision_Client.Models;
 using Vision_Client.Models.Inspection.Common;
 

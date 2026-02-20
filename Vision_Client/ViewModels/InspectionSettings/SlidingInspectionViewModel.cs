@@ -3,7 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using System.Collections.ObjectModel;
 using System.Windows;
 using Vision_Client.Models;
-using Vision_Client.Services.DTOs;
+using Vision_Client.Models.DTOs;
 
 namespace Vision_Client.ViewModels.InspectionSettings
 {

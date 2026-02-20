@@ -10,10 +10,11 @@ using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 using Vision_Client.ViewModels.InspectionSettings;
 using Vision_Client.Models;
-using Vision_Client.Helpers;
 using CommunityToolkit.Mvvm.Messaging;
 using Vision_Client.Common.Messages;
 using System.Collections.ObjectModel;
+using Vision_Client.Helpers.ROI;
+using Vision_Client.Helpers.Testing;
 
 namespace Vision_Client.Views.InspectionWindows
 {

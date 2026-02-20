@@ -7,9 +7,9 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Vision_Client.ViewModels.InspectionSettings;
 using Vision_Client.Models;
-using Vision_Client.Helpers;
 using CommunityToolkit.Mvvm.Messaging;
 using Vision_Client.Common.Messages;
+using Vision_Client.Helpers.ROI;
 
 namespace Vision_Client.Views.InspectionWindows
 {

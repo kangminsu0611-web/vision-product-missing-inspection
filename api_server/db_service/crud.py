@@ -413,16 +413,19 @@ def get_summaries_by_model_and_day_range(db: Session, model_id: int, start_day: 
 
 def increase_summary_count(db: Session, model_id: int, hour: datetime, is_ok: bool):
     ''' 결과 카운트 함수 '''
+    # inspection_time이 이미 KST naive datetime으로 저장되므로 별도 변환 불필요
+    hour_kst = hour
+
     db_summary = db.query(tables.ResultSummaries).filter(
         tables.ResultSummaries.model_id == model_id,
-        tables.ResultSummaries.hour == hour
+        tables.ResultSummaries.hour == hour_kst
     ).first()
 
     if not db_summary:
         if is_ok:
-            db_summary = tables.ResultSummaries(hour=hour, model_id=model_id, ok_count=1, ng_count=0)
+            db_summary = tables.ResultSummaries(hour=hour_kst, model_id=model_id, ok_count=1, ng_count=0)
         else:
-            db_summary = tables.ResultSummaries(hour=hour, model_id=model_id, ok_count=0, ng_count=1)
+            db_summary = tables.ResultSummaries(hour=hour_kst, model_id=model_id, ok_count=0, ng_count=1)
         db.add(db_summary)
     
     else:

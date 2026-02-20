@@ -2,6 +2,12 @@ from database import Base
 from sqlalchemy import Column, Integer, String, ForeignKey, JSON, Boolean, DateTime, UniqueConstraint
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
+from datetime import datetime, timezone, timedelta
+
+# 한국 표준시(KST = UTC+9) 기준 현재 시각 반환 (naive datetime)
+KST = timezone(timedelta(hours=9))
+def now_kst() -> datetime:
+    return datetime.now(KST).replace(tzinfo=None, microsecond=0)
 
 
 
@@ -75,7 +81,7 @@ class InspectionRuns(Base):
 
     run_id = Column(Integer, primary_key=True, index=True)
     overall_result = Column(Boolean, nullable=True)
-    inspection_time = Column(DateTime, default=func.now(), nullable=True)
+    inspection_time = Column(DateTime, default=now_kst, nullable=True)
 
     # FK
     recipe_id = Column(Integer, ForeignKey("RECIPES.recipe_id"), nullable=False)
@@ -90,7 +96,7 @@ class InspectionResults(Base):
 
     single_inspec_id = Column(Integer, primary_key=True, index=True)
     result = Column(Boolean, nullable=True)
-    result_time = Column(DateTime, default=func.now(), nullable=True)
+    result_time = Column(DateTime, default=now_kst, nullable=True)
     details = Column(JSON, nullable=True)
     
     # FK

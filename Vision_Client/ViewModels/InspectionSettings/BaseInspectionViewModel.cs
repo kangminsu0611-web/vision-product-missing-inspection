@@ -11,9 +11,13 @@ using System.Windows;
 using System.Windows.Media.Imaging;
 using Vision_Client.Common.Messages;
 using Vision_Client.Helpers;
+using Vision_Client.Helpers.ROI;
+using Vision_Client.Helpers.Testing;
 using Vision_Client.Models.Domain;
-using Vision_Client.Services;
-using Vision_Client.Services.DTOs;
+using Vision_Client.Models.DTOs;
+using Vision_Client.Services.Domain;
+using Vision_Client.Services.Inspection;
+using Vision_Client.Services.Media;
 
 namespace Vision_Client.ViewModels.InspectionSettings
 {

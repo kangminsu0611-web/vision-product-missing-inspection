@@ -9,8 +9,9 @@ using System.Windows;
 using System.Windows.Media.Imaging;
 using Vision_Client.Models.Domain;
 using Vision_Client.Models.Inspection.Others;
-using Vision_Client.Services;
-using VisionSystem.Services.Interfaces;
+using Vision_Client.Services.Cameras;
+using Vision_Client.Services.Domain;
+using Vision_Client.Services.Media;
 
 namespace Vision_Client.ViewModels.InspectionSettings
 {

@@ -6,7 +6,8 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Vision_Client.Common.Messages;
-using Vision_Client.Helpers;
+using Vision_Client.Helpers.ROI;
+using Vision_Client.Helpers.Testing;
 using Vision_Client.Models.Inspection.Saturation;
 using Vision_Client.ViewModels.InspectionSettings;
 
